@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 import voluptuous as vol
 from homeassistant.components import webhook
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.aiohttp import MockRequest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ff_agent.const import DOMAIN
+from custom_components.ff_agent.models import ReplyAction
 
 from .common import async_setup_entry
 from .const import (
@@ -600,3 +604,60 @@ async def test_an_earlier_reply_stays_during_a_simulated_alarm(
         reply.skipped_total,
     ) == counters
     assert aioclient_mock.call_count == 1
+
+
+async def test_a_waiting_reply_is_blocked_by_a_simulation_started_meanwhile(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The running request is sent; the one behind it is refused at its turn."""
+    aioclient_mock.get(ACCEPT_URL)
+    aioclient_mock.get(REJECT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    data = {"config_entry_id": mock_config_entry.entry_id}
+    client = mock_config_entry.runtime_data.reply
+
+    started = asyncio.Event()
+    release = asyncio.Event()
+    session = async_get_clientsession(hass)
+    original = session._request
+    send = client.async_send
+    queued: list[ReplyAction] = []
+
+    async def _slow(*args: Any, **kwargs: Any) -> Any:
+        started.set()
+        await release.wait()
+        return await original(*args, **kwargs)
+
+    async def _send(action: ReplyAction, **kwargs: Any) -> Any:
+        queued.append(action)
+        return await send(action, **kwargs)
+
+    with (
+        patch.object(session, "_request", _slow),
+        patch.object(client, "async_send", _send),
+    ):
+        first = hass.async_create_task(_call(hass, "accept", data))
+        await started.wait()
+        second = hass.async_create_task(_call(hass, "reject", data))
+        await asyncio.sleep(0)
+        # The second reply passed the first check and now waits for the lock.
+        assert queued == [ReplyAction.ACCEPT, ReplyAction.REJECT]
+        mock_config_entry.runtime_data.alarm.async_simulate()
+        release.set()
+        await first
+        with pytest.raises(ServiceValidationError) as error:
+            await second
+
+    assert error.value.translation_key == "simulated_alarm_active"
+    assert aioclient_mock.call_count == 1
+    counters = (
+        client.attempts_total,
+        client.succeeded_total,
+        client.failed_total,
+        client.skipped_total,
+    )
+    assert counters == (1, 1, 0, 0)
+    assert client.last_result is not None
+    assert client.last_result.action is ReplyAction.ACCEPT

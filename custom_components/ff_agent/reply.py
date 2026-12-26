@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import Any
@@ -82,6 +82,10 @@ class ReplyHttpError(ReplyError):
         self.status = status
 
 
+class ReplyBlockedError(ReplyError):
+    """A simulated alarm is running, so the reply was not sent."""
+
+
 class ReplyClient:
     """Sends the replies of one config entry (one person).
 
@@ -90,10 +94,19 @@ class ReplyClient:
     """
 
     def __init__(
-        self, hass: HomeAssistant, entry_id: str, host: str, reply_id: str
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        host: str,
+        reply_id: str,
+        is_blocked: Callable[[], bool] = lambda: False,
     ) -> None:
-        """Initialize the client with the checked host and the reply ID."""
+        """Initialize the client with the checked host and the reply ID.
+
+        is_blocked says whether nothing may be sent right now (simulated alarm).
+        """
         self._hass = hass
+        self._is_blocked = is_blocked
         self._signal = SIGNAL_REPLY.format(entry_id=entry_id)
         self._host = host
         self._reply_id = reply_id
@@ -129,9 +142,16 @@ class ReplyClient:
         different reply in between (accept, reject, accept) makes it a new reply.
 
         Raises ReplyConnectionError if there was no response and ReplyHttpError if the
-        status is not 2xx. The result is stored in both cases.
+        status is not 2xx. The result is stored in both cases. Raises
+        ReplyBlockedError without a request, a result or a counter if sending is
+        blocked when it is this reply's turn.
         """
         async with self._lock:
+            # A simulated alarm may have started while this reply waited for the lock.
+            # There must be no await between this check and the request.
+            if self._is_blocked():
+                raise ReplyBlockedError
+
             started = dt_util.utcnow()
             last = self._last_success
             # A repetition is the same action as the last success, within the window.
@@ -321,6 +341,13 @@ def resolve_configured_location(
     return None
 
 
+def _simulated_alarm_error() -> ServiceValidationError:
+    """Return the translated refusal of a reply during a simulated alarm."""
+    return ServiceValidationError(
+        translation_domain=DOMAIN, translation_key="simulated_alarm_active"
+    )
+
+
 def configured_transport(value: object) -> str:
     """Return the transport of the option; unknown values give the default."""
     if isinstance(value, str):
@@ -349,10 +376,9 @@ async def async_send_reply(
     While a simulated alarm is running nothing is sent at all.
     """
     if entry.runtime_data.alarm.simulated:
-        # Before any request: a test must never reach FF Agent.
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="simulated_alarm_active"
-        )
+        # Before any request: a test must never reach FF Agent. The client checks
+        # again once the reply has its turn.
+        raise _simulated_alarm_error()
 
     api_transport: str | None = None
     if action is ReplyAction.ACCEPT:
@@ -376,6 +402,8 @@ async def async_send_reply(
         return await entry.runtime_data.reply.async_send(
             action, transport=api_transport, location=location
         )
+    except ReplyBlockedError:
+        raise _simulated_alarm_error() from None
     except ReplyConnectionError:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="reply_connection_error"

@@ -147,7 +147,8 @@ Alarm.
 
 Die Sperre sitzt in `async_send_reply`, dem gemeinsamen Weg von Buttons und Actions
 (`simulated_alarm_active`). Sie greift, bevor ein Request entsteht; „Letzte Rückmeldung“ und
-die Zähler bleiben unverändert.
+die Zähler bleiben unverändert. Der `ReplyClient` prüft sie erneut, sobald eine wartende
+Rückmeldung an der Reihe ist; eine bereits laufende Anfrage wird nicht zurückgeholt.
 
 ## Config-Eintrag
 
