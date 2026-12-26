@@ -511,13 +511,19 @@ async def _setup_automation(
 ) -> list:
     """Create the example automation: when the event triggers, call a service.
 
-    The filters not_from and not_to "unavailable" are mandatory in the example of the
-    documentation (see the reload tests below).
+    The filters not_from "unavailable" and not_to "unavailable"/"unknown" are
+    mandatory in the example of the documentation (see the reload tests below), as is
+    the condition on both states.
+    "unknown" must stay allowed in not_from: it is the state before the first alarm.
     """
     calls = async_mock_service(hass, "test", "light_on")
     trigger = {"trigger": "state", "entity_id": event_entity_id}
+    conditions = []
     if with_filters:
-        trigger |= {"not_from": "unavailable", "not_to": "unavailable"}
+        trigger |= {"not_from": "unavailable", "not_to": ["unavailable", "unknown"]}
+        conditions = [
+            "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+        ]
     assert await async_setup_component(
         hass,
         "automation",
@@ -525,6 +531,7 @@ async def _setup_automation(
             "automation": {
                 "alias": "Alarm: light on",
                 "triggers": [trigger],
+                "conditions": conditions,
                 "actions": [{"action": "test.light_on"}],
             }
         },
@@ -540,8 +547,8 @@ async def test_event_entity_triggers_an_automation_once_per_alarm(
 ) -> None:
     """The documented example: the event entity starts an automation for each alarm.
 
-    The filters not_from and not_to "unavailable" belong to the example and are
-    mandatory, see test_reloading_without_the_filters_triggers_the_automation.
+    The filters belong to the example and are mandatory, see
+    test_reloading_without_the_filters_triggers_the_automation.
     """
     await _setup(hass, mock_config_entry)
     calls = await _setup_automation(
@@ -561,6 +568,37 @@ async def test_event_entity_triggers_an_automation_once_per_alarm(
     async_fire_time_changed(hass)
     await _call_webhook(hass)
     assert len(calls) == 2
+
+
+async def test_the_first_alarm_after_the_setup_starts_the_automation(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The very first alarm changes "unknown" to a time; the filters must pass it."""
+    await _setup(hass, mock_config_entry)
+    event_entity_id = _entity_id(hass, mock_config_entry, "event", "alarm")
+    calls = await _setup_automation(hass, event_entity_id)
+    assert _state(hass, event_entity_id).state == "unknown"
+
+    await _call_webhook(hass)
+
+    assert len(calls) == 1
+
+
+async def test_reloading_before_the_first_alarm_does_not_trigger(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """A reload without any alarm goes from "unavailable" to "unknown": no alarm."""
+    await _setup(hass, mock_config_entry)
+    calls = await _setup_automation(
+        hass, _entity_id(hass, mock_config_entry, "event", "alarm")
+    )
+
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert not calls
+
+    await _call_webhook(hass)
+    assert len(calls) == 1
 
 
 async def test_reloading_the_entry_does_not_trigger_the_automation(

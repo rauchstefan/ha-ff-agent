@@ -1,0 +1,234 @@
+blueprint:
+  name: "FF Agent: Handy-Meldung mit Zusagen und Absagen"
+  description: |-
+    Schickt bei einem FF-Agent-Alarm eine Meldung mit zwei Knöpfen auf das Handy und sendet
+    die Antwort an FF Agent.
+
+    - Eine Automation je Person und Handy.
+    - Jede gesendete Antwort wird bestätigt. **Ohne Bestätigung ist unklar, ob sie
+      angekommen ist: Prüfe es in FF Agent und antworte dort.**
+    - Die Knöpfe wirken nur innerhalb der eingestellten Zeit. Nach einem neuen Alarm, einem
+      Neustart oder dem Neuladen der Automationen sind alte Knöpfe wirkungslos.
+    - Beim Probealarm wird nie etwas an FF Agent gesendet.
+    - Ein Probealarm kann eine noch offene Meldung verdrängen; dann antworte in FF Agent.
+    - Die Meldung durchbricht den Lautlos-Modus nicht. Auf iOS ist sie als zeitkritisch
+      markiert und kann in einem Fokus erscheinen, wenn du das erlaubst.
+
+    Inoffizielles Community-Projekt, kein Ersatz für die offizielle Alarmierung.
+  domain: automation
+  author: rauchstefan
+  source_url: https://github.com/rauchstefan/ha-ff-agent/blob/main/blueprints/automation/ff_agent/alarm_notification_de.yaml
+  homeassistant:
+    min_version: 2026.3.0
+  input:
+    alarm_entity:
+      name: Alarm-Entität der Person
+      description: >-
+        Die Event-Entität "Alarm" der Person, die antwortet. Ihre Antwort wird für genau
+        diese Person gesendet.
+      selector:
+        entity:
+          filter:
+            - integration: ff_agent
+              domain: event
+    notify_device:
+      name: Handy der Person
+      description: Ein Gerät mit der Home-Assistant-App.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    valid_minutes:
+      name: Antwort möglich für
+      description: Danach wird die Meldung gelöscht.
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+    require_unlock:
+      name: Nur bei entsperrtem Handy
+      description: >-
+        Die Knöpfe verlangen erst das Entsperren. Android unterstützt das ab Version 12.
+      default: false
+      selector:
+        boolean:
+    texts:
+      name: Texte
+      collapsed: true
+      input:
+        alarm_title:
+          name: Titel
+          description: Bei mehreren Personen am selben Gerät den Namen nennen.
+          default: "Alarm"
+          selector:
+            text:
+        alarm_message:
+          name: Meldung
+          default: "Du wurdest über FF Agent alarmiert."
+          selector:
+            text:
+              multiline: true
+        simulated_title_prefix:
+          name: Vorspann des Titels beim Probealarm
+          default: "Probealarm:"
+          selector:
+            text:
+        accept_title:
+          name: Knopf für die Zusage
+          default: "Zusagen"
+          selector:
+            text:
+        reject_title:
+          name: Knopf für die Absage
+          default: "Absagen"
+          selector:
+            text:
+        accepted_message:
+          name: Bestätigung der Zusage
+          default: "Zusage an FF Agent gesendet."
+          selector:
+            text:
+        rejected_message:
+          name: Bestätigung der Absage
+          default: "Absage an FF Agent gesendet."
+          selector:
+            text:
+        failed_message:
+          name: Fehlermeldung
+          default: "Unklar, ob die Rückmeldung angekommen ist. Bitte in FF Agent prüfen und dort antworten."
+          selector:
+            text:
+              multiline: true
+        simulated_message:
+          name: Antwort beim Probealarm
+          default: "Probealarm: Der Knopf funktioniert. An FF Agent wurde nichts gesendet."
+          selector:
+            text:
+              multiline: true
+
+mode: restart
+
+triggers:
+  # Der Filter verhindert Fehlalarme nach Neuladen und Neustart. "unknown" bleibt als
+  # Ausgangswert erlaubt, damit der allererste Alarm ankommt.
+  - trigger: state
+    entity_id: !input alarm_entity
+    not_from: unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+conditions:
+  # Ohne alten oder neuen Zustand wurde die Entität aktiviert, deaktiviert oder
+  # umbenannt. Das ist kein Alarm.
+  - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+
+variables:
+  alarm_entity: !input alarm_entity
+  # Der Eintrag folgt aus der Entität; so passt die Antwort immer zur alarmierten Person.
+  entry_id: "{{ config_entry_id(alarm_entity) }}"
+  # Ein Start von Hand gilt als Probealarm.
+  is_simulated: >-
+    {{ trigger.to_state is not defined
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
+  valid_minutes: !input valid_minutes
+  alarm_title: !input alarm_title
+  simulated_title_prefix: !input simulated_title_prefix
+  accepted_message: !input accepted_message
+  rejected_message: !input rejected_message
+  failed_message: !input failed_message
+  simulated_message: !input simulated_message
+
+actions:
+  - variables:
+      # Ein neuer Alarm ersetzt die alte Meldung.
+      tag: "ff_agent_{{ entry_id }}"
+      # Je Lauf eigene IDs: Knöpfe älterer Meldungen bewirken nichts.
+      accept_id: "FF_AGENT_ACCEPT_{{ context.id }}"
+      reject_id: "FF_AGENT_REJECT_{{ context.id }}"
+      title: "{{ simulated_title_prefix ~ ' ' if is_simulated else '' }}{{ alarm_title }}"
+      reply_sent: false
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ title }}"
+    message: !input alarm_message
+    data:
+      tag: "{{ tag }}"
+      # Android: sofort zustellen. ttl zählt in Millisekunden und verfällt mit der
+      # Antwortzeit (0 verwirft das Push-Gateway, dann gälten 4 Wochen). timeout zählt
+      # in Sekunden und entfernt die angezeigte Meldung.
+      ttl: "{{ (valid_minutes * 60 * 1000) | int }}"
+      priority: high
+      timeout: "{{ (valid_minutes * 60) | int }}"
+      # iOS
+      push:
+        interruption-level: time-sensitive
+      actions:
+        - action: "{{ accept_id }}"
+          title: !input accept_title
+          authenticationRequired: !input require_unlock
+        - action: "{{ reject_id }}"
+          title: !input reject_title
+          authenticationRequired: !input require_unlock
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ accept_id }}"
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ reject_id }}"
+    timeout:
+      minutes: !input valid_minutes
+    continue_on_timeout: true
+  - if: "{{ wait.trigger is none }}"
+    then:
+      - domain: mobile_app
+        type: notify
+        device_id: !input notify_device
+        message: clear_notification
+        data:
+          tag: "{{ tag }}"
+      - stop: "Keine Antwort"
+  - variables:
+      accepted: "{{ wait.trigger.event.data.action == accept_id }}"
+  - if: "{{ is_simulated }}"
+    then:
+      # Ein Probealarm sendet nie etwas an FF Agent, auch nicht nach seinem Ende.
+      - domain: mobile_app
+        type: notify
+        device_id: !input notify_device
+        title: "{{ title }}"
+        message: "{{ simulated_message }}"
+        data:
+          tag: "{{ tag }}"
+      - stop: "Probealarm"
+  # Schlägt das Senden fehl, entfällt der Rest dieses Blocks und reply_sent bleibt false.
+  - continue_on_error: true
+    sequence:
+      - if: "{{ accepted }}"
+        then:
+          - action: ff_agent.accept
+            data:
+              config_entry_id: "{{ entry_id }}"
+        else:
+          - action: ff_agent.reject
+            data:
+              config_entry_id: "{{ entry_id }}"
+      - variables:
+          reply_sent: true
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ title }}"
+    message: >-
+      {% if not reply_sent %}{{ failed_message }}
+      {%- elif accepted %}{{ accepted_message }}
+      {%- else %}{{ rejected_message }}{% endif %}
+    data:
+      tag: "{{ tag }}"

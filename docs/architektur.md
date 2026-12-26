@@ -61,6 +61,7 @@ custom_components/ff_agent/
   translations/      de.json, en.json, handgeschrieben (kein strings.json bei Custom)
   brand/             icon.png (256 px), icon@2x.png (512 px), ab HA 2026.3
 tests/               pytest + pytest-homeassistant-custom-component
+blueprints/          Automations-Vorlagen (automation/ff_agent/, je de und en)
 hacs.json            HACS-Metadaten
 ```
 
@@ -150,6 +151,35 @@ Die Sperre sitzt in `async_send_reply`, dem gemeinsamen Weg von Buttons und Acti
 die Zähler bleiben unverändert. Der `ReplyClient` prüft sie erneut, sobald eine wartende
 Rückmeldung an der Reihe ist; eine bereits laufende Anfrage wird nicht zurückgeholt.
 
+## Blueprints
+
+Drei Automations-Vorlagen liegen unter `blueprints/automation/ff_agent/`, je eine Datei auf
+Deutsch (`_de`) und Englisch (`_en`): `alarm_light`, `alarm_announcement`,
+`alarm_notification` (Plan `docs/plaene/261226-blueprints.md`). HACS installiert sie nicht;
+Nutzer importieren sie über Home Assistant.
+
+- **Dateinamen und Eingabe-Schlüssel sind fest.** Ein Umbenennen bricht den erneuten Import
+  und bestehende Automationen. Neue Eingaben brauchen einen Standardwert.
+- **Beide Sprachfassungen haben dieselbe Logik.** Sie unterscheiden sich nur in Namen,
+  Beschreibungen, Textstandards und `stop`-Gründen; Texte stehen nie in Vorlagen (Templates).
+  `tests/test_blueprints.py` prüft das. Änderungen also immer in beiden Dateien.
+- **Eine alte Meldung sendet nie.** Die Aktions-IDs gelten je Lauf (`context.id`), und nur
+  der wartende Lauf reagiert. Nach Ablauf, neuem Alarm, Neustart oder Neuladen sind die
+  Knöpfe wirkungslos. Ein dauerhafter Trigger auf die Knöpfe ist deshalb verworfen.
+- **Ohne Bestätigung ist unklar, ob eine Antwort angekommen ist.** `mode: restart` bricht
+  auch einen laufenden Request ab, wenn währenddessen ein neuer Alarm kommt.
+- **`ttl` der Meldung zählt in Millisekunden** und verfällt mit der Antwortzeit. Das
+  Push-Gateway verwirft `ttl: 0` (`if (req.body.data.ttl)`), dann gälte der FCM-Standard von
+  vier Wochen. `timeout` zählt in Sekunden.
+- **Ein Probealarm sendet nie**, auch nicht nach seinem Ende: Der Lauf merkt sich
+  `is_simulated` und ruft `ff_agent.accept`/`reject` dann nicht auf.
+- **Der Config-Eintrag wird aus der Entität abgeleitet** (`config_entry_id`), damit eine
+  Antwort immer zur alarmierten Person gehört.
+- **Import vom Branch `main`:** Änderungen sind sofort öffentlich. Neue Funktionen der
+  Integration dürfen die Vorlagen nur mit Rückfall für das letzte Release nutzen.
+- **Tests:** Das Paket `mobile_app` importiert viele nicht installierte Bibliotheken. Die
+  Tests setzen ein leeres Paket an seine Stelle und laden nur die echte Geräte-Aktion.
+
 ## Config-Eintrag
 
 - **Version 1.2** (`VERSION = 1`, `MINOR_VERSION = 2`). `async_migrate_entry` ergänzt bei
@@ -232,10 +262,15 @@ Rückmeldung an der Reihe ist; eine bereits laufende Anfrage wird nicht zurückg
 
 - **Automationen auf die Event-Entität brauchen Filter.** Bei Reload oder Neustart wechselt
   die Event-Entität zu `unavailable` und stellt danach den alten Zeitstempel wieder her.
-  Ein `state`-Trigger ohne Filter löst dann aus, als gäbe es einen Alarm. Er braucht
-  deshalb immer `not_from: [unavailable, unknown]` und `not_to: [unavailable, unknown]`.
-  Zwei Tests in `tests/test_entities.py` belegen das (mit Filter löst er nicht aus, ohne
-  Filter schon). README und Beispiel-Automation (PR 6) müssen das zeigen.
+  Ein `state`-Trigger ohne Filter löst dann aus, als gäbe es einen Alarm. Richtig ist
+  `not_from: unavailable` und `not_to: [unavailable, unknown]`. **`unknown` darf nicht in
+  `not_from` stehen:** Vor dem ersten Alarm steht die Entität auf `unknown`, der Filter
+  verlöre sonst genau diesen Alarm. Tests in `tests/test_entities.py` belegen das.
+- **Ein `state`-Trigger feuert auch ohne neuen Zustand.** Wird die Entität deaktiviert oder
+  umbenannt, ist `to_state` leer, und `not_to` lässt das durch. Beim Aktivieren fehlt
+  `from_state`. Die Blueprints und die README-Beispiele verlangen deshalb in einer Bedingung
+  beide Zustände. Variablen werden vor den Bedingungen gerendert und dürfen ohne neuen
+  Zustand nicht auf `to_state.attributes` zugreifen.
 - **Geräteseite sortiert nach Anzeigename.** Die Entitäten eines Geräts erscheinen
   alphabetisch nach `entry.name ?? original_name` (Systemsprache, `Intl.Collator`). Die
   Reihenfolge im Code, die Registrierung und die Entity-ID wirken nicht; ohne Umbenennung

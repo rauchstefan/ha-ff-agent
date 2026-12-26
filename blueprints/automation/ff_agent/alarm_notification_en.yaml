@@ -1,0 +1,234 @@
+blueprint:
+  name: "FF Agent: Phone notification with accept and decline"
+  description: |-
+    Sends a notification with two buttons to the phone for an FF Agent alarm and sends the
+    answer to FF Agent.
+
+    - One automation per person and phone.
+    - Every reply that was sent is confirmed. **Without a confirmation it is unclear
+      whether it arrived: check in FF Agent and answer there.**
+    - The buttons only work within the time you set. After a new alarm, a restart or a
+      reload of the automations old buttons have no effect.
+    - A simulated alarm never sends anything to FF Agent.
+    - A simulated alarm can replace a notification that still waits; then answer in FF Agent.
+    - The notification does not break through silent mode. On iOS it is marked as time
+      sensitive and may show up in a Focus if you allow that.
+
+    Unofficial community project, no replacement for the official alerting.
+  domain: automation
+  author: rauchstefan
+  source_url: https://github.com/rauchstefan/ha-ff-agent/blob/main/blueprints/automation/ff_agent/alarm_notification_en.yaml
+  homeassistant:
+    min_version: 2026.3.0
+  input:
+    alarm_entity:
+      name: Alarm entity of the person
+      description: >-
+        The event entity "Alarm" of the person who answers. The answer is sent for exactly
+        this person.
+      selector:
+        entity:
+          filter:
+            - integration: ff_agent
+              domain: event
+    notify_device:
+      name: Phone of the person
+      description: A device with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    valid_minutes:
+      name: Answer possible for
+      description: The notification is removed afterwards.
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+    require_unlock:
+      name: Only with an unlocked phone
+      description: >-
+        The buttons require unlocking first. Android supports this from version 12.
+      default: false
+      selector:
+        boolean:
+    texts:
+      name: Texts
+      collapsed: true
+      input:
+        alarm_title:
+          name: Title
+          description: Name the person if several people share one device.
+          default: "Alarm"
+          selector:
+            text:
+        alarm_message:
+          name: Message
+          default: "You have been alerted through FF Agent."
+          selector:
+            text:
+              multiline: true
+        simulated_title_prefix:
+          name: Title prefix for a simulated alarm
+          default: "Simulated alarm:"
+          selector:
+            text:
+        accept_title:
+          name: Button to accept
+          default: "Accept"
+          selector:
+            text:
+        reject_title:
+          name: Button to decline
+          default: "Decline"
+          selector:
+            text:
+        accepted_message:
+          name: Confirmation of the acceptance
+          default: "Acceptance sent to FF Agent."
+          selector:
+            text:
+        rejected_message:
+          name: Confirmation of the decline
+          default: "Decline sent to FF Agent."
+          selector:
+            text:
+        failed_message:
+          name: Error message
+          default: "It is unclear whether your reply arrived. Please check in FF Agent and answer there."
+          selector:
+            text:
+              multiline: true
+        simulated_message:
+          name: Answer for a simulated alarm
+          default: "Simulated alarm: the button works. Nothing was sent to FF Agent."
+          selector:
+            text:
+              multiline: true
+
+mode: restart
+
+triggers:
+  # The filter prevents false alarms after a reload or restart. "unknown" stays allowed
+  # as the previous value, so that the very first alarm arrives.
+  - trigger: state
+    entity_id: !input alarm_entity
+    not_from: unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+conditions:
+  # Without a previous or new state the entity was enabled, disabled or renamed.
+  # That is not an alarm.
+  - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+
+variables:
+  alarm_entity: !input alarm_entity
+  # The entry follows from the entity, so the reply always matches the alerted person.
+  entry_id: "{{ config_entry_id(alarm_entity) }}"
+  # A manual start counts as a simulated alarm.
+  is_simulated: >-
+    {{ trigger.to_state is not defined
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
+  valid_minutes: !input valid_minutes
+  alarm_title: !input alarm_title
+  simulated_title_prefix: !input simulated_title_prefix
+  accepted_message: !input accepted_message
+  rejected_message: !input rejected_message
+  failed_message: !input failed_message
+  simulated_message: !input simulated_message
+
+actions:
+  - variables:
+      # A new alarm replaces the old notification.
+      tag: "ff_agent_{{ entry_id }}"
+      # IDs of this run only: buttons of older notifications do nothing.
+      accept_id: "FF_AGENT_ACCEPT_{{ context.id }}"
+      reject_id: "FF_AGENT_REJECT_{{ context.id }}"
+      title: "{{ simulated_title_prefix ~ ' ' if is_simulated else '' }}{{ alarm_title }}"
+      reply_sent: false
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ title }}"
+    message: !input alarm_message
+    data:
+      tag: "{{ tag }}"
+      # Android: deliver at once. ttl is in milliseconds and expires with the answer
+      # time (the push gateway drops 0, leaving 4 weeks). timeout is in seconds and
+      # removes the shown notification.
+      ttl: "{{ (valid_minutes * 60 * 1000) | int }}"
+      priority: high
+      timeout: "{{ (valid_minutes * 60) | int }}"
+      # iOS
+      push:
+        interruption-level: time-sensitive
+      actions:
+        - action: "{{ accept_id }}"
+          title: !input accept_title
+          authenticationRequired: !input require_unlock
+        - action: "{{ reject_id }}"
+          title: !input reject_title
+          authenticationRequired: !input require_unlock
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ accept_id }}"
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ reject_id }}"
+    timeout:
+      minutes: !input valid_minutes
+    continue_on_timeout: true
+  - if: "{{ wait.trigger is none }}"
+    then:
+      - domain: mobile_app
+        type: notify
+        device_id: !input notify_device
+        message: clear_notification
+        data:
+          tag: "{{ tag }}"
+      - stop: "No answer"
+  - variables:
+      accepted: "{{ wait.trigger.event.data.action == accept_id }}"
+  - if: "{{ is_simulated }}"
+    then:
+      # A simulated alarm never sends anything to FF Agent, not even after it ended.
+      - domain: mobile_app
+        type: notify
+        device_id: !input notify_device
+        title: "{{ title }}"
+        message: "{{ simulated_message }}"
+        data:
+          tag: "{{ tag }}"
+      - stop: "Simulated alarm"
+  # If sending fails, the rest of this block is skipped and reply_sent stays false.
+  - continue_on_error: true
+    sequence:
+      - if: "{{ accepted }}"
+        then:
+          - action: ff_agent.accept
+            data:
+              config_entry_id: "{{ entry_id }}"
+        else:
+          - action: ff_agent.reject
+            data:
+              config_entry_id: "{{ entry_id }}"
+      - variables:
+          reply_sent: true
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ title }}"
+    message: >-
+      {% if not reply_sent %}{{ failed_message }}
+      {%- elif accepted %}{{ accepted_message }}
+      {%- else %}{{ rejected_message }}{% endif %}
+    data:
+      tag: "{{ tag }}"
