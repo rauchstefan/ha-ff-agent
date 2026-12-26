@@ -31,6 +31,69 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 
 ## Offen
 
+Funktionspaket vom 2026-12-26 (Nutzer: alle sieben Punkte, **ein eigener PR je Feature**).
+Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, README und
+CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
+Release ist nicht Teil des Pakets (eigene Freigabe).
+
+### 261226-probealarm – 1/7: Probealarm nur in Home Assistant
+- **Status:** offen
+- **Priorität:** hoch
+- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Button und Action lösen lokal einen Alarm aus, um Automationen zu
+  testen. Kein Aufruf an FF Agent. Während eines Probealarms sind Zusage und Absage
+  gesperrt. Im Design klären: Kennzeichnung für Automationen; echter Alarm während eines
+  Probealarms (er muss gewinnen und darf nicht am Dedup-Fenster scheitern); Wirkung auf
+  „Letzter Alarm“.
+- **Definition of Done:** Probealarm löst Event und „Alarm aktiv“ aus; Zusage/Absage
+  senden dabei nichts (Test); echter Alarm hebt den Probemodus auf (Test).
+
+### 261226-blueprints – 2/7: Blueprints zum Importieren
+- **Status:** offen
+- **Priorität:** hoch
+- **Rolle(n):** entwickler, tester, reviewer, doku
+- **Beschreibung:** Vorlagen für Licht, Durchsage und Handy-Meldung mit „Zusagen“ und
+  „Absagen“, mit Import-Button in der README. Neustart-Falle der Event-Entität abfangen.
+- **Definition of Done:** Drei Blueprints, in der CI validiert, README mit Import-Buttons
+  (deutsch und englisch).
+
+### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
+- **Status:** offen
+- **Priorität:** hoch
+- **Rolle(n):** researcher, architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Auslöser ohne `unavailable`/`unknown`-Filter. Zuerst recherchieren,
+  welche Form HA aktuell für Integrations-Auslöser vorsieht und ab welcher Version. Danach
+  ggf. die Blueprints umstellen (Mindestversion in `hacs.json` beachten).
+- **Definition of Done:** Recherche und Entscheidung dokumentiert; Auslöser feuert bei
+  Reload und Neustart nicht (Test).
+
+### 261226-verbindungssensor – 4/7: Sensor „Alarmweg verbunden“
+- **Status:** offen
+- **Priorität:** mittel
+- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Diagnose-Binary-Sensor je Alarmweg (Home Assistant Cloud bzw. eigene
+  Adresse, ntfy-Entität). Die Doku sagt klar, dass er die Einrichtung in FF Agent nicht
+  prüft. Aus 261018-ntfy-feinschliff herausgelöst.
+- **Definition of Done:** Verhalten je Alarmweg festgelegt (auch: was nicht prüfbar ist)
+  und getestet.
+
+### 261226-alarmzaehler – 6/7: Alarmzähler
+- **Status:** offen (Reihenfolge: nach 5/7, Eintrag 261017-zusage-standort-transport)
+- **Priorität:** mittel
+- **Rolle(n):** entwickler, tester, reviewer, doku
+- **Beschreibung:** Sensor `total_increasing` für Statistiken, über Neustarts erhalten.
+  Probealarme zählen nicht. Testalarme aus FF Agent zählen mit (nicht unterscheidbar).
+- **Definition of Done:** Zählt je neuem Alarm (nach Dedup), übersteht Neustart und
+  Reload (Test).
+
+### 261226-dashboard – 7/7: Beispiel-Dashboard
+- **Status:** offen
+- **Priorität:** niedrig
+- **Rolle(n):** doku, reviewer
+- **Beschreibung:** Kopierbares Dashboard-YAML mit Bordmitteln (Alarmstatus, letzter
+  Alarm, Knöpfe), nach den Features 1 bis 6. Keine eigene Karte.
+- **Definition of Done:** README deutsch und englisch ergänzt.
+
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
 - **Priorität:** niedrig
@@ -78,6 +141,8 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 
 ### 261017-zusage-standort-transport – Verkehrsmittel beim Zusagen wählen
 - **Status:** offen (Teil 1 „HA-Standort“ erledigt mit 261018-standort-quelle, rauchstefan/ha-ff-agent#11; Teil 2 offen)
+- **Funktionspaket:** 5/7, eigener PR. Nutzer am 2026-12-26: Auswahl auf dem Gerät
+  (Select „Verkehrsmittel“, die der Button „Zusagen“ verwendet).
 - **Priorität:** mittel
 - **Rolle(n):** architekt, entwickler, tester, reviewer
 - **Beschreibung:** Wunsch des Nutzers vom 2026-10-17:
@@ -145,7 +210,7 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
   3. Reconfigure im ntfy-Modus: Option „andere Entität wählen“ ohne neue geheime Adresse,
      oder zumindest den Options-Text präzisieren.
   4. Folge-TODOs aus ADR 0003:
-     - Diagnose-Sensor „Alarmweg verbunden“
+     - Diagnose-Sensor „Alarmweg verbunden“ (jetzt 261226-verbindungssensor)
      - echter ntfy-Test der Annahmen N1–N3, N6, N7, N9, N10
      - nach dem 2. Dezember 2026 prüfen, ob `redirect/cloud/` nach der Umbenennung in
        „Home Assistant Link“ noch stimmt

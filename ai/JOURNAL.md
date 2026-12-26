@@ -29,6 +29,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/homeassistant-integration-improvements-a23e23 – Funktionspaket geplant
+- **Nutzer-Auftrag:** „Alles von 1-7 klingt gut. Alles einplanen, separate PRs pro Feature bitte“
+- **Delegiert:** nichts (nur Planung).
+- **Erledigt:** Sieben Aufgaben in ai/TODO.md (sechs neu, Verkehrsmittel im bestehenden Eintrag).
+- **Offen / Übergabe:** Umsetzung noch nicht begonnen; Start mit 261226-probealarm.
+- **Für die nächste Session:** Features nacheinander (gemeinsame Dateien). GitHub-Issues wurden nicht angelegt.
+
 ## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Forenbeitrag simon42 online
 - **Nutzer-Auftrag:** Texte für Foren; Nutzer hat bei simon42 gepostet.
 - **Erledigt:** Beitrag online: https://community.simon42.com/t/ff-agent-in-home-assistant-feuerwehr-alarm-schaltet-licht-und-mehr-marketplace-hacs/98737 (Showroom, 2026-12-26).
