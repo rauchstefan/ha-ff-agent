@@ -36,15 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261226-blueprints – 2/7: Blueprints zum Importieren
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-26)
-- **Priorität:** hoch
-- **Rolle(n):** entwickler, tester, reviewer, doku
-- **Beschreibung:** Vorlagen für Licht, Durchsage und Handy-Meldung mit „Zusagen“ und
-  „Absagen“, mit Import-Button in der README. Neustart-Falle der Event-Entität abfangen.
-- **Definition of Done:** Drei Blueprints, in der CI validiert, README mit Import-Buttons
-  (deutsch und englisch).
-
 ### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
 - **Status:** offen
 - **Priorität:** hoch
@@ -81,6 +72,13 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Beschreibung:** Kopierbares Dashboard-YAML mit Bordmitteln (Alarmstatus, letzter
   Alarm, Knöpfe), nach den Features 1 bis 6. Keine eigene Karte.
 - **Definition of Done:** README deutsch und englisch ergänzt.
+
+### 261226-wiederholschutz-neuer-alarm – Wiederholschutz bei neuem Alarm zurücksetzen
+- **Status:** offen
+- **Priorität:** niedrig
+- **Rolle(n):** entwickler, tester, reviewer
+- **Beschreibung:** Gleiche Rückmeldungen innerhalb von 10 s werden übersprungen und als Erfolg gemeldet, auch wenn dazwischen ein neuer Alarm kam (Review zu #31). Außerdem: README-Verweis auf `<ENTRY_ID>` ohne Beispiel entfernen.
+- **Definition of Done:** Nach neuem Alarm wird gesendet (Test).
 
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
@@ -248,6 +246,15 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261226-blueprints – 2/7: Blueprints zum Importieren
+- **Status:** erledigt (2026-12-26, rauchstefan/ha-ff-agent#31, a9745e2); Import und Knöpfe auf echtem Handy noch ungeprüft (Nutzer)
+- **Priorität:** hoch
+- **Rolle(n):** entwickler, tester, reviewer, doku
+- **Beschreibung:** Vorlagen für Licht, Durchsage und Handy-Meldung mit „Zusagen“ und
+  „Absagen“, mit Import-Button in der README. Neustart-Falle der Event-Entität abfangen.
+- **Definition of Done:** Drei Blueprints, in der CI validiert, README mit Import-Buttons
+  (deutsch und englisch).
 
 ### 261226-probealarm – 1/7: Probealarm nur in Home Assistant
 - **Status:** erledigt (2026-12-26, rauchstefan/ha-ff-agent#30, d095b01)

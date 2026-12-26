@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/homeassistant-integration-improvements-a23e23 – Blueprints (PR 2/7)
+- **Nutzer-Auftrag:** Blueprints deutsch und englisch; Meldung durchbricht Lautlos nicht.
+- **Delegiert:** architekt, entwickler, tester, reviewer, doku (Standardmodelle).
+- **Erledigt:** rauchstefan/ha-ff-agent#31 gemergt (a9745e2). Nebenbei Fehler im README-Filter behoben (erster Alarm ging verloren).
+- **Offen / Übergabe:** Als Nächstes 261226-ausloeser (zuerst Recherche). Nutzer prüft Import und Meldung am Handy.
+
 ## 2026-12-26 – claude/homeassistant-integration-improvements-a23e23 – Probealarm (PR 1/7)
 - **Nutzer-Auftrag:** „Ja, starte PR 1“; Merge nach grüner CI bestätigt.
 - **Delegiert:** architekt, entwickler, tester, reviewer, doku (Standardmodelle).

@@ -58,7 +58,7 @@ Session. Von Hand gepflegt.
   - `tests.yml`: ruff, pytest mit pytest-homeassistant-custom-component, Python 3.14,
     Abdeckungs-Gate 95 %, aktuell 100 %
   - Dependabot
-- **Letzte Änderung:** 2026-12-26 – Probealarm (rauchstefan/ha-ff-agent#30) auf main, noch in keinem Release; 822 Tests, Abdeckung 100 %; nicht in einer echten HA-Instanz getestet
+- **Letzte Änderung:** 2026-12-26 – Probealarm (#30) und Blueprints (#31) auf main, noch in keinem Release; 894 Tests; Blueprints und Probealarm nicht in einer echten HA-Instanz getestet
   HACS-Store
 
 ## Was funktioniert
