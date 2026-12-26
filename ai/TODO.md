@@ -31,6 +31,13 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 
 ## Offen
 
+### 261226-tests-habluetooth – Testlauf auf main rot
+- **Status:** in Arbeit (claude/ha-ff-agent-seo-priority-141a45, 2026-12-26)
+- **Priorität:** hoch
+- **Rolle(n):** entwickler, reviewer
+- **Beschreibung:** Alle 782 Tests brechen im Setup ab (`habluetooth.util` hat kein `recover_adapter`), seit dem Lauf zu PR #26.
+- **Definition of Done:** Workflow Tests auf main grün, Abdeckung mindestens 95 %, keine Tests übersprungen.
+
 ### 261226-sichtbarkeit – Projekt bei Google besser auffindbar machen
 - **Status:** offen (About, Topics, README am 2026-12-26 umgesetzt; Meldung an Google und Forenbeiträge liegen beim Nutzer)
 - **Priorität:** mittel
