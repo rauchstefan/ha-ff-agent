@@ -32,7 +32,7 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 ## Offen
 
 ### 261226-sichtbarkeit – Projekt bei Google besser auffindbar machen
-- **Status:** offen (wartet auf Entscheidung des Nutzers)
+- **Status:** offen (About, Topics, README am 2026-12-26 umgesetzt; Meldung an Google und Forenbeiträge liegen beim Nutzer)
 - **Priorität:** mittel
 - **Rolle(n):** doku, projektleiter
 - **Beschreibung:** Die AI Overview nennt ein gleichnamiges Projekt (angelegt 2026-10-21, vier Tage nach unserem öffentlichen Repo) als Hauptquelle. About, Topics, README-Einleitung schärfen; Forenbeiträge und ggf. GitHub Pages macht bzw. entscheidet der Nutzer.

@@ -2,25 +2,30 @@
 
 <img src="https://raw.githubusercontent.com/rauchstefan/ha-ff-agent/main/custom_components/ff_agent/brand/icon.png" width="128" alt="ha-ff-agent">
 
+**Deutsch: FF Agent in Home Assistant, mit dem Feuerwehr-Alarm als Auslöser und Zusage oder
+Absage per Knopfdruck.** Custom-Integration für [Home Assistant](https://www.home-assistant.io/),
+gelistet im Standard-Store von [HACS](https://hacs.xyz/) (Suche nach „FF Agent“). FF Agent ist
+eine Alarmierungs- und Einsatzsoftware für Feuerwehren und Hilfsorganisationen. Der Alarm kommt
+über Home Assistant Cloud, eine eigene Adresse oder kostenlos über ntfy.
+
+**English: FF Agent in Home Assistant, with fire brigade alarms as automation triggers and
+accept or decline at the tap of a button.** Custom integration for
+[Home Assistant](https://www.home-assistant.io/), listed in the
+[HACS](https://hacs.xyz/) default store (search for "FF Agent"). FF Agent is alerting and
+mission software for fire brigades and emergency services. Alarms arrive through Home Assistant
+Cloud, your own address, or free through ntfy.
+
 [![GitHub Release][releases-shield]][releases-url]
 [![Contributors][contributors-shield]][contributors-url]
 [![Issues][issues-shield]][issues-url]
 [![Discussions][discussions-shield]][discussions-url]
-[![HACS Custom][hacs-shield]][hacs-url]
+[![HACS Default][hacs-shield]][hacs-url]
 [![Tests][ci-shield]][ci-url]
 
 [![License: MIT][license-shield]][license-url]
 ![Made with Python][python-shield]
 
 [![In HACS öffnen / Open in HACS][my-hacs-badge]][my-hacs-url]
-
-**Deutsch:** Custom-Integration für [Home Assistant](https://www.home-assistant.io/),
-installierbar über [HACS](https://hacs.xyz/), die **FF Agent** (Alarmierungs- und
-Einsatzsoftware für Feuerwehren und Hilfsorganisationen) in Home Assistant verfügbar macht.
-
-**English:** Custom integration for [Home Assistant](https://www.home-assistant.io/),
-installable through [HACS](https://hacs.xyz/), that makes **FF Agent** (alerting and
-mission software for fire brigades and emergency services) available in Home Assistant.
 
 > [!NOTE]
 > **Inoffizielles Community-Projekt, nicht mit dem Hersteller von FF Agent verbunden.**
@@ -1441,7 +1446,7 @@ German.
 [issues-url]: https://github.com/rauchstefan/ha-ff-agent/issues
 [discussions-shield]: https://img.shields.io/github/discussions/rauchstefan/ha-ff-agent?style=for-the-badge
 [discussions-url]: https://github.com/rauchstefan/ha-ff-agent/discussions
-[hacs-shield]: https://img.shields.io/badge/HACS-Integration-41BDF5.svg?style=for-the-badge
+[hacs-shield]: https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge
 [hacs-url]: https://hacs.xyz/
 [ci-shield]: https://img.shields.io/github/actions/workflow/status/rauchstefan/ha-ff-agent/tests.yml?branch=main&label=Tests&style=for-the-badge
 [ci-url]: https://github.com/rauchstefan/ha-ff-agent/actions/workflows/tests.yml

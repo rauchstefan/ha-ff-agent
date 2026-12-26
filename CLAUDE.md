@@ -11,9 +11,9 @@ Assistant verfügbar macht. Ziel und offene Fragen: `docs/projekt-brief.md`.
 
 - Repo: `github.com/rauchstefan/ha-ff-agent` (**öffentlich** seit 2026-10-17), Standard-Branch
   `main`.
-  - Die Entwicklungshistorie bis 2026-10-17 mit den PRs #1–#7 liegt im privaten Archiv
-    `github.com/rauchstefan/ha-ff-agent-archiv`. Verweise wie
-    `rauchstefan/ha-ff-agent-archiv#3` zeigen dorthin.
+  - Das private Archiv `ha-ff-agent-archiv` mit den PRs #1–#7 (bis 2026-10-17) hat der
+    Nutzer gelöscht. Verweise wie `rauchstefan/ha-ff-agent-archiv#3` sind nur noch
+    historisch.
   - Der Neustart erfolgte mit umgeschriebener Historie, damit die private E-Mail-Adresse
     nicht öffentlich wird.
 - **Commit-Adresse:** Commits laufen ausschließlich über

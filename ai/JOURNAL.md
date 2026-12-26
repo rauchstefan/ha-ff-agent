@@ -22,6 +22,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – About, Topics, README für Sichtbarkeit
+- **Nutzer-Auftrag:** „Bitte About, Topic und Readme anpassen.“ Dazu eine Rückmeldung an Google zur Falschaussage.
+- **Delegiert:** nichts (kleine Doku-Änderung mit fertigen Texten aus der Recherche).
+- **Erledigt:** README-Einleitung und HACS-Badge, About und Topics auf GitHub, Meldetext für Google im Chat, Archiv-Hinweis in CLAUDE.md (Archiv vom Nutzer gelöscht).
+- **Offen / Übergabe:** TODO 261226-sichtbarkeit: Meldung und Forenbeiträge durch den Nutzer; Suchbegriffe in 4 bis 6 Wochen erneut prüfen.
+
 ## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Google-Sichtbarkeit und zweites Projekt
 - **Nutzer-Auftrag:** „Welche Art von SEO müssen wir machen?“ und „welches der beiden Repos zuerst entstanden ist. Wurde meine Idee von jemandem kopiert?“
 - **Delegiert:** researcher (Standardmodell): SEO-Recherche. Repo-Vergleich selbst per gh/git (researcher hat keine Shell).
