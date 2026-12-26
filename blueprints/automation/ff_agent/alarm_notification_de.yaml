@@ -5,10 +5,12 @@ blueprint:
     die Antwort an FF Agent.
 
     - Eine Automation je Person und Handy.
-    - Jede gesendete Antwort wird bestätigt. **Ohne Bestätigung wurde nichts gesendet.**
+    - Jede gesendete Antwort wird bestätigt. **Ohne Bestätigung ist unklar, ob sie
+      angekommen ist: Prüfe es in FF Agent und antworte dort.**
     - Die Knöpfe wirken nur innerhalb der eingestellten Zeit. Nach einem neuen Alarm, einem
       Neustart oder dem Neuladen der Automationen sind alte Knöpfe wirkungslos.
     - Beim Probealarm wird nie etwas an FF Agent gesendet.
+    - Ein Probealarm kann eine noch offene Meldung verdrängen; dann antworte in FF Agent.
     - Die Meldung durchbricht den Lautlos-Modus nicht. Auf iOS ist sie als zeitkritisch
       markiert und kann in einem Fokus erscheinen, wenn du das erlaubst.
 
@@ -95,7 +97,7 @@ blueprint:
             text:
         failed_message:
           name: Fehlermeldung
-          default: "Rückmeldung nicht gesendet. Bitte antworte direkt in FF Agent."
+          default: "Unklar, ob die Rückmeldung angekommen ist. Bitte in FF Agent prüfen und dort antworten."
           selector:
             text:
               multiline: true
@@ -130,7 +132,8 @@ variables:
   # Ein Start von Hand gilt als Probealarm.
   is_simulated: >-
     {{ trigger.to_state is not defined
-       or trigger.to_state.attributes.get('simulated', false) }}
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
   valid_minutes: !input valid_minutes
   alarm_title: !input alarm_title
   simulated_title_prefix: !input simulated_title_prefix
@@ -155,8 +158,10 @@ actions:
     message: !input alarm_message
     data:
       tag: "{{ tag }}"
-      # Android: sofort zustellen und nach der Antwortzeit entfernen.
-      ttl: 0
+      # Android: sofort zustellen. ttl zählt in Millisekunden und verfällt mit der
+      # Antwortzeit (0 verwirft das Push-Gateway, dann gälten 4 Wochen). timeout zählt
+      # in Sekunden und entfernt die angezeigte Meldung.
+      ttl: "{{ (valid_minutes * 60 * 1000) | int }}"
       priority: high
       timeout: "{{ (valid_minutes * 60) | int }}"
       # iOS

@@ -3,7 +3,8 @@ blueprint:
   description: |-
     Speaks a text on speakers for every new FF Agent alarm.
     One automation is enough, also for several people. If two people are alerted shortly
-    after each other, the announcement starts over.
+    after each other, the announcement starts over. A simulated alarm of a second person
+    can cut off a running announcement, too.
 
     Unofficial community project, no replacement for the official alerting.
   domain: automation
@@ -89,7 +90,8 @@ variables:
   # A manual start counts as a simulated alarm.
   is_simulated: >-
     {{ trigger.to_state is not defined
-       or trigger.to_state.attributes.get('simulated', false) }}
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
 
 actions:
   - action: tts.speak

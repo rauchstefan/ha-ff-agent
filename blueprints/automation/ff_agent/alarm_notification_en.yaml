@@ -5,10 +5,12 @@ blueprint:
     answer to FF Agent.
 
     - One automation per person and phone.
-    - Every reply that was sent is confirmed. **Without a confirmation nothing was sent.**
+    - Every reply that was sent is confirmed. **Without a confirmation it is unclear
+      whether it arrived: check in FF Agent and answer there.**
     - The buttons only work within the time you set. After a new alarm, a restart or a
       reload of the automations old buttons have no effect.
     - A simulated alarm never sends anything to FF Agent.
+    - A simulated alarm can replace a notification that still waits; then answer in FF Agent.
     - The notification does not break through silent mode. On iOS it is marked as time
       sensitive and may show up in a Focus if you allow that.
 
@@ -95,7 +97,7 @@ blueprint:
             text:
         failed_message:
           name: Error message
-          default: "Reply not sent. Please answer directly in FF Agent."
+          default: "It is unclear whether your reply arrived. Please check in FF Agent and answer there."
           selector:
             text:
               multiline: true
@@ -130,7 +132,8 @@ variables:
   # A manual start counts as a simulated alarm.
   is_simulated: >-
     {{ trigger.to_state is not defined
-       or trigger.to_state.attributes.get('simulated', false) }}
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
   valid_minutes: !input valid_minutes
   alarm_title: !input alarm_title
   simulated_title_prefix: !input simulated_title_prefix
@@ -155,8 +158,10 @@ actions:
     message: !input alarm_message
     data:
       tag: "{{ tag }}"
-      # Android: deliver at once and remove after the answer time.
-      ttl: 0
+      # Android: deliver at once. ttl is in milliseconds and expires with the answer
+      # time (the push gateway drops 0, leaving 4 weeks). timeout is in seconds and
+      # removes the shown notification.
+      ttl: "{{ (valid_minutes * 60 * 1000) | int }}"
       priority: high
       timeout: "{{ (valid_minutes * 60) | int }}"
       # iOS

@@ -82,8 +82,12 @@ erlaubt, ändert aber nichts an der Stummschaltung.
   ```yaml
   is_simulated: >-
     {{ trigger.to_state is not defined
-       or trigger.to_state.attributes.get('simulated', false) }}
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
   ```
+
+  Ohne neuen Zustand darf die Vorlage nicht auf `.attributes` zugreifen: Variablen werden
+  vor den Bedingungen gerendert.
 
 ## Blueprint 1 und 2: Licht und Durchsage
 
@@ -124,7 +128,7 @@ erlaubt, ändert aber nichts an der Stummschaltung.
 | `simulated_title_prefix` | `text` | „Probealarm:“ |
 | `accepted_message` | `text` | „Zusage an FF Agent gesendet.“ |
 | `rejected_message` | `text` | „Absage an FF Agent gesendet.“ |
-| `failed_message` | `text` | „Rückmeldung nicht gesendet. Bitte antworte direkt in FF Agent.“ |
+| `failed_message` | `text` | „Unklar, ob die Rückmeldung angekommen ist. Bitte in FF Agent prüfen und dort antworten.“ |
 | `simulated_message` | `text` | „Probealarm: Der Knopf funktioniert. An FF Agent wurde nichts gesendet.“ |
 
 Die Texte liegen in einem eingeklappten Abschnitt „Texte“ (`collapsed: true`); dafür braucht
@@ -151,8 +155,11 @@ jede Eingabe einen Standardwert [3].
 3. Beim **Probealarm** ruft der Lauf nie `ff_agent.accept` oder `ff_agent.reject` auf. Das gilt
    auch, wenn der Probealarm beim Tippen schon beendet ist. Das Risiko „alte Handy-Meldung“
    aus dem Plan 261226-probealarm entfällt damit für den Blueprint.
-4. Weil ein toter Knopf still bleibt, folgt auf jede Antwort eine Bestätigung. Beschreibung und
-   README sagen: **Ohne Bestätigung wurde nichts gesendet.**
+4. Weil ein toter Knopf still bleibt, folgt auf jede Antwort eine Bestätigung. Fehlt sie, ist
+   **unklar, ob die Antwort angekommen ist** (Zeitüberschreitung, Neustart, verlorene Push,
+   neuer Alarm während der Anfrage). Beschreibung und README sagen: in FF Agent prüfen und
+   dort antworten.
+5. Ein Probealarm kann eine noch offene Meldung verdrängen; das steht in der Beschreibung.
 
 Verworfen: ein dauerhafter Trigger auf die Knöpfe. Er überstünde einen Neustart, ließe aber
 auch alte Meldungen echte Rückmeldungen senden.
@@ -189,9 +196,9 @@ actions:
     message: !input alarm_message
     data:
       tag: "{{ tag }}"
-      ttl: 0                    # Android: sofort zustellen
+      ttl: "{{ (valid_minutes * 60 * 1000) | int }}"  # Android, Millisekunden
       priority: high            # Android
-      timeout: "{{ valid_minutes * 60 }}"  # Android
+      timeout: "{{ (valid_minutes * 60) | int }}"  # Android, Sekunden
       push:
         interruption-level: time-sensitive  # iOS
       actions:
@@ -242,6 +249,10 @@ actions:
 - **Fehler beim Senden:** `continue_on_error` steht am äußeren `sequence`. Scheitert die
   Rückmeldung, entfällt der Rest des Blocks, `reply_sent` bleibt `false`, und die
   Fehlermeldung geht raus [9]. Der Fehler steht weiterhin im Log und in der Ablaufverfolgung.
+- **`ttl`** verfällt mit der Antwortzeit und zählt in Millisekunden: Das Push-Gateway reicht
+  den Wert an das Firebase-Admin-SDK weiter [11]. `ttl: 0` aus der Companion-Doku verwirft es
+  (`if (req.body.data.ttl)`), dann gälte der Standard von vier Wochen. `priority: high` sorgt
+  für die sofortige Zustellung.
 - **Verkehrsmittel und Standort** gibt der Blueprint nicht an. Es gelten die Optionen des
   Eintrags.
 - **Datenschutz:** Die Meldung läuft über die Push-Dienste von Apple bzw. Google. Sie enthält
@@ -263,7 +274,7 @@ actions:
 6. `README.md` (de und en):
    - Neuer Abschnitt „Blueprints“ vor den Beispiel-Automationen: je Vorlage ein
      Satz, der Knopf (deutscher Teil auf `_de`, englischer auf `_en`) und die Felder; dazu Import, Aktualisieren per „Erneut importieren“, eine
-     Automation je Person und Handy, „Ohne Bestätigung wurde nichts gesendet“.
+     Automation je Person und Handy, „Ohne Bestätigung ist unklar, ob die Antwort angekommen ist“.
    - Beispiel 2 (Meldung mit festen Aktions-IDs) durch den Verweis auf den Blueprint ersetzen.
    - `unknown` aus allen `not_from` und dem Hinweis „Pflichtfilter“ entfernen, Grund nennen.
    - „Alte Handy-Meldung“ unter „Weitere Hinweise“ auf eigene Automationen einschränken.
@@ -359,3 +370,5 @@ nach dem Merge mit dem Probealarm; dabei geht nichts an FF Agent.
 10. `tests/components/automation/test_blueprint.py` und
     `homeassistant/components/blueprint/models.py`, Tag 2026.3.0; Geräte-Aktion:
     `homeassistant/components/mobile_app/device_action.py`, Tag 2026.10.4
+ 11. `home-assistant/mobile-apps-fcm-push`, `functions/android.js`, und
+    `firebase/firebase-admin-node`, `messaging-api.ts` (`AndroidConfig.ttl`)

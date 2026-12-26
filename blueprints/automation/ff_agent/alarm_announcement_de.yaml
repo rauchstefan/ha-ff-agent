@@ -3,7 +3,8 @@ blueprint:
   description: |-
     Spricht bei jedem neuen FF-Agent-Alarm einen Text auf Lautsprechern.
     Eine Automation genügt, auch für mehrere Personen. Werden zwei Personen kurz
-    nacheinander alarmiert, beginnt die Durchsage von vorn.
+    nacheinander alarmiert, beginnt die Durchsage von vorn. Auch der Probealarm einer
+    zweiten Person kann eine laufende Durchsage abbrechen.
 
     Inoffizielles Community-Projekt, kein Ersatz für die offizielle Alarmierung.
   domain: automation
@@ -89,7 +90,8 @@ variables:
   # Ein Start von Hand gilt als Probealarm.
   is_simulated: >-
     {{ trigger.to_state is not defined
-       or trigger.to_state.attributes.get('simulated', false) }}
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
 
 actions:
   - action: tts.speak

@@ -75,7 +75,8 @@ variables:
   # Ein Start von Hand gilt als Probealarm.
   is_simulated: >-
     {{ trigger.to_state is not defined
-       or trigger.to_state.attributes.get('simulated', false) }}
+       or (trigger.to_state is not none
+           and trigger.to_state.attributes.get('simulated', false)) }}
 
 actions:
   - action: light.turn_on

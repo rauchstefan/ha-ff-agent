@@ -36,6 +36,9 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
     async_mock_service,
 )
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
+)
 
 from custom_components.ff_agent.const import DOMAIN
 
@@ -68,7 +71,10 @@ TEXTS = {
         "reject": "Absagen",
         "accepted": "Zusage an FF Agent gesendet.",
         "rejected": "Absage an FF Agent gesendet.",
-        "failed": "Rückmeldung nicht gesendet. Bitte antworte direkt in FF Agent.",
+        "failed": (
+            "Unklar, ob die Rückmeldung angekommen ist. "
+            "Bitte in FF Agent prüfen und dort antworten."
+        ),
         "simulated": (
             "Probealarm: Der Knopf funktioniert. An FF Agent wurde nichts gesendet."
         ),
@@ -83,7 +89,10 @@ TEXTS = {
         "reject": "Decline",
         "accepted": "Acceptance sent to FF Agent.",
         "rejected": "Decline sent to FF Agent.",
-        "failed": "Reply not sent. Please answer directly in FF Agent.",
+        "failed": (
+            "It is unclear whether your reply arrived. "
+            "Please check in FF Agent and answer there."
+        ),
         "simulated": (
             "Simulated alarm: the button works. Nothing was sent to FF Agent."
         ),
@@ -137,7 +146,7 @@ def test_blueprint_metadata(name: str) -> None:
     assert data["mode"] == "restart"
 
 
-def _logic(value: Any, *, text_input: bool = False) -> Any:
+def _logic(value: Any) -> Any:
     """Return the file without its texts: what is left must not depend on the language.
 
     Texts are replaced, not removed, so a text that is missing in one language still
@@ -394,6 +403,7 @@ def _inputs_and_calls(
 @pytest.mark.parametrize("kind", KINDS)
 async def test_first_alarm_runs_but_reload_and_disabling_do_not(
     hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
     mock_config_entry: MockConfigEntry,
     phones: dict[str, str],
     kind: str,
@@ -418,6 +428,8 @@ async def test_first_alarm_runs_but_reload_and_disabling_do_not(
     await _spin()
     assert hass.states.get(entity_id) is None
     assert len(calls) == 1
+    # Without a new state no variable may fail.
+    assert "Error rendering variables" not in caplog.text
 
     # Enabling restores the time of the last alarm: a change without an old state.
     registry.async_update_entity(entity_id, disabled_by=None)
@@ -607,7 +619,7 @@ async def test_answer_is_sent_once_and_confirmed(
     assert notifications[0].data["message"] == texts["message"]
     assert notifications[0].data["data"] == {
         "tag": tag,
-        "ttl": 0,
+        "ttl": 1_800_000,
         "priority": "high",
         "timeout": 1800,
         "push": {"interruption-level": "time-sensitive"},
@@ -648,6 +660,8 @@ async def test_unlock_and_answer_time_are_passed_on(
     await _alarm(hass, mock_config_entry)
 
     data = notifications[0].data["data"]
+    # ttl counts milliseconds, timeout seconds.
+    assert data["ttl"] == 300_000
     assert data["timeout"] == 300
     assert [item["authenticationRequired"] for item in data["actions"]] == [True, True]
 
@@ -915,3 +929,49 @@ async def test_simulation_replaces_a_waiting_real_alarm(
 
     assert aioclient_mock.call_count == 0
     assert notifications[2].data["message"] == TEXTS["de"]["simulated"]
+
+
+async def test_new_alarm_while_the_reply_is_being_sent(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    phones: dict[str, str],
+) -> None:
+    """A new alarm stops the waiting request; the old answer is never confirmed.
+
+    The restarted run cancels the request, so nobody knows whether FF Agent got it.
+    The new notification replaces the old one and its buttons work.
+    """
+    release = asyncio.Event()
+    cancelled: list[bool] = []
+
+    async def _slow(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        try:
+            await release.wait()
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+        return AiohttpClientMockResponse(method, url)
+
+    aioclient_mock.get(ACCEPT_URL, side_effect=_slow)
+    notifications = await _setup_notification(hass, mock_config_entry, phones)
+    await _alarm(hass, mock_config_entry)
+    await _tap(hass, _action_ids(notifications[0])[0])
+    assert aioclient_mock.call_count == 1
+    assert len(notifications) == 1
+
+    freezer.tick(timedelta(seconds=31))
+    await _alarm(hass, mock_config_entry)
+
+    assert cancelled == [True]
+    assert len(notifications) == 2
+    assert notifications[1].data["message"] == TEXTS["de"]["message"]
+
+    release.set()
+    await _tap(hass, _action_ids(notifications[1])[0])
+
+    assert aioclient_mock.call_count == 2
+    assert [call.data["message"] for call in notifications[2:]] == [
+        TEXTS["de"]["accepted"]
+    ]
