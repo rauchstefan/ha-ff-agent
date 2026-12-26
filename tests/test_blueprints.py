@@ -130,7 +130,8 @@ def test_blueprint_metadata(name: str) -> None:
     metadata = data["blueprint"]
 
     assert metadata["homeassistant"]["min_version"] == hacs["homeassistant"]
-    assert metadata["source_url"] == f"{SOURCE_URL}blueprints/automation/ff_agent/{name}"
+    path = f"blueprints/automation/ff_agent/{name}"
+    assert metadata["source_url"] == SOURCE_URL + path
     assert metadata["author"] == "rauchstefan"
     assert metadata["name"].startswith("FF Agent: ")
     assert data["mode"] == "restart"
@@ -307,9 +308,7 @@ async def _automate(
 ) -> None:
     """Create one automation per pair of blueprint file and inputs."""
 
-    def _load_from_repo(
-        self: models.DomainBlueprints, path: str
-    ) -> models.Blueprint:
+    def _load_from_repo(self: models.DomainBlueprints, path: str) -> models.Blueprint:
         return _blueprint(path)
 
     config = [
@@ -594,9 +593,7 @@ async def test_answer_is_sent_once_and_confirmed(
 ) -> None:
     """A tap sends exactly one request and replaces the notification."""
     aioclient_mock.get(url)
-    notifications = await _setup_notification(
-        hass, mock_config_entry, phones, language
-    )
+    notifications = await _setup_notification(hass, mock_config_entry, phones, language)
     texts = TEXTS[language]
     tag = f"ff_agent_{mock_config_entry.entry_id}"
 
@@ -758,9 +755,7 @@ async def test_simulated_alarm_never_sends(
     ended: bool,
 ) -> None:
     """A tap on a simulated alarm sends nothing, not even after the alarm ended."""
-    notifications = await _setup_notification(
-        hass, mock_config_entry, phones, language
-    )
+    notifications = await _setup_notification(hass, mock_config_entry, phones, language)
     await _simulate(hass, mock_config_entry)
     assert notifications[0].data["title"] == TEXTS[language]["title_simulated"]
     if ended:
@@ -780,7 +775,7 @@ async def test_start_by_hand_never_sends(
     mock_config_entry: MockConfigEntry,
     phones: dict[str, str],
 ) -> None:
-    """"Run actions" counts as a simulated alarm."""
+    """A start through "Run actions" counts as a simulated alarm."""
     notifications = await _setup_notification(hass, mock_config_entry, phones)
     await _run_by_hand(hass)
     assert notifications[0].data["title"] == TEXTS["de"]["title_simulated"]
@@ -806,9 +801,7 @@ async def test_failed_reply_is_not_confirmed(
         aioclient_mock.get(ACCEPT_URL, status=500)
     elif failure == "timeout":
         aioclient_mock.get(ACCEPT_URL, exc=TimeoutError())
-    notifications = await _setup_notification(
-        hass, mock_config_entry, phones, language
-    )
+    notifications = await _setup_notification(hass, mock_config_entry, phones, language)
     await _alarm(hass, mock_config_entry)
     if failure == "not_loaded":
         assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
