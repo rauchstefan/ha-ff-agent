@@ -54,8 +54,10 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 - **Verweise:** docs/recherche/261226-google-sichtbarkeit.md
 
 ### 261018-test-zusage-absage – Zusage und Absage gegen echtes FF Agent prüfen
-- **Status:** offen (Test durch den Nutzer)
-- **Priorität:** hoch
+- **Status:** teilweise erledigt (2026-12-26: Nutzer hat Alarmsensor, Zusage und Absage
+  live erfolgreich getestet; README und CHANGELOG angepasst). Offen: Rückmeldung ohne
+  aktiven Einsatz und die Annahmen A6, A7, A12, A13
+- **Priorität:** niedrig
 - **Rolle(n):** Nutzer, Projektleiter, doku
 - **Beschreibung:** Test- und Echtalarm sind laut Nutzer am 2026-10-18 angekommen
   (v0.3.0). Zusage und Absage über Button bzw. Action sind noch nicht gegen ein echtes

@@ -31,9 +31,8 @@ Cloud, your own address, or free through ntfy.
 > **Inoffizielles Community-Projekt, nicht mit dem Hersteller von FF Agent verbunden.**
 > **Unofficial community project, not affiliated with the vendor of FF Agent.**
 >
-> **Version 1.0.0:** Test- und Echtalarm aus FF Agent kommen an; Zusage und Absage sind
-> noch nicht gegen ein echtes FF Agent getestet. / **Version 1.0.0:** Test and real alarms
-> from FF Agent arrive; accepting and declining have not yet been tested against a real
+> **Live getestet:** Alarmsensor, Zusage und Absage funktionieren mit einem echten
+> FF Agent. / **Tested live:** The alarm sensor, accepting and declining work with a real
 > FF Agent.
 
 **Sprache / Language:** [Deutsch](#deutsch) · [English](#english)

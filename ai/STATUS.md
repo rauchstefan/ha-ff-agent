@@ -70,8 +70,8 @@ Session. Von Hand gepflegt.
 
 ## Bekannte Einschränkungen
 
-- **Teilweise real getestet:** Test- und Echtalarm aus FF Agent kamen beim Nutzer über ntfy
-  an. Zusage und Absage sind nicht gegen echtes FF Agent geprüft (u. a. Annahme A7 aus
+- **Real getestet:** Alarmsensor, Zusage und Absage hat der Nutzer in der Liveumgebung
+  getestet (Meldung vom 2026-12-26). Offen sind nur Randfälle und Annahmen (u. a. A7 aus
   ADR 0002; TODO 261018-test-zusage-absage).
 - Automationen auf die Event-Entität brauchen die Filter `not_from`/`not_to`.
 - Speichern der Optionen oder ein Reconfigure lädt die Integration neu und setzt einen

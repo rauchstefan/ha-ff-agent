@@ -22,6 +22,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/update-description-test-status – Teststand in der Doku
+- **Nutzer-Auftrag:** Zusage, Absage und Alarmsensor sind live getestet; „ungetestet“-Hinweis anpassen.
+- **Delegiert:** nichts (wenige Doku-Zeilen, selbst erledigt)
+- **Erledigt:** README-Kopf (de/en), CHANGELOG [Unreleased], STATUS, TODO 261018-test-zusage-absage
+- **Offen / Übergabe:** Randfälle und Annahmen (A7 u. a.) bleiben offen; der Text der
+  GitHub-Releases (v1.0.0 und älter) nennt den alten Stand.
+
 ## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Dependabot-Ausnahme
 - **Nutzer-Auftrag:** „Ja, eintragen“
 - **Delegiert:** nichts (vier Zeilen Konfiguration, Vorschlag des Reviewers).

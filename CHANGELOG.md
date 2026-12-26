@@ -5,6 +5,12 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+### Dokumentation
+
+- Alarmsensor, Zusage und Absage sind inzwischen in einer Liveumgebung mit einem echten
+  FF Agent getestet. Die README nennt das. / The alarm sensor, accepting and declining have
+  now been tested live against a real FF Agent. The README says so.
+
 ## [1.0.0] – 2026-10-18
 
 Erste stabile Version, Funktionsumfang wie 0.4.0. Test- und Echtalarm aus FF Agent sind beim
