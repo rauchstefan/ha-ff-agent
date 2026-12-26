@@ -36,18 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261226-probealarm – 1/7: Probealarm nur in Home Assistant
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-26)
-- **Priorität:** hoch
-- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
-- **Beschreibung:** Button und Action lösen lokal einen Alarm aus, um Automationen zu
-  testen. Kein Aufruf an FF Agent. Während eines Probealarms sind Zusage und Absage
-  gesperrt. Im Design klären: Kennzeichnung für Automationen; echter Alarm während eines
-  Probealarms (er muss gewinnen und darf nicht am Dedup-Fenster scheitern); Wirkung auf
-  „Letzter Alarm“.
-- **Definition of Done:** Probealarm löst Event und „Alarm aktiv“ aus; Zusage/Absage
-  senden dabei nichts (Test); echter Alarm hebt den Probemodus auf (Test).
-
 ### 261226-blueprints – 2/7: Blueprints zum Importieren
 - **Status:** offen
 - **Priorität:** hoch
@@ -260,6 +248,18 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261226-probealarm – 1/7: Probealarm nur in Home Assistant
+- **Status:** erledigt (2026-12-26, rauchstefan/ha-ff-agent#30, d095b01)
+- **Priorität:** hoch
+- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Button und Action lösen lokal einen Alarm aus, um Automationen zu
+  testen. Kein Aufruf an FF Agent. Während eines Probealarms sind Zusage und Absage
+  gesperrt. Im Design klären: Kennzeichnung für Automationen; echter Alarm während eines
+  Probealarms (er muss gewinnen und darf nicht am Dedup-Fenster scheitern); Wirkung auf
+  „Letzter Alarm“.
+- **Definition of Done:** Probealarm löst Event und „Alarm aktiv“ aus; Zusage/Absage
+  senden dabei nichts (Test); echter Alarm hebt den Probemodus auf (Test).
 
 ### 261025-readme-hacs-install – README-Installation auf HACS-Suche umstellen
 - **Status:** erledigt (2026-10-25, Commit d52c10a auf main)

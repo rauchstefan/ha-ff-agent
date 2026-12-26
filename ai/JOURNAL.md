@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/homeassistant-integration-improvements-a23e23 – Probealarm (PR 1/7)
+- **Nutzer-Auftrag:** „Ja, starte PR 1“; Merge nach grüner CI bestätigt.
+- **Delegiert:** architekt, entwickler, tester, reviewer, doku (Standardmodelle).
+- **Erledigt:** rauchstefan/ha-ff-agent#30 gemergt (d095b01). Review-Finding (wartende Rückmeldung während des Probealarms) behoben.
+- **Offen / Übergabe:** Als Nächstes 261226-blueprints. Blueprints mit `mode: restart`. Kein Release, kein Test in echter HA-Instanz.
+
 ## 2026-12-26 – claude/homeassistant-integration-improvements-a23e23 – Funktionspaket geplant
 - **Nutzer-Auftrag:** „Alles von 1-7 klingt gut. Alles einplanen, separate PRs pro Feature bitte“
 - **Delegiert:** nichts (nur Planung).
