@@ -1,0 +1,84 @@
+blueprint:
+  name: "FF Agent: Licht bei Alarm"
+  description: |-
+    Schaltet bei jedem neuen FF-Agent-Alarm Lichter ein. Ausgeschaltet werden sie nicht.
+    Eine Automation genügt, auch für mehrere Personen.
+
+    Inoffizielles Community-Projekt, kein Ersatz für die offizielle Alarmierung.
+  domain: automation
+  author: rauchstefan
+  source_url: https://github.com/rauchstefan/ha-ff-agent/blob/main/blueprints/automation/ff_agent/alarm_light_de.yaml
+  homeassistant:
+    min_version: 2026.3.0
+  input:
+    alarm_entities:
+      name: Alarm-Entitäten
+      description: Die Event-Entität "Alarm" jeder Person, die das Licht einschalten soll.
+      selector:
+        entity:
+          filter:
+            - integration: ff_agent
+              domain: event
+          multiple: true
+    light_target:
+      name: Lichter
+      description: Diese Lichter werden bei einem Alarm eingeschaltet.
+      selector:
+        target:
+          entity:
+            - domain: light
+    brightness:
+      name: Helligkeit
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    run_on_simulated:
+      name: Auch beim Probealarm
+      description: >-
+        Beim Probealarm ebenfalls schalten. Ein Start über "Ausführen" prüft keine
+        Bedingungen und schaltet immer.
+      default: true
+      selector:
+        boolean:
+    extra_conditions:
+      name: Zusätzliche Bedingungen
+      description: Nur wenn diese Bedingungen erfüllt sind, zum Beispiel nur nachts.
+      default: []
+      selector:
+        condition:
+
+mode: restart
+
+triggers:
+  # Der Filter verhindert Fehlalarme nach Neuladen und Neustart. "unknown" bleibt als
+  # Ausgangswert erlaubt, damit der allererste Alarm ankommt.
+  - trigger: state
+    entity_id: !input alarm_entities
+    not_from: unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+conditions:
+  # Ohne alten oder neuen Zustand wurde die Entität aktiviert, deaktiviert oder
+  # umbenannt. Das ist kein Alarm.
+  - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+  - "{{ run_on_simulated or not is_simulated }}"
+  - condition: and
+    conditions: !input extra_conditions
+
+variables:
+  run_on_simulated: !input run_on_simulated
+  # Ein Start von Hand gilt als Probealarm.
+  is_simulated: >-
+    {{ trigger.to_state is not defined
+       or trigger.to_state.attributes.get('simulated', false) }}
+
+actions:
+  - action: light.turn_on
+    target: !input light_target
+    data:
+      brightness_pct: !input brightness

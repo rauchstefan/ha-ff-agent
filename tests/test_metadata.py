@@ -570,6 +570,9 @@ def test_no_vendor_name_in_code_and_user_docs() -> None:
         if path.is_file() and path.suffix in {".py", ".json", ".yaml", ".yml"}
     ]
     files += [ROOT / "README.md", ROOT / "CHANGELOG.md"]
+    blueprints = list((ROOT / "blueprints").rglob("*.yaml"))
+    assert blueprints
+    files += blueprints
     assert len(files) > 10
     docs = [
         *(ROOT / "docs").rglob("*.md"),

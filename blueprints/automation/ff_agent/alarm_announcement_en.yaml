@@ -1,0 +1,100 @@
+blueprint:
+  name: "FF Agent: Announcement on alarm"
+  description: |-
+    Speaks a text on speakers for every new FF Agent alarm.
+    One automation is enough, also for several people. If two people are alerted shortly
+    after each other, the announcement starts over.
+
+    Unofficial community project, no replacement for the official alerting.
+  domain: automation
+  author: rauchstefan
+  source_url: https://github.com/rauchstefan/ha-ff-agent/blob/main/blueprints/automation/ff_agent/alarm_announcement_en.yaml
+  homeassistant:
+    min_version: 2026.3.0
+  input:
+    alarm_entities:
+      name: Alarm entities
+      description: The event entity "Alarm" of every person the announcement is for.
+      selector:
+        entity:
+          filter:
+            - integration: ff_agent
+              domain: event
+          multiple: true
+    tts_entity:
+      name: Text-to-speech
+      description: The text-to-speech entity that speaks the text.
+      selector:
+        entity:
+          filter:
+            - domain: tts
+    media_players:
+      name: Speakers
+      selector:
+        entity:
+          filter:
+            - domain: media_player
+          multiple: true
+    message:
+      name: Text
+      default: "Attention, alarm!"
+      selector:
+        text:
+          multiline: true
+    simulated_prefix:
+      name: Prefix for a simulated alarm
+      description: Spoken before the text for a simulated alarm.
+      default: "Simulated alarm."
+      selector:
+        text:
+    run_on_simulated:
+      name: Also for a simulated alarm
+      description: >-
+        Announce a simulated alarm as well. Starting it with "Run actions" skips the
+        conditions and always announces.
+      default: true
+      selector:
+        boolean:
+    extra_conditions:
+      name: Additional conditions
+      description: Only if these conditions are met, for example not at night.
+      default: []
+      selector:
+        condition:
+
+mode: restart
+
+triggers:
+  # The filter prevents false alarms after a reload or restart. "unknown" stays allowed
+  # as the previous value, so that the very first alarm arrives.
+  - trigger: state
+    entity_id: !input alarm_entities
+    not_from: unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+conditions:
+  # Without a previous or new state the entity was enabled, disabled or renamed.
+  # That is not an alarm.
+  - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+  - "{{ run_on_simulated or not is_simulated }}"
+  - condition: and
+    conditions: !input extra_conditions
+
+variables:
+  run_on_simulated: !input run_on_simulated
+  message: !input message
+  simulated_prefix: !input simulated_prefix
+  # A manual start counts as a simulated alarm.
+  is_simulated: >-
+    {{ trigger.to_state is not defined
+       or trigger.to_state.attributes.get('simulated', false) }}
+
+actions:
+  - action: tts.speak
+    target:
+      entity_id: !input tts_entity
+    data:
+      media_player_entity_id: !input media_players
+      message: "{{ simulated_prefix ~ ' ' if is_simulated else '' }}{{ message }}"
