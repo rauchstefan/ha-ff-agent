@@ -22,6 +22,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Dependabot-Ausnahme
+- **Nutzer-Auftrag:** „Ja, eintragen“
+- **Delegiert:** nichts (vier Zeilen Konfiguration, Vorschlag des Reviewers).
+- **Erledigt:** rauchstefan/ha-ff-agent#28: Dependabot ignoriert `habluetooth`.
+- **Offen / Übergabe:** TODO 261226-habluetooth-pin.
+
 ## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Rote Tests repariert
 - **Nutzer-Auftrag:** „Ja, Tests reparieren“
 - **Delegiert:** entwickler, tester, reviewer (Standardmodelle).
