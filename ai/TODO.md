@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261226-probealarm – 1/7: Probealarm nur in Home Assistant
-- **Status:** offen
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-26)
 - **Priorität:** hoch
 - **Rolle(n):** architekt, entwickler, tester, reviewer, doku
 - **Beschreibung:** Button und Action lösen lokal einen Alarm aus, um Automationen zu
