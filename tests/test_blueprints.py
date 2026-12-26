@@ -838,3 +838,80 @@ async def test_real_alarm_replaces_a_waiting_simulation(
     await _tap(hass, _action_ids(notifications[1])[0])
     assert aioclient_mock.call_count == 1
     assert notifications[2].data["message"] == TEXTS["de"]["accepted"]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+async def test_renaming_the_alarm_entity_is_no_alarm(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    phones: dict[str, str],
+    kind: str,
+) -> None:
+    """A change of an attribute only keeps the time of the last alarm: nothing runs."""
+    entity_id = await _person(hass, mock_config_entry)
+    inputs, calls = _inputs_and_calls(hass, phones, kind, entity_id)
+    await _automate(hass, (f"{kind}_de.yaml", inputs))
+    await _alarm(hass, mock_config_entry)
+    assert len(calls) == 1
+    before = hass.states.get(entity_id)
+
+    er.async_get(hass).async_update_entity(entity_id, name="Other name")
+    await _spin()
+
+    after = hass.states.get(entity_id)
+    assert after.state == before.state
+    assert after.attributes["friendly_name"] != before.attributes["friendly_name"]
+    assert len(calls) == 1
+
+
+async def test_buttons_are_dead_after_the_automation_was_restarted(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    phones: dict[str, str],
+) -> None:
+    """A stopped run does not come back; its notification sends nothing anymore."""
+    aioclient_mock.get(ACCEPT_URL)
+    aioclient_mock.get(REJECT_URL)
+    notifications = await _setup_notification(hass, mock_config_entry, phones)
+    await _alarm(hass, mock_config_entry)
+    ids = _action_ids(notifications[0])
+
+    for service in ("turn_off", "turn_on"):
+        await hass.services.async_call(
+            "automation",
+            service,
+            {"entity_id": "automation.blueprint_0"},
+            blocking=True,
+        )
+    await _spin()
+    for action_id in ids:
+        await _tap(hass, action_id)
+
+    assert aioclient_mock.call_count == 0
+    assert len(notifications) == 1
+
+
+async def test_simulation_replaces_a_waiting_real_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    phones: dict[str, str],
+) -> None:
+    """After a reset a simulation takes over: neither notification sends anything."""
+    aioclient_mock.get(ACCEPT_URL)
+    notifications = await _setup_notification(hass, mock_config_entry, phones)
+    await _alarm(hass, mock_config_entry)
+    real_id = _action_ids(notifications[0])[0]
+    mock_config_entry.runtime_data.alarm.async_reset()
+
+    freezer.tick(timedelta(seconds=1))
+    await _simulate(hass, mock_config_entry)
+    await _tap(hass, real_id)
+    assert len(notifications) == 2
+
+    await _tap(hass, _action_ids(notifications[1])[0])
+
+    assert aioclient_mock.call_count == 0
+    assert notifications[2].data["message"] == TEXTS["de"]["simulated"]
