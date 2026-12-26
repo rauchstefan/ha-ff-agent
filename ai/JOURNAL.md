@@ -22,6 +22,11 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Forenbeitrag simon42 online
+- **Nutzer-Auftrag:** Texte für Foren; Nutzer hat bei simon42 gepostet.
+- **Erledigt:** Beitrag online: https://community.simon42.com/t/ff-agent-in-home-assistant-feuerwehr-alarm-schaltet-licht-und-mehr-marketplace-hacs/98737 (Showroom, 2026-12-26).
+- **Offen / Übergabe:** TODO 261226-sichtbarkeit: Home-Assistant-Community (Anmeldung ging nicht), Reddit, Mail an den Anbieter und Meldung an Google liegen beim Nutzer. Suchbegriffe in 4 bis 6 Wochen prüfen. HomeSmartHome scheidet aus (Registrierung geschlossen).
+
 ## 2026-12-26 – claude/update-description-test-status – Teststand in der Doku
 - **Nutzer-Auftrag:** Zusage, Absage und Alarmsensor sind live getestet; „ungetestet“-Hinweis anpassen.
 - **Delegiert:** nichts (wenige Doku-Zeilen, selbst erledigt)

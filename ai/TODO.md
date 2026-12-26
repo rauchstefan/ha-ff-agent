@@ -51,7 +51,7 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 - **Rolle(n):** doku, projektleiter
 - **Beschreibung:** Die AI Overview nennt ein gleichnamiges Projekt (angelegt 2026-10-21, vier Tage nach unserem öffentlichen Repo) als Hauptquelle. About, Topics, README-Einleitung schärfen; Forenbeiträge und ggf. GitHub Pages macht bzw. entscheidet der Nutzer.
 - **Definition of Done:** Texte umgesetzt; Beiträge veröffentlicht; Suchbegriffe nach 4 bis 6 Wochen erneut geprüft.
-- **Verweise:** docs/recherche/261226-google-sichtbarkeit.md
+- **Verweise:** docs/recherche/261226-google-sichtbarkeit.md; Beitrag https://community.simon42.com/t/98737 (2026-12-26)
 
 ### 261018-test-zusage-absage – Zusage und Absage gegen echtes FF Agent prüfen
 - **Status:** teilweise erledigt (2026-12-26: Nutzer hat Alarmsensor, Zusage und Absage
