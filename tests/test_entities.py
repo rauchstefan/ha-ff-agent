@@ -12,9 +12,16 @@ import pytest
 from homeassistant.components import webhook
 from homeassistant.components.sensor import SensorExtraStoredData
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import (
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.aiohttp import MockRequest
@@ -761,3 +768,32 @@ async def test_reload_ends_the_simulated_alarm(
     # The restored attribute describes the last event, not the current state.
     assert _state(hass, ids["event"]).attributes["simulated"] is True
     assert len(calls) == 1
+
+
+async def test_event_is_current_when_the_binary_sensor_turns_on(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """An automation on the binary sensor can rely on "simulated" of the event."""
+    await _setup(hass, mock_config_entry)
+    ids = _entity_ids(hass, mock_config_entry)
+    seen: list[bool] = []
+
+    @callback
+    def _on_change(event: Event[EventStateChangedData]) -> None:
+        new_state = event.data["new_state"]
+        if new_state is not None and new_state.state == "on":
+            seen.append(_state(hass, ids["event"]).attributes["simulated"])
+
+    remove = async_track_state_change_event(hass, ids["binary_sensor"], _on_change)
+
+    await _simulate(hass, mock_config_entry)
+    freezer.tick(timedelta(seconds=1))
+    await _call_webhook(hass)
+    mock_config_entry.runtime_data.alarm.async_reset()
+    freezer.tick(timedelta(minutes=1))
+    await _simulate(hass, mock_config_entry)
+    remove()
+
+    assert seen == [True, False, True]

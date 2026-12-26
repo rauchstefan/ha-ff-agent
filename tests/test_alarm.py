@@ -664,3 +664,21 @@ async def test_no_simulation_after_shutdown(
 
     assert (manager.active, manager.simulated) == (False, False)
     assert (signals.simulated, signals.states) == (0, 0)
+
+
+async def test_repetition_of_the_winning_alarm_is_counted_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """Once the real alarm has replaced the simulation the window works again."""
+    manager.async_simulate()
+    assert manager.async_handle_alarm(dt_util.utcnow()) is True
+    await _advance(hass, freezer, timedelta(seconds=10))
+
+    assert manager.async_handle_alarm(dt_util.utcnow()) is False
+
+    assert (manager.active, manager.simulated) == (True, False)
+    assert (manager.alarms_total, manager.deduplicated_total) == (1, 1)
+    assert len(signals.alarms) == 1

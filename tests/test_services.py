@@ -572,3 +572,31 @@ async def test_a_simulation_blocks_its_own_entry_only(
     assert other_entry.runtime_data.alarm.active is False
     assert aioclient_mock.call_count == 1
     assert OTHER_REPLY_ID in aioclient_mock.mock_calls[0][1].path
+
+
+async def test_an_earlier_reply_stays_during_a_simulated_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A refused reply does not overwrite the result of the last real one."""
+    aioclient_mock.get(ACCEPT_URL)
+    aioclient_mock.get(REJECT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    data = {"config_entry_id": mock_config_entry.entry_id}
+    await _call(hass, "accept", data)
+    reply = mock_config_entry.runtime_data.reply
+    result = reply.last_result
+    counters = (reply.attempts_total, reply.failed_total, reply.skipped_total)
+    await _call(hass, "simulate_alarm", data)
+
+    with pytest.raises(ServiceValidationError):
+        await _call(hass, "reject", data)
+
+    assert reply.last_result is result
+    assert (
+        reply.attempts_total,
+        reply.failed_total,
+        reply.skipped_total,
+    ) == counters
+    assert aioclient_mock.call_count == 1
