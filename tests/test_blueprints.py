@@ -213,9 +213,6 @@ def test_readme_import_buttons_match_the_files() -> None:
         r"https://my\.home-assistant\.io/redirect/blueprint_import/"
         r"\?blueprint_url=([^)\s\"]+)"
     )
-    if not pattern.search(readme):
-        pytest.skip("The import buttons are added with the documentation")
-
     german, english = readme.split("\n# English\n")
     for language, part in (("de", german), ("en", english)):
         urls = sorted(unquote(url) for url in pattern.findall(part))

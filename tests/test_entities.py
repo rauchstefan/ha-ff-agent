@@ -512,13 +512,18 @@ async def _setup_automation(
     """Create the example automation: when the event triggers, call a service.
 
     The filters not_from "unavailable" and not_to "unavailable"/"unknown" are
-    mandatory in the example of the documentation (see the reload tests below).
+    mandatory in the example of the documentation (see the reload tests below), as is
+    the condition on both states.
     "unknown" must stay allowed in not_from: it is the state before the first alarm.
     """
     calls = async_mock_service(hass, "test", "light_on")
     trigger = {"trigger": "state", "entity_id": event_entity_id}
+    conditions = []
     if with_filters:
         trigger |= {"not_from": "unavailable", "not_to": ["unavailable", "unknown"]}
+        conditions = [
+            "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+        ]
     assert await async_setup_component(
         hass,
         "automation",
@@ -526,6 +531,7 @@ async def _setup_automation(
             "automation": {
                 "alias": "Alarm: light on",
                 "triggers": [trigger],
+                "conditions": conditions,
                 "actions": [{"action": "test.light_on"}],
             }
         },

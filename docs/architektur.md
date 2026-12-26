@@ -166,6 +166,11 @@ Nutzer importieren sie über Home Assistant.
 - **Eine alte Meldung sendet nie.** Die Aktions-IDs gelten je Lauf (`context.id`), und nur
   der wartende Lauf reagiert. Nach Ablauf, neuem Alarm, Neustart oder Neuladen sind die
   Knöpfe wirkungslos. Ein dauerhafter Trigger auf die Knöpfe ist deshalb verworfen.
+- **Ohne Bestätigung ist unklar, ob eine Antwort angekommen ist.** `mode: restart` bricht
+  auch einen laufenden Request ab, wenn währenddessen ein neuer Alarm kommt.
+- **`ttl` der Meldung zählt in Millisekunden** und verfällt mit der Antwortzeit. Das
+  Push-Gateway verwirft `ttl: 0` (`if (req.body.data.ttl)`), dann gälte der FCM-Standard von
+  vier Wochen. `timeout` zählt in Sekunden.
 - **Ein Probealarm sendet nie**, auch nicht nach seinem Ende: Der Lauf merkt sich
   `is_simulated` und ruft `ff_agent.accept`/`reject` dann nicht auf.
 - **Der Config-Eintrag wird aus der Entität abgeleitet** (`config_entry_id`), damit eine
@@ -263,7 +268,9 @@ Nutzer importieren sie über Home Assistant.
   verlöre sonst genau diesen Alarm. Tests in `tests/test_entities.py` belegen das.
 - **Ein `state`-Trigger feuert auch ohne neuen Zustand.** Wird die Entität deaktiviert oder
   umbenannt, ist `to_state` leer, und `not_to` lässt das durch. Beim Aktivieren fehlt
-  `from_state`. Die Blueprints verlangen deshalb in einer Bedingung beide Zustände.
+  `from_state`. Die Blueprints und die README-Beispiele verlangen deshalb in einer Bedingung
+  beide Zustände. Variablen werden vor den Bedingungen gerendert und dürfen ohne neuen
+  Zustand nicht auf `to_state.attributes` zugreifen.
 - **Geräteseite sortiert nach Anzeigename.** Die Entitäten eines Geräts erscheinen
   alphabetisch nach `entry.name ?? original_name` (Systemsprache, `Intl.Collator`). Die
   Reihenfolge im Code, die Registrierung und die Entity-ID wirken nicht; ohne Umbenennung

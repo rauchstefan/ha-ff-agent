@@ -22,20 +22,20 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   / **Blueprints for automations:** Three ready-made templates to import with a button from the
   README: "Light on alarm", "Announcement on alarm" and "Phone notification with accept and
   decline" (with the buttons Accept and Decline; every reply is confirmed). Each template has a
-  German and an English file. HACS does not deliver them; update with "Erneut importieren"
-  (re-import).
+  German and an English file. HACS does not deliver them; update with
+  "Re-import blueprint".
 
 ### Behoben
 
 - **Filter in den Beispiel-Automationen:** Der Filter `not_from: [unavailable, unknown]` verwarf
   den ersten Alarm einer frisch eingerichteten Event-Entität, die auf `unknown` steht. Richtig
   ist `not_from: unavailable` mit `not_to: [unavailable, unknown]` und der Bedingung
-  `{{ trigger.to_state is not none }}`. Wer den alten Filter in eigenen Automationen hat, passt
-  ihn an. / **Filter in the example automations:** The filter `not_from: [unavailable, unknown]`
+  `{{ trigger.from_state is not none and trigger.to_state is not none }}`.
+  Wer den alten Filter in eigenen Automationen hat, passt ihn an. / **Filter in the example automations:** The filter `not_from: [unavailable, unknown]`
   discarded the first alarm of a freshly set up event entity, which is `unknown` at that point.
   The correct filter is `not_from: unavailable` with `not_to: [unavailable, unknown]` and the
-  condition `{{ trigger.to_state is not none }}`. If your own automations use the old filter,
-  please adjust it.
+  condition `{{ trigger.from_state is not none and trigger.to_state is not none }}`.
+  If your own automations use the old filter, please adjust it.
 
 ### Dokumentation
 

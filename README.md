@@ -396,13 +396,14 @@ wähle Entitäten in Automationen über die Oberfläche aus, statt IDs abzutippe
 > [!IMPORTANT]
 > **Pflichtfilter für Automationen auf die Event-Entität:** Ein `state`-Trigger braucht
 > `not_from: unavailable` und `not_to: [unavailable, unknown]` sowie die Bedingung
-> `{{ trigger.to_state is not none }}`. Bei jedem Reload und jedem Neustart wird die
-> Event-Entität kurz `unavailable` und stellt danach den alten Zeitstempel wieder her. Ohne
+> `{{ trigger.from_state is not none and trigger.to_state is not none }}`.
+> Bei jedem Reload und jedem Neustart wird die Event-Entität kurz `unavailable` und stellt
+> danach den alten Zeitstempel wieder her. Ohne
 > die Filter hielte die Automation das für einen neuen Alarm und würde auslösen, etwa nach
 > dem Speichern der Optionen. `unknown` darf nicht in `not_from` stehen: Eine frisch
 > eingerichtete Event-Entität steht auf `unknown`, und der erste Alarm wechselt genau von dort
 > auf den Zeitstempel. Die Bedingung fängt das Deaktivieren oder Umbenennen ab, bei dem kein
-> neuer Zustand entsteht.
+> neuer Zustand entsteht, und das Wiedereinschalten, bei dem es keinen alten gibt.
 
 ## Actions
 
@@ -528,7 +529,7 @@ automation:
         not_from: unavailable
         not_to: [unavailable, unknown]
     conditions:
-      - "{{ trigger.to_state is not none }}"
+      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
     actions:
       - action: light.turn_on
         target:
@@ -541,55 +542,18 @@ Alternative ohne Event: `trigger: state` auf den Binary-Sensor „Alarm aktiv“
 `to: "on"`. Löst nur beim Wechsel von aus nach an aus, also nicht bei einem zweiten
 Alarm, solange der erste noch aktiv ist.
 
-### 2. Benachrichtigung mit Knopf „Zusagen“ (Companion-App)
+### 2. Benachrichtigung mit „Zusagen“ und „Absagen“ (Companion-App)
 
-```yaml
-automation:
-  - alias: "FF Agent: Alarm mit Zusage-Knopf"
-    triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm
-        not_from: unavailable
-        not_to: [unavailable, unknown]
-    conditions:
-      - "{{ trigger.to_state is not none }}"
-    actions:
-      - action: notify.mobile_app_mein_handy
-        data:
-          title: "Alarm"
-          message: "Alarmierung über FF Agent"
-          data:
-            tag: ff_agent_alarm
-            ttl: 0
-            priority: high
-            actions:
-              - action: FF_AGENT_ACCEPT
-                title: "Zusagen"
-              - action: FF_AGENT_REJECT
-                title: "Absagen"
+Dafür gibt es den Blueprint
+[Handy-Meldung mit Zusagen und Absagen](#handy-meldung-mit-zusagen-und-absagen). Er ersetzt ein
+eigenes YAML-Beispiel: Die Knöpfe gehören zum jeweiligen Alarm, alte Meldungen senden nichts,
+und beim Probealarm geht nichts an FF Agent.
 
-  - alias: "FF Agent: Zusage aus der Benachrichtigung"
-    triggers:
-      - trigger: event
-        event_type: mobile_app_notification_action
-        event_data:
-          action: FF_AGENT_ACCEPT
-    actions:
-      - action: ff_agent.accept
-        data:
-          config_entry_id: "<ENTRY_ID>"
-      - action: notify.mobile_app_mein_handy
-        data:
-          message: "clear_notification"
-          data:
-            tag: ff_agent_alarm
-```
+Für eigene Automationen mit `ff_agent.accept` und `ff_agent.reject` gilt:
 
-- Für die Absage denselben zweiten Block mit `FF_AGENT_REJECT` und `ff_agent.reject`
-  anlegen.
 - Optionale Felder bei `ff_agent.accept`: `transport` (`car`, `feet` oder `bicycle`) sowie
   `latitude` und `longitude`, nur beide zusammen.
-- Ist in FF Agent „auch für Testalarme“ an, lösen Testalarme die Automation ebenfalls aus.
+- Ist in FF Agent „auch für Testalarme“ an, lösen Testalarme Automationen ebenfalls aus.
 - Der Standort wird nur gesendet, wenn er angegeben ist oder in den Optionen eine
   Standortquelle gewählt ist (nicht „Kein Standort“). Die Absage sendet nie einen Standort.
 
@@ -632,7 +596,7 @@ automation:
         not_from: unavailable
         not_to: [unavailable, unknown]
     conditions:
-      - "{{ trigger.to_state is not none }}"
+      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
       - condition: template
         value_template: "{{ trigger.to_state.attributes.simulated == false }}"
     actions:
@@ -673,8 +637,9 @@ automation:
   Beispiel oben.
 - **Zusage in einer Automation bricht ab.** Ruft eine Automation `ff_agent.accept` auf, endet sie
   beim Probealarm dort mit der Fehlermeldung. Das ist gewollt.
-- **Alte Handy-Meldung.** Tippt jemand nach dem Ende des Probealarms in dessen Benachrichtigung
-  auf „Zusagen“, geht eine echte Rückmeldung an FF Agent. Lösche die Meldung nach dem Test.
+- **Alte Handy-Meldung in eigenen Automationen.** Baust du die Meldung selbst, also ohne den
+  Blueprint, und tippt jemand nach dem Ende des Probealarms in dessen Benachrichtigung auf
+  „Zusagen“, geht eine echte Rückmeldung an FF Agent. Lösche die Meldung nach dem Test.
 - **Lange Rücksetzzeit.** Die Rücksetzzeit reicht bis 1440 Minuten (24 Stunden). Erreicht ein
   echter Alarm Home Assistant nicht, bleibt die Sperre dann lange. „Alarm zurücksetzen“ hebt sie
   auf.
@@ -1260,12 +1225,14 @@ IDs.
 > [!IMPORTANT]
 > **Mandatory filter for automations on the event entity:** A `state` trigger needs
 > `not_from: unavailable` and `not_to: [unavailable, unknown]`, plus the condition
-> `{{ trigger.to_state is not none }}`. On every reload and every restart the event entity
+> `{{ trigger.from_state is not none and trigger.to_state is not none }}`.
+> On every reload and every restart the event entity
 > briefly becomes `unavailable` and then restores the old timestamp. Without the filters the
 > automation would take that for a new alarm and fire, for example after saving the options.
 > `unknown` must not be in `not_from`: a freshly set up event entity is `unknown`, and the
 > first alarm changes from exactly there to the timestamp. The condition catches disabling or
-> renaming the entity, which creates no new state.
+> renaming the entity, which creates no new state, and enabling it again, where there is no old
+> one.
 
 ## Actions (services)
 
@@ -1367,7 +1334,7 @@ For all three templates:
 - The templates use the same filter as the examples below (see [Entities](#entities)).
 
 **Updating:** The blueprints do not come through HACS. Open the blueprint in Home Assistant and
-choose the re-import action ("Erneut importieren" in the German interface).
+choose "Re-import blueprint".
 
 ## Example automations
 
@@ -1386,7 +1353,7 @@ automation:
         not_from: unavailable
         not_to: [unavailable, unknown]
     conditions:
-      - "{{ trigger.to_state is not none }}"
+      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
     actions:
       - action: light.turn_on
         target:
@@ -1399,57 +1366,22 @@ Alternative without the event: `trigger: state` on the binary sensor "Alarm acti
 `to: "on"`. It only fires on a change from off to on, so not on a second alarm while the
 first one is still active.
 
-### 2. Notification with an "Accept" button (companion app)
+### 2. Notification with "Accept" and "Decline" (companion app)
 
-```yaml
-automation:
-  - alias: "FF Agent: Alarm mit Zusage-Knopf"
-    triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm
-        not_from: unavailable
-        not_to: [unavailable, unknown]
-    conditions:
-      - "{{ trigger.to_state is not none }}"
-    actions:
-      - action: notify.mobile_app_mein_handy
-        data:
-          title: "Alarm"
-          message: "Alarmierung über FF Agent"
-          data:
-            tag: ff_agent_alarm
-            ttl: 0
-            priority: high
-            actions:
-              - action: FF_AGENT_ACCEPT
-                title: "Zusagen"
-              - action: FF_AGENT_REJECT
-                title: "Absagen"
+Use the blueprint
+[Phone notification with accept and decline](#phone-notification-with-accept-and-decline) for
+this. It replaces a YAML example of its own: the buttons belong to their alarm, old
+notifications send nothing, and a simulated alarm never reaches FF Agent.
 
-  - alias: "FF Agent: Zusage aus der Benachrichtigung"
-    triggers:
-      - trigger: event
-        event_type: mobile_app_notification_action
-        event_data:
-          action: FF_AGENT_ACCEPT
-    actions:
-      - action: ff_agent.accept
-        data:
-          config_entry_id: "<ENTRY_ID>"
-      - action: notify.mobile_app_mein_handy
-        data:
-          message: "clear_notification"
-          data:
-            tag: ff_agent_alarm
-```
+For your own automations with `ff_agent.accept` and `ff_agent.reject`:
 
-- For decline, create the same second block with `FF_AGENT_REJECT` and `ff_agent.reject`.
 - Optional fields of `ff_agent.accept`: `transport` (`car`, `feet` or `bicycle`) as well as
   `latitude` and `longitude`, only both together.
 - If "auch für Testalarme" (also for test alarms) is on in FF Agent, test alarms trigger
-  the automation as well.
-- The location is only sent if it is given or a location source other than "No location" is set in the options. The rejection never sends a location.
-- The text values in the YAML (alias, title, message) are the German originals; translate
+  automations as well.
+- The location is only sent if it is given or a location source other than "No location" is
+  set in the options. The rejection never sends a location.
+- The text values in the YAML above (alias, description) are the German originals; translate
   them as you like.
 
 ## Testing automations
@@ -1492,7 +1424,7 @@ automation:
         not_from: unavailable
         not_to: [unavailable, unknown]
     conditions:
-      - "{{ trigger.to_state is not none }}"
+      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
       - condition: template
         value_template: "{{ trigger.to_state.attributes.simulated == false }}"
     actions:
@@ -1532,7 +1464,8 @@ automation:
   as in the example above.
 - **Accepting inside an automation stops.** If an automation calls `ff_agent.accept`, it ends
   there with the error message during a simulated alarm. This is intended.
-- **Old phone notification.** If someone taps "Accept" in the notification of a simulated alarm
+- **Old phone notification in your own automations.** If you build the notification yourself,
+  without the blueprint, and someone taps "Accept" in the notification of a simulated alarm
   after it has ended, a real reply goes to FF Agent. Delete the notification after the test.
 - **Long reset time.** The reset time goes up to 1440 minutes (24 hours). If a real alarm does not
   reach Home Assistant, the lock then stays for a long time. "Reset alarm" lifts it.
