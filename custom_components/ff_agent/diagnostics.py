@@ -52,6 +52,7 @@ def _alarm(alarm: AlarmManager | None) -> dict[str, Any] | None:
         return None
     return {
         "active": alarm.active,
+        "simulated": alarm.simulated,
         "last_alarm": alarm.last_alarm.isoformat() if alarm.last_alarm else None,
         "active_until": alarm.active_until.isoformat() if alarm.active_until else None,
         "alarms_total": alarm.alarms_total,

@@ -1,4 +1,4 @@
-"""Tests of the buttons "accept", "decline", "reset alarm" and "last reply"."""
+"""Tests of the buttons and the sensor "last reply"."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 import aiohttp
 import pytest
 from homeassistant.components import webhook
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import ATTR_ENTITY_ID, EntityCategory
 from homeassistant.core import HomeAssistant, State
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.aiohttp import MockRequest
@@ -90,7 +90,7 @@ def test_the_button_platform_does_not_update_in_parallel() -> None:
 async def test_buttons_and_sensor_exist_and_belong_to_the_device(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """Three buttons and the sensor share the service device of the entry."""
+    """The four buttons and the sensor share the service device of the entry."""
     await async_setup_entry(hass, mock_config_entry)
 
     device = dr.async_get(hass).async_get_device_by_identifier(
@@ -102,6 +102,7 @@ async def test_buttons_and_sensor_exist_and_belong_to_the_device(
         ("button", "accept"),
         ("button", "reject"),
         ("button", "reset_alarm"),
+        ("button", "simulate_alarm"),
         ("sensor", "last_reply"),
     ):
         entity = registry.async_get(_entity_id(hass, mock_config_entry, platform, key))
@@ -123,6 +124,7 @@ async def test_buttons_and_sensor_exist_and_belong_to_the_device(
                 "FF Agent Test Accept",
                 "FF Agent Test Decline",
                 "FF Agent Test Reset alarm",
+                "FF Agent Test Simulate alarm",
             ],
         ),
         (
@@ -131,6 +133,7 @@ async def test_buttons_and_sensor_exist_and_belong_to_the_device(
                 "FF Agent Test Zusagen",
                 "FF Agent Test Absagen",
                 "FF Agent Test Alarm zurücksetzen",
+                "FF Agent Test Probealarm auslösen",
             ],
         ),
     ],
@@ -145,7 +148,7 @@ async def test_button_names_are_translated(
     hass.config.language = language
     await async_setup_entry(hass, mock_config_entry)
 
-    keys = ("accept", "reject", "reset_alarm")
+    keys = ("accept", "reject", "reset_alarm", "simulate_alarm")
     ids = [_entity_id(hass, mock_config_entry, "button", key) for key in keys]
     assert [_state(hass, i).attributes["friendly_name"] for i in ids] == names
 
@@ -406,6 +409,7 @@ async def test_unloading_makes_the_entities_unavailable(
         _entity_id(hass, mock_config_entry, "button", "accept"),
         _entity_id(hass, mock_config_entry, "button", "reject"),
         _entity_id(hass, mock_config_entry, "button", "reset_alarm"),
+        _entity_id(hass, mock_config_entry, "button", "simulate_alarm"),
         _entity_id(hass, mock_config_entry, "sensor", "last_reply"),
     ]
 
@@ -500,3 +504,109 @@ async def test_reject_does_not_reset_the_alarm(
     await _press(hass, mock_config_entry, "reject")
 
     assert _state(hass, alarm_id).state == "on"
+
+
+# --- Simulate alarm -------------------------------------------------------------
+
+
+async def test_only_the_simulate_button_is_diagnostic(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """It stands apart from "accept" and "decline" on the device page."""
+    await async_setup_entry(hass, mock_config_entry)
+
+    registry = er.async_get(hass)
+    categories = {}
+    for key in ("accept", "reject", "reset_alarm", "simulate_alarm"):
+        entity = registry.async_get(_entity_id(hass, mock_config_entry, "button", key))
+        assert entity is not None
+        categories[key] = entity.entity_category
+    assert categories == {
+        "accept": None,
+        "reject": None,
+        "reset_alarm": None,
+        "simulate_alarm": EntityCategory.DIAGNOSTIC,
+    }
+
+
+async def test_simulate_button_starts_an_alarm_and_sends_nothing(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The binary sensor turns on; FF Agent hears nothing of it."""
+    await async_setup_entry(hass, mock_config_entry)
+
+    await _press(hass, mock_config_entry, "simulate_alarm")
+    await hass.async_block_till_done()
+
+    alarm_id = _entity_id(hass, mock_config_entry, "binary_sensor", "alarm")
+    assert _state(hass, alarm_id).state == "on"
+    assert mock_config_entry.runtime_data.alarm.simulated is True
+    assert _last_reply(hass, mock_config_entry) == "unknown"
+    assert aioclient_mock.call_count == 0
+
+
+@pytest.mark.parametrize("key", ["accept", "reject"])
+async def test_reply_buttons_are_blocked_during_a_simulated_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    key: str,
+) -> None:
+    """A translated error; no request, no result, no counter."""
+    aioclient_mock.get(ACCEPT_URL)
+    aioclient_mock.get(REJECT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    await _press(hass, mock_config_entry, "simulate_alarm")
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _press(hass, mock_config_entry, key)
+
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "simulated_alarm_active"
+    assert aioclient_mock.call_count == 0
+    assert _last_reply(hass, mock_config_entry) == "unknown"
+    reply = mock_config_entry.runtime_data.reply
+    assert (reply.attempts_total, reply.failed_total, reply.skipped_total) == (0, 0, 0)
+
+
+@pytest.mark.parametrize("end", ["reset", "real alarm"])
+async def test_accept_button_works_again_after_the_simulation(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    end: str,
+) -> None:
+    """A reset or a real alarm lifts the block."""
+    aioclient_mock.get(ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    await _press(hass, mock_config_entry, "simulate_alarm")
+
+    if end == "reset":
+        await _press(hass, mock_config_entry, "reset_alarm")
+    else:
+        await _alarm_comes_in(hass)
+    await _press(hass, mock_config_entry, "accept")
+
+    assert aioclient_mock.call_count == 1
+    assert _last_reply(hass, mock_config_entry) == "accepted"
+
+
+async def test_simulate_button_is_refused_during_a_real_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The real alarm stays as it is and can still be accepted."""
+    aioclient_mock.get(ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    await _alarm_comes_in(hass)
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _press(hass, mock_config_entry, "simulate_alarm")
+
+    assert error.value.translation_key == "real_alarm_active"
+    await _press(hass, mock_config_entry, "accept")
+    assert aioclient_mock.call_count == 1
+    assert _last_reply(hass, mock_config_entry) == "accepted"

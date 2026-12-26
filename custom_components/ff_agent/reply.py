@@ -345,7 +345,15 @@ async def async_send_reply(
     home position, manual coordinates or a location entity). Without a usable
     location none is sent. Explicit values win. A refusal contains no address and is
     translated.
+
+    While a simulated alarm is running nothing is sent at all.
     """
+    if entry.runtime_data.alarm.simulated:
+        # Before any request: a test must never reach FF Agent.
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="simulated_alarm_active"
+        )
+
     api_transport: str | None = None
     if action is ReplyAction.ACCEPT:
         if transport is None:

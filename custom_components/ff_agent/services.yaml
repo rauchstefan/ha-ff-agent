@@ -47,3 +47,10 @@ reset_alarm:
       selector:
         config_entry:
           integration: ff_agent
+simulate_alarm:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: ff_agent

@@ -381,7 +381,12 @@ async def test_recorded_states_carry_no_content(
     for value in (BODY_VALUE, QUERY_VALUE, HEADER_VALUE, REPLY_ID, WEBHOOK_ID):
         assert value not in dumped
     assert states[1].attributes["event_types"] == ["alarm"]
-    assert set(states[1].attributes) == {"friendly_name", "event_type", "event_types"}
+    assert set(states[1].attributes) == {
+        "friendly_name",
+        "event_type",
+        "event_types",
+        "simulated",
+    }
     assert set(states[0].attributes) == {"friendly_name"}
 
 

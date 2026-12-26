@@ -1,4 +1,4 @@
-"""Tests of the actions ff_agent.accept, ff_agent.reject and ff_agent.reset_alarm."""
+"""Tests of the actions of the integration."""
 
 from __future__ import annotations
 
@@ -62,6 +62,7 @@ async def test_actions_exist_even_without_an_entry(hass: HomeAssistant) -> None:
     assert hass.services.has_service(DOMAIN, "accept")
     assert hass.services.has_service(DOMAIN, "reject")
     assert hass.services.has_service(DOMAIN, "reset_alarm")
+    assert hass.services.has_service(DOMAIN, "simulate_alarm")
 
 
 async def test_actions_are_registered_when_an_entry_is_set_up(
@@ -73,6 +74,7 @@ async def test_actions_are_registered_when_an_entry_is_set_up(
     assert hass.services.has_service(DOMAIN, "accept")
     assert hass.services.has_service(DOMAIN, "reject")
     assert hass.services.has_service(DOMAIN, "reset_alarm")
+    assert hass.services.has_service(DOMAIN, "simulate_alarm")
 
 
 # --- Accept ---------------------------------------------------------------------
@@ -303,7 +305,9 @@ async def test_the_reply_id_of_the_named_entry_is_used(
 # --- Errors ---------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("service", ["accept", "reject", "reset_alarm"])
+@pytest.mark.parametrize(
+    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
+)
 async def test_an_unknown_entry_is_refused(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -319,7 +323,9 @@ async def test_an_unknown_entry_is_refused(
     assert aioclient_mock.call_count == 0
 
 
-@pytest.mark.parametrize("service", ["accept", "reject", "reset_alarm"])
+@pytest.mark.parametrize(
+    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
+)
 async def test_an_entry_of_another_integration_is_refused(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -337,7 +343,9 @@ async def test_an_entry_of_another_integration_is_refused(
     assert aioclient_mock.call_count == 0
 
 
-@pytest.mark.parametrize("service", ["accept", "reject", "reset_alarm"])
+@pytest.mark.parametrize(
+    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
+)
 async def test_an_entry_that_is_not_loaded_is_refused(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -355,7 +363,9 @@ async def test_an_entry_that_is_not_loaded_is_refused(
     assert aioclient_mock.call_count == 0
 
 
-@pytest.mark.parametrize("service", ["accept", "reject", "reset_alarm"])
+@pytest.mark.parametrize(
+    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
+)
 async def test_the_entry_is_required(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -392,6 +402,8 @@ async def test_the_entry_is_required(
         ("reject", {"latitude": LATITUDE, "longitude": LONGITUDE}),
         # Neither has the reset.
         ("reset_alarm", {"transport": "CAR"}),
+        # Nor the simulation.
+        ("simulate_alarm", {"transport": "car"}),
     ],
 )
 async def test_invalid_fields_are_rejected_by_the_schema(
@@ -456,3 +468,107 @@ async def test_a_connection_error_is_translated(
         await _call(hass, "accept", {"config_entry_id": mock_config_entry.entry_id})
 
     assert error.value.translation_key == "reply_connection_error"
+
+
+# --- Simulate alarm ---------------------------------------------------------------
+
+
+async def test_simulate_alarm_starts_an_alarm_and_sends_nothing(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The action starts the simulation of the named entry only in Home Assistant."""
+    await async_setup_entry(hass, mock_config_entry)
+
+    await _call(hass, "simulate_alarm", {"config_entry_id": mock_config_entry.entry_id})
+
+    alarm = mock_config_entry.runtime_data.alarm
+    assert (alarm.active, alarm.simulated) == (True, True)
+    assert alarm.last_alarm is None
+    assert aioclient_mock.call_count == 0
+
+
+@pytest.mark.parametrize("service", ["accept", "reject"])
+async def test_replies_are_blocked_during_a_simulated_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    service: str,
+) -> None:
+    """The action fails translated and sends nothing."""
+    aioclient_mock.get(ACCEPT_URL)
+    aioclient_mock.get(REJECT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    data = {"config_entry_id": mock_config_entry.entry_id}
+    await _call(hass, "simulate_alarm", data)
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _call(hass, service, data)
+
+    assert error.value.translation_key == "simulated_alarm_active"
+    assert aioclient_mock.call_count == 0
+    reply = mock_config_entry.runtime_data.reply
+    assert reply.last_result is None
+    assert reply.attempts_total == 0
+
+
+@pytest.mark.parametrize("end", ["reset", "real alarm"])
+async def test_accept_works_again_after_the_simulation(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    end: str,
+) -> None:
+    """A reset or a real alarm lifts the block."""
+    aioclient_mock.get(ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    data = {"config_entry_id": mock_config_entry.entry_id}
+    await _call(hass, "simulate_alarm", data)
+
+    if end == "reset":
+        await _call(hass, "reset_alarm", data)
+    else:
+        await _alarm_comes_in(hass)
+    await _call(hass, "accept", data)
+
+    assert aioclient_mock.call_count == 1
+
+
+async def test_simulate_alarm_is_refused_during_a_real_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The action fails and the reply to the real alarm still works."""
+    aioclient_mock.get(ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    data = {"config_entry_id": mock_config_entry.entry_id}
+    await _alarm_comes_in(hass)
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _call(hass, "simulate_alarm", data)
+
+    assert error.value.translation_key == "real_alarm_active"
+    assert mock_config_entry.runtime_data.alarm.simulated is False
+    await _call(hass, "accept", data)
+    assert aioclient_mock.call_count == 1
+
+
+async def test_a_simulation_blocks_its_own_entry_only(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    other_entry: MockConfigEntry,
+) -> None:
+    """With two people the other one can still reply."""
+    aioclient_mock.get(OTHER_ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    await async_setup_entry(hass, other_entry)
+
+    await _call(hass, "simulate_alarm", {"config_entry_id": mock_config_entry.entry_id})
+    await _call(hass, "accept", {"config_entry_id": other_entry.entry_id})
+
+    assert other_entry.runtime_data.alarm.active is False
+    assert aioclient_mock.call_count == 1
+    assert OTHER_REPLY_ID in aioclient_mock.mock_calls[0][1].path

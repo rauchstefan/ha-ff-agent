@@ -142,6 +142,7 @@ async def test_diagnostics_show_the_shape_of_the_last_call(
 
     alarm = result["alarm"]
     assert alarm["active"] is True
+    assert alarm["simulated"] is False
     assert alarm["last_alarm"] == last_call["received_at"]
     assert alarm["active_until"]
     assert (alarm["alarms_total"], alarm["deduplicated_total"]) == (1, 0)
@@ -172,6 +173,7 @@ async def test_diagnostics_without_any_call(
     }
     assert result["alarm"] == {
         "active": False,
+        "simulated": False,
         "last_alarm": None,
         "active_until": None,
         "alarms_total": 0,
@@ -239,6 +241,24 @@ async def test_diagnostics_of_an_unloaded_entry(
     assert result["reply"] is None
     assert result["webhook"]["url_kind"] == "cloud"
     assert result["entry"]["data"]["webhook_id"] == REDACTED
+
+
+async def test_diagnostics_mark_a_simulated_alarm(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A running simulation is visible and does not count as an alarm."""
+    await _setup(hass, mock_config_entry)
+    mock_config_entry.runtime_data.alarm.async_simulate()
+
+    result = await get_diagnostics_for_config_entry(
+        hass, hass_client, mock_config_entry
+    )
+
+    alarm = result["alarm"]
+    assert (alarm["active"], alarm["simulated"]) == (True, True)
+    assert (alarm["last_alarm"], alarm["alarms_total"]) == (None, 0)
 
 
 # --- Replies --------------------------------------------------------------------

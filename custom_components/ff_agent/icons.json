@@ -17,6 +17,9 @@
       },
       "reset_alarm": {
         "default": "mdi:alarm-light-off"
+      },
+      "simulate_alarm": {
+        "default": "mdi:alarm-light-outline"
       }
     },
     "event": {
@@ -42,6 +45,9 @@
     },
     "reset_alarm": {
       "service": "mdi:alarm-light-off"
+    },
+    "simulate_alarm": {
+      "service": "mdi:alarm-light-outline"
     }
   }
 }
