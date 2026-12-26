@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261226-blueprints – 2/7: Blueprints zum Importieren
-- **Status:** offen
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-26)
 - **Priorität:** hoch
 - **Rolle(n):** entwickler, tester, reviewer, doku
 - **Beschreibung:** Vorlagen für Licht, Durchsage und Handy-Meldung mit „Zusagen“ und
