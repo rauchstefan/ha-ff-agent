@@ -22,6 +22,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Rote Tests repariert
+- **Nutzer-Auftrag:** „Ja, Tests reparieren“
+- **Delegiert:** entwickler, tester, reviewer (Standardmodelle).
+- **Erledigt:** rauchstefan/ha-ff-agent#27 gemergt: `habluetooth==7.1.2` gepinnt (10.0.0 entfernte `recover_adapter`, 782 Setup-Fehler). Tester PASS, Reviewer freigegeben.
+- **Offen / Übergabe:** TODO 261226-habluetooth-pin.
+
 ## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – About, Topics, README für Sichtbarkeit
 - **Nutzer-Auftrag:** „Bitte About, Topic und Readme anpassen.“ Dazu eine Rückmeldung an Google zur Falschaussage.
 - **Delegiert:** nichts (kleine Doku-Änderung mit fertigen Texten aus der Recherche).

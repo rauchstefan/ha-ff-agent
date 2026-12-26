@@ -31,8 +31,15 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 
 ## Offen
 
+### 261226-habluetooth-pin – habluetooth-Pin pflegen
+- **Status:** offen
+- **Priorität:** niedrig
+- **Rolle(n):** entwickler
+- **Beschreibung:** Bei jedem Bump von pytest-homeassistant-custom-component den Pin `habluetooth==7.1.2` in requirements_test.txt prüfen oder entfernen. In .github/dependabot.yml `habluetooth` ignorieren, sonst öffnet Dependabot einen roten PR (Review zu #27).
+- **Definition of Done:** ignore-Regel gesetzt; Pin mit dem nächsten Plugin-Bump geprüft.
+
 ### 261226-tests-habluetooth – Testlauf auf main rot
-- **Status:** in Arbeit (claude/ha-ff-agent-seo-priority-141a45, 2026-12-26)
+- **Status:** erledigt (2026-12-26, rauchstefan/ha-ff-agent#27)
 - **Priorität:** hoch
 - **Rolle(n):** entwickler, reviewer
 - **Beschreibung:** Alle 782 Tests brechen im Setup ab (`habluetooth.util` hat kein `recover_adapter`), seit dem Lauf zu PR #26.
