@@ -236,6 +236,9 @@
       },
       "reset_alarm": {
         "name": "Alarm zurücksetzen"
+      },
+      "simulate_alarm": {
+        "name": "Probealarm auslösen"
       }
     },
     "event": {
@@ -246,6 +249,9 @@
             "state": {
               "alarm": "Alarm"
             }
+          },
+          "simulated": {
+            "name": "Probealarm"
           }
         }
       }
@@ -270,6 +276,12 @@
     },
     "reply_http_error": {
       "message": "FF Agent hat mit dem HTTP-Status {status} geantwortet. Die Rückmeldung wurde vermutlich nicht erfasst. Prüfe in FF Agent, ob für den aktuellen Einsatz eine Rückmeldung möglich ist."
+    },
+    "simulated_alarm_active": {
+      "message": "Gerade läuft ein Probealarm, deshalb wurde nichts an FF Agent gesendet. Beende ihn mit „Alarm zurücksetzen“, um wieder zu- oder absagen zu können."
+    },
+    "real_alarm_active": {
+      "message": "Gerade ist ein echter Alarm aktiv. Ein Probealarm ist erst möglich, wenn „Alarm aktiv“ aus ist."
     },
     "invalid_transport": {
       "message": "Das Verkehrsmittel \"{transport}\" wird nicht unterstützt. Unterstützt werden car (Auto), feet (zu Fuß) und bicycle (Fahrrad)."
@@ -338,6 +350,16 @@
         "config_entry_id": {
           "name": "Eintrag",
           "description": "Der FF-Agent-Eintrag der Person, deren Alarm zurückgesetzt wird."
+        }
+      }
+    },
+    "simulate_alarm": {
+      "name": "Probealarm auslösen",
+      "description": "Löst nur in Home Assistant einen Alarm aus, damit du deine Automationen testen kannst. Sie laufen dabei wirklich. An FF Agent wird nichts gesendet. Zusagen und Absagen sind gesperrt, bis der Probealarm endet.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Eintrag",
+          "description": "Der FF-Agent-Eintrag der Person, für die der Probealarm gilt."
         }
       }
     }

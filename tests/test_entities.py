@@ -12,9 +12,16 @@ import pytest
 from homeassistant.components import webhook
 from homeassistant.components.sensor import SensorExtraStoredData
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import (
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.aiohttp import MockRequest
@@ -207,10 +214,11 @@ async def test_unique_ids_contain_the_entry_id_but_no_secret(
         f"{mock_config_entry.entry_id}_accept",
         f"{mock_config_entry.entry_id}_reject",
         f"{mock_config_entry.entry_id}_reset_alarm",
+        f"{mock_config_entry.entry_id}_simulate_alarm",
         f"{mock_config_entry.entry_id}_last_reply",
     }
     # Binary sensor and event share the key "alarm".
-    assert len(entries) == 7
+    assert len(entries) == 8
     for entry in entries:
         for secret in (REPLY_ID, WEBHOOK_ID, HEADER_TOKEN):
             assert secret not in entry.unique_id
@@ -264,6 +272,7 @@ async def test_entities_have_no_content_attributes(
         "friendly_name",
         "event_type",
         "event_types",
+        "simulated",
     }
     assert _state(hass, ids["event"]).attributes["event_types"] == [EVENT_TYPE_ALARM]
     assert set(_state(hass, ids["sensor"]).attributes) == {
@@ -641,3 +650,150 @@ async def test_restored_time_without_a_time_zone_is_ignored(
     await _load(hass, mock_config_entry)
 
     assert _state(hass, entity_id).state == "unknown"
+
+
+# --- Simulated alarm -----------------------------------------------------------------
+
+
+async def _simulate(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    entry.runtime_data.alarm.async_simulate()
+    await hass.async_block_till_done()
+
+
+async def test_simulated_alarm_in_the_entities(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The event says "simulated", "last alarm" shows real alarms only."""
+    await _setup(hass, mock_config_entry)
+    ids = _entity_ids(hass, mock_config_entry)
+
+    await _simulate(hass, mock_config_entry)
+
+    event = _state(hass, ids["event"])
+    assert event.attributes["event_type"] == EVENT_TYPE_ALARM
+    assert event.attributes["simulated"] is True
+    assert _state(hass, ids["binary_sensor"]).state == "on"
+    assert _state(hass, ids["sensor"]).state == "unknown"
+
+    freezer.tick(timedelta(seconds=1))
+    await _call_webhook(hass)
+
+    assert _state(hass, ids["event"]).attributes["simulated"] is False
+    last_alarm = _state(hass, ids["sensor"]).state
+    assert last_alarm != "unknown"
+
+    # A later simulation leaves the time of the real alarm alone.
+    mock_config_entry.runtime_data.alarm.async_reset()
+    freezer.tick(timedelta(minutes=1))
+    await _simulate(hass, mock_config_entry)
+
+    assert _state(hass, ids["event"]).attributes["simulated"] is True
+    assert _state(hass, ids["sensor"]).state == last_alarm
+
+
+async def test_event_automation_runs_for_the_simulation_and_the_real_alarm(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The documented automation on the event needs no change for the simulation."""
+    await _setup(hass, mock_config_entry)
+    calls = await _setup_automation(
+        hass, _entity_id(hass, mock_config_entry, "event", "alarm")
+    )
+
+    await _simulate(hass, mock_config_entry)
+    assert len(calls) == 1
+
+    freezer.tick(timedelta(seconds=1))
+    await _call_webhook(hass)
+    assert len(calls) == 2
+
+
+async def test_binary_sensor_automation_runs_for_both(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A real alarm during a simulation goes off and on, so it triggers again."""
+    await _setup(hass, mock_config_entry)
+    calls = async_mock_service(hass, "test", "light_on")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "alias": "Alarm active: light on",
+                "triggers": [
+                    {
+                        "trigger": "state",
+                        "entity_id": _entity_id(
+                            hass, mock_config_entry, "binary_sensor", "alarm"
+                        ),
+                        "to": "on",
+                    }
+                ],
+                "actions": [{"action": "test.light_on"}],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    await _simulate(hass, mock_config_entry)
+    assert len(calls) == 1
+
+    freezer.tick(timedelta(seconds=1))
+    await _call_webhook(hass)
+    assert len(calls) == 2
+
+
+async def test_reload_ends_the_simulated_alarm(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """After a reload nothing is active or blocked and no automation starts again."""
+    await _setup(hass, mock_config_entry)
+    ids = _entity_ids(hass, mock_config_entry)
+    calls = await _setup_automation(hass, ids["event"])
+    await _simulate(hass, mock_config_entry)
+    assert len(calls) == 1
+
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    alarm = mock_config_entry.runtime_data.alarm
+    assert (alarm.active, alarm.simulated) == (False, False)
+    assert _state(hass, ids["binary_sensor"]).state == "off"
+    # The restored attribute describes the last event, not the current state.
+    assert _state(hass, ids["event"]).attributes["simulated"] is True
+    assert len(calls) == 1
+
+
+async def test_event_is_current_when_the_binary_sensor_turns_on(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """An automation on the binary sensor can rely on "simulated" of the event."""
+    await _setup(hass, mock_config_entry)
+    ids = _entity_ids(hass, mock_config_entry)
+    seen: list[bool] = []
+
+    @callback
+    def _on_change(event: Event[EventStateChangedData]) -> None:
+        new_state = event.data["new_state"]
+        if new_state is not None and new_state.state == "on":
+            seen.append(_state(hass, ids["event"]).attributes["simulated"])
+
+    remove = async_track_state_change_event(hass, ids["binary_sensor"], _on_change)
+
+    await _simulate(hass, mock_config_entry)
+    freezer.tick(timedelta(seconds=1))
+    await _call_webhook(hass)
+    mock_config_entry.runtime_data.alarm.async_reset()
+    freezer.tick(timedelta(minutes=1))
+    await _simulate(hass, mock_config_entry)
+    remove()
+
+    assert seen == [True, False, True]

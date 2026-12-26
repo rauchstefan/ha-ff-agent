@@ -104,7 +104,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
         entry.options.get(CONF_RESET_MINUTES, DEFAULT_RESET_MINUTES),
     )
     reply = ReplyClient(
-        hass, entry.entry_id, entry.data[CONF_REPLY_HOST], entry.data[CONF_REPLY_ID]
+        hass,
+        entry.entry_id,
+        entry.data[CONF_REPLY_HOST],
+        entry.data[CONF_REPLY_ID],
+        is_blocked=lambda: alarm.simulated,
     )
     entry.runtime_data = FFAgentData(alarm=alarm, reply=reply)
     entry.async_on_unload(alarm.async_shutdown)

@@ -47,7 +47,8 @@ Inhalt: [Haftungsausschluss](#haftungsausschluss) · [Was die Integration tut](#
 [Einrichtung](#einrichtung-schritt-für-schritt) ·
 [Token-Absicherung](#optionale-token-absicherung) · [Optionen](#optionen) ·
 [Neu konfigurieren](#neu-konfigurieren) · [Entitäten](#entitäten) · [Actions](#actions) ·
-[Beispiele](#beispiel-automationen) · [Datenschutz](#datenschutz) ·
+[Beispiele](#beispiel-automationen) · [Automationen testen](#automationen-testen) ·
+[Datenschutz](#datenschutz) ·
 [Einschränkungen](#bekannte-einschränkungen) · [iCal](#optional-ical-über-remote-calendar) ·
 [Entfernen](#entfernen) · [Fehlerbehebung](#fehlerbehebung) ·
 [Probleme melden](#probleme-melden-und-fragen) · [Mitmachen](#mitmachen) ·
@@ -80,10 +81,12 @@ Einträge an.
 - Sie sendet **Zusage und Absage** an FF Agent, per Button oder Action.
 - Sie schaltet „Alarm aktiv“ auf Wunsch von Hand aus („Alarm zurücksetzen“), ohne FF Agent
   zu kontaktieren.
+- Sie kann in Home Assistant allein einen **Probealarm** auslösen (Button oder Action), damit du
+  deine Automationen testen kannst. Details unter [Automationen testen](#automationen-testen).
 
 **Sie tut nicht:**
 
-- Sie löst **keine Alarme** aus. Es gibt keinen Code für die WebAPI von FF Agent.
+- Sie löst **in FF Agent** keine Alarme aus. Es gibt keinen Code für die WebAPI von FF Agent.
 - Sie liefert **keine Einsatzdetails** (Stichwort, Ort, Alarmart). Der Alarm-Aufruf von FF
   Agent wird nur als „es gab einen Alarm“ gewertet.
 - Sie unterscheidet nicht zwischen Testalarm, stillem Einsatz und echtem Alarm.
@@ -376,13 +379,14 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 
 | Entität | Art | Verhalten |
 |---|---|---|
-| Alarm | Event | Event-Typ `alarm` bei jedem neuen Alarm. Der **empfohlene Trigger** für Automationen. |
-| Alarm aktiv | Binary-Sensor | An beim Alarm, aus nach der Rücksetzzeit. Nach einem Neustart oder Reload aus. |
+| Alarm | Event | Event-Typ `alarm` bei jedem neuen Alarm. Der **empfohlene Trigger** für Automationen. Das Attribut `simulated` ist bei einem Probealarm `true`, sonst `false`. |
+| Alarm aktiv | Binary-Sensor | An beim Alarm, aus nach der Rücksetzzeit. Nach einem Neustart oder Reload aus. Ein echter Alarm während eines Probealarms schaltet sie kurz aus und sofort wieder an. |
 | Letzter Alarm | Sensor (Zeitstempel) | Zeitpunkt des letzten Alarms. Bleibt nach einem Neustart erhalten. |
 | Letzte Rückmeldung | Sensor | `Zugesagt`, `Abgesagt` oder `Fehlgeschlagen` |
 | Zusagen | Button | Sagt mit Standard-Verkehrsmittel und optional Standort zu |
 | Absagen | Button | Sagt ab |
-| Alarm zurücksetzen | Button | Schaltet „Alarm aktiv“ sofort aus und beendet die Rücksetzzeit. „Letzter Alarm“ bleibt, und das 30-Sekunden-Fenster gegen Doppelalarme läuft weiter: Eine Wiederholung desselben Alarms schaltet „Alarm aktiv“ nicht wieder ein, ein neuer Alarm danach schon. Ohne aktiven Alarm passiert nichts, an FF Agent wird nichts gesendet. |
+| Alarm zurücksetzen | Button | Schaltet „Alarm aktiv“ sofort aus und beendet die Rücksetzzeit. „Letzter Alarm“ bleibt, und das 30-Sekunden-Fenster gegen Doppelalarme läuft weiter: Eine Wiederholung desselben Alarms schaltet „Alarm aktiv“ nicht wieder ein, ein neuer Alarm danach schon. Ohne aktiven Alarm passiert nichts, an FF Agent wird nichts gesendet. Beendet auch einen Probealarm und hebt seine Sperre auf. |
+| Probealarm auslösen | Button | Löst einen Alarm nur in Home Assistant aus, damit du deine Automationen testen kannst. Zusagen und Absagen sind gesperrt, bis er endet. Kategorie Diagnose. Siehe [Automationen testen](#automationen-testen). |
 
 Die Entity-IDs beginnen mit dem Namen des Eintrags, zum Beispiel
 `event.ff_agent_alarm` und `binary_sensor.ff_agent_alarm_aktiv`. Der Rest hängt von Name
@@ -417,6 +421,10 @@ Oberfläche über die Auswahl „Eintrag“.
 - **`ff_agent.reset_alarm`** (Alarm zurücksetzen)
   - `config_entry_id` (Pflicht): der Eintrag der Person, deren „Alarm aktiv“ ausgehen soll.
     Wirkt wie der Button: kein Aufruf an FF Agent, ohne aktiven Alarm passiert nichts.
+- **`ff_agent.simulate_alarm`** (Probealarm auslösen)
+  - `config_entry_id` (Pflicht): der Eintrag der Person, für die der Probealarm gilt. Wirkt wie
+    der Button: Er löst nur in Home Assistant einen Alarm aus, an FF Agent geht nichts. Details
+    unter [Automationen testen](#automationen-testen).
 
 Die Rückmeldung bezieht sich auf den **aktuellen Einsatz** in FF Agent. Zu- und Absage
 funktionieren nur, wenn die Person für diesen Einsatz alarmiert wurde (wie in der
@@ -509,6 +517,91 @@ automation:
 - Der Standort wird nur gesendet, wenn er angegeben ist oder in den Optionen eine
   Standortquelle gewählt ist (nicht „Kein Standort“). Die Absage sendet nie einen Standort.
 
+## Automationen testen
+
+Mit dem **Probealarm** löst du in Home Assistant einen Alarm aus, ohne dass FF Agent etwas
+erfährt. So prüfst du deine Automationen, ohne auf einen echten Einsatz zu warten. Die
+Testalarme aus FF Agent sind davon getrennt: Sie kommen über den echten Weg an und zählen in
+Home Assistant wie ein echter Alarm.
+
+- **Auslösen:** Button „Probealarm auslösen“ (Kategorie Diagnose, auf der Geräteseite) oder die
+  Action `ff_agent.simulate_alarm` mit dem Eintrag der Person.
+- **Was passiert:** Die Event-Entität „Alarm“ meldet ein Event mit `event_type: alarm` und dem
+  Attribut `simulated: true`. „Alarm aktiv“ geht an und endet nach derselben Rücksetzzeit wie
+  beim echten Alarm. Vorher endet der Probealarm mit „Alarm zurücksetzen“.
+- **Automationen laufen wirklich.** Tore, Sirenen und Durchsagen starten, wenn sie auf den Alarm
+  hören. Lass beim Probealarm weg, was du nicht willst (siehe unten).
+- **Nichts an FF Agent.** Zusage und Absage sind während des Probealarms gesperrt. Button und
+  Action melden dann „Gerade läuft ein Probealarm, deshalb wurde nichts an FF Agent gesendet …“
+  und senden nichts.
+- **Ein echter Alarm gewinnt.** Kommt während eines Probealarms ein echter Alarm, endet der
+  Probealarm, die Sperre ist weg, und die volle Rücksetzzeit beginnt. Das Event trägt dann
+  `simulated: false`.
+- **Probealarm während eines echten Alarms** wird abgelehnt: „Gerade ist ein echter Alarm aktiv
+  …“. Dabei ändert sich nichts.
+- **Neustart und Reload** beenden den Probealarm und heben die Sperre auf. Das Attribut
+  `simulated` beschreibt das letzte Event, nicht „Probealarm läuft gerade“.
+
+### Probealarm von echtem Alarm unterscheiden
+
+Eine Automation, die nur beim echten Alarm läuft, prüft das Attribut `simulated` des Events:
+
+```yaml
+automation:
+  - alias: "Alarm: Licht an (nur echter Alarm)"
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
+        not_from: [unavailable, unknown]
+        not_to: [unavailable, unknown]
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.simulated == false }}"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.flur
+```
+
+### Kurzes Aus und Wieder-an bei einem echten Alarm
+
+Gewinnt ein echter Alarm einen Probealarm, geht „Alarm aktiv“ kurz aus und sofort wieder an.
+Dabei starten auch Automationen mit `to: "off"` auf diesen Sensor, zum Beispiel „Alarm vorbei:
+Licht aus“. Das willst du meist nicht. Setze deshalb am off-Auslöser `for:` (etwa einige
+Sekunden). Die Automation startet dann erst, wenn „Alarm aktiv“ wirklich aus bleibt. Mit
+`from: "on"` zählt außerdem ein Wechsel über „unavailable“, etwa bei Reload oder Neustart, nicht
+als Ende des Alarms.
+
+```yaml
+automation:
+  - alias: "Alarm vorbei: Licht aus"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ff_agent_alarm_aktiv
+        from: "on"
+        to: "off"
+        for:
+          seconds: 10  # Beispielwert: einige Sekunden
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: light.flur
+```
+
+### Weitere Hinweise
+
+- **Laufende Automation blockiert.** Im Modus `single` startet eine Automation nicht neu, solange
+  ihr Lauf vom Probealarm noch wartet. Dann fehlt der echte Alarm. Nimm `mode: restart`, wie im
+  Beispiel oben.
+- **Zusage in einer Automation bricht ab.** Ruft eine Automation `ff_agent.accept` auf, endet sie
+  beim Probealarm dort mit der Fehlermeldung. Das ist gewollt.
+- **Alte Handy-Meldung.** Tippt jemand nach dem Ende des Probealarms in dessen Benachrichtigung
+  auf „Zusagen“, geht eine echte Rückmeldung an FF Agent. Lösche die Meldung nach dem Test.
+- **Lange Rücksetzzeit.** Die Rücksetzzeit reicht bis 1440 Minuten (24 Stunden). Erreicht ein
+  echter Alarm Home Assistant nicht, bleibt die Sperre dann lange. „Alarm zurücksetzen“ hebt sie
+  auf.
+
 ## Datenschutz
 
 **Geheimnisse.** Webhook-URL, Token, Rückmelde-URL und (bei ntfy) das Thema sind
@@ -572,8 +665,8 @@ Entity-IDs beginnen mit dem Namen des Eintrags in Kleinbuchstaben und mit Unters
 Beim Standardnamen „FF Agent“ ist das `*ff_agent*`; heißt dein Eintrag anders, setze den
 passenden Namen ein oder liste die IDs einzeln unter `entities:` auf. So findest du sie:
 *Einstellungen → Geräte & Dienste → FF Agent → Gerät → Entitäten*, oder *Einstellungen →
-Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind sieben Entitäten
-(Binary-Sensor, Event, zwei Sensoren, drei Buttons).
+Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind acht Entitäten
+(Binary-Sensor, Event, zwei Sensoren, vier Buttons).
 
 ## Bekannte Einschränkungen
 
@@ -698,6 +791,10 @@ ein Reconfigure setzt den Zustand zurück. Auch der Button oder die Action „Al
 zurücksetzen“ schaltet ihn aus, wenn jemand sie ausgelöst hat (zum Beispiel eine
 Automation).
 
+**„Gerade läuft ein Probealarm, deshalb wurde nichts an FF Agent gesendet“:** Das ist gewollt, solange der Probealarm läuft. Beende ihn mit „Alarm zurücksetzen“, dann kannst du wieder zu- oder absagen.
+
+**„Gerade ist ein echter Alarm aktiv“:** Ein Probealarm ist erst möglich, wenn „Alarm aktiv“ aus ist.
+
 **Zusage meldet einen Fehler:** Prüfe die Internetverbindung und, ob in FF Agent für den
 aktuellen Einsatz eine Rückmeldung möglich ist (die Person muss dafür alarmiert worden
 sein). Prüfe außerdem, ob die Rückmelde-URL noch gilt (*Neu konfigurieren*).
@@ -758,7 +855,8 @@ Contents: [Disclaimer](#disclaimer) · [What it does](#what-the-integration-does
 [How does the alarm arrive?](#how-does-the-alarm-arrive) ·
 [Setup](#setup-step-by-step) · [Token protection](#optional-token-protection) ·
 [Options](#options) · [Reconfigure](#reconfigure) · [Entities](#entities) ·
-[Actions](#actions-services) · [Examples](#example-automations) · [Privacy](#privacy) ·
+[Actions](#actions-services) · [Examples](#example-automations) · [Testing automations](#testing-automations) ·
+[Privacy](#privacy) ·
 [Limitations](#known-limitations) · [iCal](#optional-ical-through-remote-calendar) ·
 [Removal](#removal) · [Troubleshooting](#troubleshooting) ·
 [Issues and questions](#issues-and-questions) · [Contributing](#contributing) ·
@@ -789,10 +887,12 @@ belongs to exactly one person. Several people in one household create several en
 - It shows "Alarm active" (with a reset time) and the time of the last alarm.
 - It sends **accept and decline** to FF Agent, through a button or an action.
 - It can switch "Alarm active" off by hand ("Reset alarm") without contacting FF Agent.
+- It can trigger a **simulated alarm** inside Home Assistant only, through a button or an action,
+  so you can test your automations (see [Testing automations](#testing-automations)).
 
 **It does not:**
 
-- It does **not trigger alarms**. There is no code for the web API of FF Agent.
+- It does **not trigger alarms in FF Agent**. There is no code for the web API of FF Agent.
 - It provides **no mission details** (keyword, place, type of alarm). The alarm call from
   FF Agent only counts as "there was an alarm".
 - It does not tell a test alarm, a silent mission and a real alarm apart.
@@ -1064,13 +1164,14 @@ All entities belong to one device per entry (type service).
 
 | Entity | Kind | Behaviour |
 |---|---|---|
-| Alarm | Event | Event type `alarm` on every new alarm. The **recommended trigger** for automations. |
-| Alarm active | Binary sensor | On at the alarm, off after the reset time. Off after a restart or reload. |
+| Alarm | Event | Event type `alarm` on every new alarm. The **recommended trigger** for automations. The attribute `simulated` is `true` for a simulated alarm and `false` for a real one. |
+| Alarm active | Binary sensor | On at the alarm, off after the reset time. Off after a restart or reload. A real alarm during a simulated alarm switches it off and on again briefly. |
 | Last alarm | Sensor (timestamp) | Time of the last alarm. Survives a restart. |
 | Last reply | Sensor | `Accepted`, `Declined` or `Failed` |
 | Accept | Button | Accepts with the default transport and optionally the location |
 | Decline | Button | Declines |
-| Reset alarm | Button | Turns "Alarm active" off right away and stops the reset time. "Last alarm" stays, and the 30-second window against duplicate alarms keeps running: a repeat of the same alarm does not turn "Alarm active" on again, a new alarm afterwards does. Without an active alarm nothing happens, and nothing is sent to FF Agent. |
+| Reset alarm | Button | Turns "Alarm active" off right away and stops the reset time. "Last alarm" stays, and the 30-second window against duplicate alarms keeps running: a repeat of the same alarm does not turn "Alarm active" on again, a new alarm afterwards does. Without an active alarm nothing happens, and nothing is sent to FF Agent. Also ends a simulated alarm and lifts its lock. |
+| Simulate alarm | Button | Triggers an alarm in Home Assistant only, so you can test your automations. Accepting and declining are blocked until it ends. Category diagnostic. See [Testing automations](#testing-automations). |
 
 Entity IDs start with the name of the entry, for example `event.ff_agent_alarm`. The rest
 depends on the name and the language (with the German interface, for example,
@@ -1104,6 +1205,10 @@ through the "Entry" selector.
   - `config_entry_id` (required): the entry of the person whose "Alarm active" should turn
     off. Works like the button: no call to FF Agent, nothing happens without an active
     alarm.
+- **`ff_agent.simulate_alarm`** (Simulate alarm)
+  - `config_entry_id` (required): the entry of the person the simulated alarm is for. It works
+    like the button: it triggers an alarm in Home Assistant only, nothing goes to FF Agent.
+    Details under [Testing automations](#testing-automations).
 
 The reply refers to the **current mission** in FF Agent. Accept and decline only work if the
 person was alerted for this mission (as in the FF Agent app). If it fails, the buttons and
@@ -1194,6 +1299,90 @@ automation:
 - The text values in the YAML (alias, title, message) are the German originals; translate
   them as you like.
 
+## Testing automations
+
+With the **simulated alarm** you trigger an alarm in Home Assistant only, and FF Agent learns
+nothing about it. This lets you check your automations without waiting for a real mission. The
+test alarms of FF Agent are separate from this: they arrive through the real path and count in
+Home Assistant like a real alarm.
+
+- **Trigger it:** the button "Simulate alarm" (category diagnostic, on the device page) or the
+  action `ff_agent.simulate_alarm` with the entry of the person.
+- **What happens:** the event entity "Alarm" reports an event with `event_type: alarm` and the
+  attribute `simulated: true`. "Alarm active" turns on and ends after the same reset time as a
+  real alarm. Before that, the simulated alarm ends with "Reset alarm".
+- **Automations really run.** Gates, sirens and announcements start if they listen to the
+  alarm. Leave out what you do not want during a simulated alarm (see below).
+- **Nothing goes to FF Agent.** Accepting and declining are blocked while a simulated alarm
+  runs. The button and the action then report "A simulated alarm is running, so nothing was sent
+  to FF Agent …" and send nothing.
+- **A real alarm wins.** If a real alarm comes in during a simulated alarm, the simulated alarm
+  ends, the lock is lifted, and the full reset time starts. The event then carries
+  `simulated: false`.
+- **A simulated alarm during a real alarm** is rejected: "A real alarm is active …". Nothing
+  changes.
+- **Restart and reload** end a simulated alarm and lift its lock. The attribute `simulated`
+  describes the last event, not "a simulated alarm is running right now".
+
+### Telling a simulated alarm apart from a real one
+
+An automation that should only run for a real alarm checks the attribute `simulated` of the
+event:
+
+```yaml
+automation:
+  - alias: "Alarm: light on (real alarm only)"
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
+        not_from: [unavailable, unknown]
+        not_to: [unavailable, unknown]
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.simulated == false }}"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.flur
+```
+
+### Brief off and on again for a real alarm
+
+If a real alarm wins over a simulated alarm, "Alarm active" turns off briefly and on again right
+away. Automations with `to: "off"` on this sensor then start too, for example "Alarm over: light
+off". Usually you do not want that. Therefore set `for:` on the off trigger (a few seconds). The
+automation then only starts once "Alarm active" stays off. With `from: "on"` a change via
+"unavailable", for example on reload or restart, does not count as the end of an alarm either.
+
+```yaml
+automation:
+  - alias: "Alarm over: light off"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ff_agent_alarm_aktiv
+        from: "on"
+        to: "off"
+        for:
+          seconds: 10  # example value: a few seconds
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: light.flur
+```
+
+### Further notes
+
+- **Running automation blocks.** In mode `single` an automation does not restart while its run
+  from the simulated alarm is still waiting. Then the real alarm is missing. Use `mode: restart`,
+  as in the example above.
+- **Accepting inside an automation stops.** If an automation calls `ff_agent.accept`, it ends
+  there with the error message during a simulated alarm. This is intended.
+- **Old phone notification.** If someone taps "Accept" in the notification of a simulated alarm
+  after it has ended, a real reply goes to FF Agent. Delete the notification after the test.
+- **Long reset time.** The reset time goes up to 1440 minutes (24 hours). If a real alarm does not
+  reach Home Assistant, the lock then stays for a long time. "Reset alarm" lifts it.
+
 ## Privacy
 
 **Secrets.** The webhook URL, the token, the mission reply URL and (with ntfy) the topic are
@@ -1256,7 +1445,7 @@ start with the name of the entry in lower case and with underscores. With the de
 "FF Agent" that is `*ff_agent*`; if your entry has another name, insert the matching name or
 list the IDs individually under `entities:`. This is how you find them: *Settings → Devices
 & services → FF Agent → device → entities*, or *Settings → Entities* with a search for the
-name of the entry. There are seven entities (binary sensor, event, two sensors, three
+name of the entry. There are eight entities (binary sensor, event, two sensors, four
 buttons).
 
 ## Known limitations
@@ -1370,6 +1559,10 @@ missing (see [Entities](#entities)).
 **"Alarm active" turned off unexpectedly:** A restart, reload, saving the options or a
 reconfigure resets the state. The button or action "Reset alarm" also turns it off if
 someone triggered it (for example an automation).
+
+**"A simulated alarm is running, so nothing was sent to FF Agent":** This is intended while the simulated alarm runs. End it with "Reset alarm", then you can accept or decline again.
+
+**"A real alarm is active":** A simulated alarm is only possible once "Alarm active" is off.
 
 **Accepting reports an error:** Check the internet connection and whether a reply is
 possible in FF Agent for the current mission (the person must have been alerted for it).

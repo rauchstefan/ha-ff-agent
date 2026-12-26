@@ -1,4 +1,4 @@
-"""Tests for the alarm manager: deduplication, reset timer and signals."""
+"""Tests for the alarm manager: deduplication, reset timer, simulation and signals."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from datetime import timedelta
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
@@ -21,6 +22,7 @@ from custom_components.ff_agent.const import (
     MIN_RESET_MINUTES,
     SIGNAL_ALARM,
     SIGNAL_ALARM_STATE,
+    SIGNAL_SIMULATED_ALARM,
 )
 from custom_components.ff_agent.models import AlarmEvent, WebhookCall
 
@@ -34,6 +36,7 @@ class Signals:
 
     alarms: list[AlarmEvent] = field(default_factory=list)
     states: int = 0
+    simulated: int = 0
 
 
 def _call() -> WebhookCall:
@@ -81,12 +84,19 @@ def signals(hass: HomeAssistant) -> Generator[Signals]:
     def _on_state() -> None:
         recorded.states += 1
 
+    @callback
+    def _on_simulated() -> None:
+        recorded.simulated += 1
+
     unsubscribe = [
         async_dispatcher_connect(
             hass, SIGNAL_ALARM.format(entry_id=ENTRY_ID), _on_alarm
         ),
         async_dispatcher_connect(
             hass, SIGNAL_ALARM_STATE.format(entry_id=ENTRY_ID), _on_state
+        ),
+        async_dispatcher_connect(
+            hass, SIGNAL_SIMULATED_ALARM.format(entry_id=ENTRY_ID), _on_simulated
         ),
     ]
     yield recorded
@@ -467,3 +477,208 @@ async def test_new_alarm_after_a_reset_activates_again(
     assert manager.active is True
     assert manager.alarms_total == 2
     assert len(signals.alarms) == 2
+
+
+# --- Simulated alarm -----------------------------------------------------------------
+
+
+async def test_simulated_alarm_leaves_the_real_alarms_alone(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """Active with its own signal; last alarm and counters stay as they are."""
+    first = _call()
+    manager.async_handle_call(first)
+    manager.async_reset()
+    await _advance(hass, freezer, timedelta(minutes=1))
+
+    manager.async_simulate()
+    await hass.async_block_till_done()
+
+    assert (manager.active, manager.simulated) == (True, True)
+    assert manager.active_until == dt_util.utcnow() + timedelta(minutes=30)
+    assert manager.last_alarm == first.received_at
+    assert (manager.calls_total, manager.alarms_total) == (1, 1)
+    assert manager.deduplicated_total == 0
+    assert signals.simulated == 1
+    assert signals.alarms == [AlarmEvent(first.received_at)]
+    # On and off for the real alarm, on for the simulated one.
+    assert signals.states == 3
+
+
+@pytest.mark.parametrize("by_hand", [False, True], ids=["timer", "by hand"])
+async def test_simulated_alarm_ends(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+    by_hand: bool,
+) -> None:
+    """It ends after the reset time or by hand, like a real one."""
+    manager.async_simulate()
+
+    if by_hand:
+        assert manager.async_reset() is True
+        await hass.async_block_till_done()
+    else:
+        await _advance(hass, freezer, timedelta(minutes=29))
+        assert manager.simulated is True
+        await _advance(hass, freezer, timedelta(minutes=1, seconds=1))
+
+    assert (manager.active, manager.simulated) == (False, False)
+    assert manager.active_until is None
+    assert manager.last_alarm is None
+    assert signals.states == 2
+
+
+async def test_second_simulated_alarm_restarts_the_time(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """A simulation during a simulation is a new event, the timer starts again."""
+    manager.async_simulate()
+    await _advance(hass, freezer, timedelta(minutes=20))
+
+    manager.async_simulate()
+    await hass.async_block_till_done()
+
+    assert signals.simulated == 2
+    assert manager.active_until == dt_util.utcnow() + timedelta(minutes=30)
+    await _advance(hass, freezer, timedelta(minutes=29))
+    assert manager.simulated is True
+    await _advance(hass, freezer, timedelta(minutes=1, seconds=1))
+    assert manager.active is False
+
+
+async def test_real_alarm_wins_over_a_simulated_one(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """Off and on again, and the full reset time counts from the real alarm."""
+    manager.async_simulate()
+    await _advance(hass, freezer, timedelta(seconds=1))
+    seen: list[tuple[bool, bool]] = []
+
+    @callback
+    def _on_state() -> None:
+        seen.append((manager.active, manager.simulated))
+
+    remove = async_dispatcher_connect(
+        hass, SIGNAL_ALARM_STATE.format(entry_id=ENTRY_ID), _on_state
+    )
+    now = dt_util.utcnow()
+
+    assert manager.async_handle_alarm(now) is True
+    await hass.async_block_till_done()
+
+    assert seen == [(False, False), (True, False)]
+    assert (manager.alarms_total, manager.deduplicated_total) == (1, 0)
+    assert manager.last_alarm == now
+    assert manager.active_until == now + timedelta(minutes=30)
+    assert signals.alarms == [AlarmEvent(now)]
+    # The timer of the simulation would be over now; it was cancelled.
+    await _advance(hass, freezer, timedelta(minutes=29, seconds=59))
+    assert manager.active is True
+    await _advance(hass, freezer, timedelta(seconds=2))
+    assert manager.active is False
+    remove()
+
+
+async def test_repetition_of_a_real_alarm_during_a_simulation_is_an_alarm(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """Real alarm, reset, simulation, the same alarm again, all within 30 seconds."""
+    manager.async_handle_call(_call())
+    manager.async_reset()
+    await _advance(hass, freezer, timedelta(seconds=5))
+    manager.async_simulate()
+    await _advance(hass, freezer, timedelta(seconds=5))
+
+    assert manager.async_handle_alarm(dt_util.utcnow()) is True
+
+    assert (manager.active, manager.simulated) == (True, False)
+    assert (manager.alarms_total, manager.deduplicated_total) == (2, 0)
+
+
+async def test_simulation_does_not_touch_the_dedup_window(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, manager: AlarmManager
+) -> None:
+    """After a simulation the window works as before: alarm, then repetition."""
+    manager.async_simulate()
+    manager.async_reset()
+    await _advance(hass, freezer, timedelta(seconds=1))
+
+    assert manager.async_handle_alarm(dt_util.utcnow()) is True
+    await _advance(hass, freezer, timedelta(seconds=10))
+    assert manager.async_handle_alarm(dt_util.utcnow()) is False
+
+    assert (manager.alarms_total, manager.deduplicated_total) == (1, 1)
+
+
+async def test_no_simulation_during_a_real_alarm(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """The simulation is refused and changes nothing."""
+    call = _call()
+    manager.async_handle_call(call)
+    active_until = manager.active_until
+    await _advance(hass, freezer, timedelta(minutes=1))
+
+    with pytest.raises(ServiceValidationError) as error:
+        manager.async_simulate()
+    await hass.async_block_till_done()
+
+    assert error.value.translation_key == "real_alarm_active"
+    assert (manager.active, manager.simulated) == (True, False)
+    assert manager.active_until == active_until
+    assert manager.last_alarm == call.received_at
+    assert (signals.simulated, signals.states) == (0, 1)
+    # The timer of the real alarm runs on unchanged.
+    await _advance(hass, freezer, timedelta(minutes=29, seconds=1))
+    assert manager.active is False
+
+
+async def test_no_simulation_after_shutdown(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """After the shutdown nothing happens and no timer starts."""
+    manager.async_shutdown()
+
+    manager.async_simulate()
+    await _advance(hass, freezer, timedelta(minutes=31))
+
+    assert (manager.active, manager.simulated) == (False, False)
+    assert (signals.simulated, signals.states) == (0, 0)
+
+
+async def test_repetition_of_the_winning_alarm_is_counted_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    manager: AlarmManager,
+    signals: Signals,
+) -> None:
+    """Once the real alarm has replaced the simulation the window works again."""
+    manager.async_simulate()
+    assert manager.async_handle_alarm(dt_util.utcnow()) is True
+    await _advance(hass, freezer, timedelta(seconds=10))
+
+    assert manager.async_handle_alarm(dt_util.utcnow()) is False
+
+    assert (manager.active, manager.simulated) == (True, False)
+    assert (manager.alarms_total, manager.deduplicated_total) == (1, 1)
+    assert len(signals.alarms) == 1

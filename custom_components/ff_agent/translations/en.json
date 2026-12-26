@@ -236,6 +236,9 @@
       },
       "reset_alarm": {
         "name": "Reset alarm"
+      },
+      "simulate_alarm": {
+        "name": "Simulate alarm"
       }
     },
     "event": {
@@ -246,6 +249,9 @@
             "state": {
               "alarm": "Alarm"
             }
+          },
+          "simulated": {
+            "name": "Simulated alarm"
           }
         }
       }
@@ -270,6 +276,12 @@
     },
     "reply_http_error": {
       "message": "FF Agent answered with HTTP status {status}. The reply was probably not recorded. Check in FF Agent whether a reply is possible for the current mission."
+    },
+    "simulated_alarm_active": {
+      "message": "A simulated alarm is running, so nothing was sent to FF Agent. End it with \"Reset alarm\" to accept or decline again."
+    },
+    "real_alarm_active": {
+      "message": "A real alarm is active. You can simulate an alarm once \"Alarm active\" is off."
     },
     "invalid_transport": {
       "message": "The mode of transport \"{transport}\" is not supported. Supported are car, feet (on foot) and bicycle."
@@ -338,6 +350,16 @@
         "config_entry_id": {
           "name": "Entry",
           "description": "The FF Agent entry of the person whose alarm is reset."
+        }
+      }
+    },
+    "simulate_alarm": {
+      "name": "Simulate alarm",
+      "description": "Triggers an alarm in Home Assistant only, so you can test your automations. They really run. Nothing is sent to FF Agent. Accepting and declining are blocked until the simulated alarm ends.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The FF Agent entry of the person the simulated alarm is for."
         }
       }
     }

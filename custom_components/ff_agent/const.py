@@ -126,11 +126,17 @@ REPLY_OPTIONS: Final = (REPLY_STATE_ACCEPTED, REPLY_STATE_REJECTED, REPLY_STATE_
 SERVICE_ACCEPT: Final = "accept"
 SERVICE_REJECT: Final = "reject"
 SERVICE_RESET_ALARM: Final = "reset_alarm"
+SERVICE_SIMULATE_ALARM: Final = "simulate_alarm"
 ATTR_TRANSPORT: Final = "transport"
+# Attribute of the event "alarm": True for a simulated alarm (Home Assistant only).
+ATTR_SIMULATED: Final = "simulated"
 
-# Dispatcher signals of the alarm manager, one pair per config entry.
+# Dispatcher signals of the alarm manager, one set per config entry.
 SIGNAL_ALARM: Final = "ff_agent_alarm_{entry_id}"  # payload AlarmEvent
 SIGNAL_ALARM_STATE: Final = "ff_agent_alarm_state_{entry_id}"
+# A simulated alarm has its own signal, so that "last alarm" and the counters of the
+# real alarms never see it.
+SIGNAL_SIMULATED_ALARM: Final = "ff_agent_simulated_alarm_{entry_id}"  # no payload
 # Dispatcher signal of the reply client, one per config entry.
 SIGNAL_REPLY: Final = "ff_agent_reply_{entry_id}"  # payload ReplyResult
 

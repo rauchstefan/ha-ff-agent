@@ -248,12 +248,15 @@ def test_translations_name_the_alarm_entities(
 
 
 def test_icons_cover_the_reply_entities_and_actions() -> None:
-    """The buttons, the sensor and the three actions have an icon."""
+    """The buttons, the sensor and the actions have an icon."""
     icons = _load(INTEGRATION / "icons.json")
     assert icons["entity"]["button"]["accept"] == {"default": "mdi:check-circle"}
     assert icons["entity"]["button"]["reject"] == {"default": "mdi:close-circle"}
     assert icons["entity"]["button"]["reset_alarm"] == {
         "default": "mdi:alarm-light-off"
+    }
+    assert icons["entity"]["button"]["simulate_alarm"] == {
+        "default": "mdi:alarm-light-outline"
     }
     assert icons["entity"]["sensor"]["last_reply"] == {
         "default": "mdi:message-reply-text"
@@ -262,6 +265,7 @@ def test_icons_cover_the_reply_entities_and_actions() -> None:
         "accept": {"service": "mdi:check-circle"},
         "reject": {"service": "mdi:close-circle"},
         "reset_alarm": {"service": "mdi:alarm-light-off"},
+        "simulate_alarm": {"service": "mdi:alarm-light-outline"},
     }
 
 
@@ -273,6 +277,10 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
     assert entity["button"]["accept"]["name"]
     assert entity["button"]["reject"]["name"]
     assert entity["button"]["reset_alarm"]["name"]
+    assert entity["button"]["simulate_alarm"]["name"]
+    assert entity["event"]["alarm"]["state_attributes"]["simulated"]["name"]
+    for key in ("simulated_alarm_active", "real_alarm_active"):
+        assert texts["exceptions"][key]["message"]
     last_reply = entity["sensor"]["last_reply"]
     assert last_reply["name"]
     assert set(last_reply["state"]) == {"accepted", "rejected", "failed"}
@@ -282,13 +290,14 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
     for label in texts["selector"]["transport"]["options"].values():
         assert label
     assert texts["exceptions"]["reply_connection_error"]["message"]
-    for service in ("accept", "reject", "reset_alarm"):
+    for service in ("accept", "reject", "reset_alarm", "simulate_alarm"):
         assert texts["services"][service]["name"]
         assert texts["services"][service]["description"]
     fields = texts["services"]["accept"]["fields"]
     assert set(fields) == {"config_entry_id", "transport", "latitude", "longitude"}
     assert set(texts["services"]["reject"]["fields"]) == {"config_entry_id"}
     assert set(texts["services"]["reset_alarm"]["fields"]) == {"config_entry_id"}
+    assert set(texts["services"]["simulate_alarm"]["fields"]) == {"config_entry_id"}
     for field in fields.values():
         assert field["name"]
         assert field["description"]
@@ -307,7 +316,7 @@ def test_error_messages_do_not_contain_addresses(language: str) -> None:
 def test_services_yaml_matches_the_translations_and_the_schemas() -> None:
     """Every field of services.yaml is translated and the transport list matches."""
     services = yaml_util.load_yaml(str(INTEGRATION / "services.yaml"))
-    assert set(services) == {"accept", "reject", "reset_alarm"}
+    assert set(services) == {"accept", "reject", "reset_alarm", "simulate_alarm"}
     assert set(services["accept"]["fields"]) == {
         "config_entry_id",
         "transport",
@@ -316,6 +325,7 @@ def test_services_yaml_matches_the_translations_and_the_schemas() -> None:
     }
     assert set(services["reject"]["fields"]) == {"config_entry_id"}
     assert set(services["reset_alarm"]["fields"]) == {"config_entry_id"}
+    assert set(services["simulate_alarm"]["fields"]) == {"config_entry_id"}
     for service in services.values():
         entry = service["fields"]["config_entry_id"]
         assert entry["required"] is True
@@ -617,3 +627,24 @@ def test_reconfigure_asks_how_the_alarm_arrives(
     assert subscription in options["webhook"]
     assert domain in options["webhook"]
     assert free in options["ntfy"]
+
+
+@pytest.mark.parametrize(
+    ("language", "word", "forbidden"),
+    [("en", "simulated", "test alarm"), ("de", "Probealarm", "Testalarm")],
+)
+def test_simulated_alarm_is_never_called_a_test_alarm(
+    language: str, word: str, forbidden: str
+) -> None:
+    """FF Agent has test alarms of its own; they count as real alarms here."""
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    simulation = [
+        texts["services"]["simulate_alarm"],
+        texts["entity"]["button"]["simulate_alarm"],
+        texts["entity"]["event"]["alarm"]["state_attributes"]["simulated"],
+        texts["exceptions"]["simulated_alarm_active"],
+        texts["exceptions"]["real_alarm_active"],
+    ]
+    dumped = json.dumps(simulation, ensure_ascii=False)
+    assert word.lower() in dumped.lower()
+    assert forbidden.lower() not in dumped.lower()

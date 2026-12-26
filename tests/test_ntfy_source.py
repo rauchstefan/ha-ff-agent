@@ -954,3 +954,21 @@ async def test_other_registry_entities_do_not_disturb_the_watch(
 
     assert ntfy_entry.runtime_data.alarm is alarm
     assert _issue(hass, ntfy_entry) is not None
+
+
+async def test_message_during_a_simulated_alarm_is_a_real_alarm(
+    hass: HomeAssistant, frozen: FrozenDateTimeFactory, ntfy_entry: MockConfigEntry
+) -> None:
+    """An alarm through ntfy wins over the simulation."""
+    fire_ntfy(hass, dt_util.utcnow() - timedelta(hours=1))
+    await async_setup_entry(hass, ntfy_entry)
+    alarm = ntfy_entry.runtime_data.alarm
+    alarm.async_simulate()
+
+    frozen.tick(timedelta(seconds=1))
+    timestamp = fire_ntfy(hass)
+    await hass.async_block_till_done()
+
+    assert (alarm.active, alarm.simulated) == (True, False)
+    assert (alarm.alarms_total, alarm.last_alarm) == (1, timestamp)
+    assert _alarm_state(hass, ntfy_entry) == "on"
