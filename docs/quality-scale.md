@@ -1,7 +1,8 @@
 # Quality Scale (Integration Quality Scale von Home Assistant)
 
 Stand 2026-10-17, PR 6 (`261017-mvp-6-doku-qualitaet`); Nachweise zu den Actions ergänzt am
-2026-12-26 (`261226-probealarm`).
+2026-12-26 (`261226-probealarm`); Blueprints bei `docs-examples` ergänzt am 2026-12-26
+(`261226-blueprints`).
 
 **Quelle der Regelliste:** <https://contributors.home-assistant.io/core/quality-scale/rules/>,
 abgerufen am 2026-10-17 und vom Projektleiter geprüft. Die Liste umfasst 54 Regeln (Bronze
@@ -63,7 +64,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `discovery` | exempt | Cloud-Dienst, nichts zu entdecken |
 | `discovery-update-info` | exempt | Cloud-Dienst, nichts zu entdecken |
 | `docs-data-update` | done | README, Abschnitt „Was die Integration tut und was nicht“ (Push-Datenfluss) |
-| `docs-examples` | done | README, Abschnitt „Beispiel-Automationen“ |
+| `docs-examples` | done | README, Abschnitte „Blueprints“ (drei Vorlagen mit Import-Knopf, de und en; Test `tests/test_blueprints.py` prüft die Knöpfe) und „Beispiel-Automationen“ |
 | `docs-known-limitations` | done | README, Abschnitt „Bekannte Einschränkungen“ |
 | `docs-supported-devices` | exempt | Dienst ohne Hardware |
 | `docs-supported-functions` | done | README, Abschnitte „Entitäten“ und „Actions“ |

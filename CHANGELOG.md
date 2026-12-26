@@ -15,6 +15,27 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   action `ff_agent.simulate_alarm` trigger an alarm in Home Assistant only, so you can test your
   automations. FF Agent is not notified. The "Alarm" event entity carries the attribute
   `simulated` (`true`). Accepting and declining are blocked while the simulated alarm runs.
+- **Blueprints für Automationen:** Drei fertige Vorlagen zum Import per Knopf in der README:
+  „Licht bei Alarm“, „Durchsage bei Alarm“ und „Handy-Meldung mit Zusagen und Absagen“ (mit den
+  Knöpfen Zusagen und Absagen; jede Antwort wird bestätigt). Je Vorlage gibt es eine deutsche
+  und eine englische Datei. HACS liefert sie nicht mit; Aktualisieren über „Erneut importieren“.
+  / **Blueprints for automations:** Three ready-made templates to import with a button from the
+  README: "Light on alarm", "Announcement on alarm" and "Phone notification with accept and
+  decline" (with the buttons Accept and Decline; every reply is confirmed). Each template has a
+  German and an English file. HACS does not deliver them; update with "Erneut importieren"
+  (re-import).
+
+### Behoben
+
+- **Filter in den Beispiel-Automationen:** Der Filter `not_from: [unavailable, unknown]` verwarf
+  den ersten Alarm einer frisch eingerichteten Event-Entität, die auf `unknown` steht. Richtig
+  ist `not_from: unavailable` mit `not_to: [unavailable, unknown]` und der Bedingung
+  `{{ trigger.to_state is not none }}`. Wer den alten Filter in eigenen Automationen hat, passt
+  ihn an. / **Filter in the example automations:** The filter `not_from: [unavailable, unknown]`
+  discarded the first alarm of a freshly set up event entity, which is `unknown` at that point.
+  The correct filter is `not_from: unavailable` with `not_to: [unavailable, unknown]` and the
+  condition `{{ trigger.to_state is not none }}`. If your own automations use the old filter,
+  please adjust it.
 
 ### Dokumentation
 
