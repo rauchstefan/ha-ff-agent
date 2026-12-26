@@ -22,6 +22,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/main-status-open-prs-da6e31 – Stand prüfen, Dependabot-PR #26 mergen
+- **Nutzer-Auftrag:** „Hol dir den aktuellen Stand von main, und prüfe offene Pullrequests“, danach „Ja, mergen“
+- **Delegiert:** keine Agenten (einzeiliger Patch-Bump).
+- **Erledigt:** #26 `ruff` 0.17.6 → 0.17.7 per Squash gemergt (`2ff28d6`); alle 5 Checks waren grün.
+  Danach keine offenen PRs.
+- **Offen / Übergabe:** nichts.
+
 ## 2026-11-04 – claude/neue-dependencies-8b7f44 – Dependabot-PRs #19, #20 und #21 mergen
 - **Nutzer-Auftrag:** „Es gibt 3 neue Dependencies. Bitte prüfen und umsetzen“
 - **Delegiert:** keine Agenten. Reine Patch-Bumps mit grüner CI (Ruff, Pytest, Hassfest, HACS,
