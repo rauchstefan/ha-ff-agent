@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-26 – claude/new-pr-95f36c – Dependabot-PR #29 mergen
+- **Nutzer-Auftrag:** „Es gibt einen neuen PR“, danach „Ja, mergen“
+- **Delegiert:** keine Agenten (einzeiliger Patch-Bump).
+- **Erledigt:** rauchstefan/ha-ff-agent#29 `ruff` 0.17.7 → 0.17.8 per Squash gemergt (`2c29797`); alle 5 Checks waren grün.
+- **Offen / Übergabe:** nichts.
+- **Für die nächste Session:** Der geplante `Validate`-Lauf vom 2026-12-26 09:34 UTC scheiterte an „invalid hacs.json“; die späteren Läufe mit unveränderter Datei waren grün. Ursache ungeklärt.
+
 ---
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
