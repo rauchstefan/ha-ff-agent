@@ -31,7 +31,8 @@ das Gerüst; die Struktur unten beschreibt das **Zielbild des MVP**.
 - `dependencies: ["webhook"]`, `after_dependencies: ["cloud"]`.
 - **Ein Config-Eintrag entspricht einer Person.** Mehrere Einträge sind erlaubt. Die
   `unique_id` ist ein SHA-256-Hash der UUID, gekürzt auf 16 Zeichen.
-- **Von HA aus werden niemals Alarme ausgelöst.** Die WebAPI wird nicht genutzt.
+- **Von HA aus werden in FF Agent niemals Alarme ausgelöst.** Die WebAPI wird nicht genutzt.
+  Der Probealarm (siehe unten) existiert nur in Home Assistant.
 
 ## Struktur (Zielbild MVP)
 
@@ -45,15 +46,15 @@ custom_components/ff_agent/
   webhook_url.py     Webhook-URL: Cloudhook > extern > intern > Pfad; Erreichbarkeit prüfen
   ntfy_source.py     ntfy-Abo suchen (Subentry/Registry), Listener mit Filterregel
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
-  alarm.py           AlarmManager: Dedup (30 s), Rücksetz-Timer, Reset von Hand, Dispatcher-Signale
+  alarm.py           AlarmManager: Dedup (30 s), Rücksetz-Timer, Reset von Hand, Probealarm, Dispatcher-Signale
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
-  services.py        Actions ff_agent.accept / ff_agent.reject / ff_agent.reset_alarm
+  services.py        Actions ff_agent.accept / reject / reset_alarm / simulate_alarm
   services.yaml      Felder und Selektoren der Actions
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
   binary_sensor.py   alarm
   event.py           alarm
   sensor.py          last_alarm, last_reply
-  button.py          accept, reject, reset_alarm
+  button.py          accept, reject, reset_alarm, simulate_alarm
   diagnostics.py     redigierte Diagnose
   config_flow.py     user, Menüs je Alarmweg, reconfigure, Options Flow (je Quelle)
   icons.json
@@ -110,17 +111,43 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Entität | Key | Verhalten | Recorder |
 |---|---|---|---|
 | Binary-Sensor „Alarm aktiv“ | `alarm` | an beim Alarm; aus nach der Rücksetzzeit (Option, Standard 30 min); nach einem Neustart **oder Reload** aus (der AlarmManager startet leer, auch das Dedup-Fenster) | Zustand |
-| Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem Alarm; primärer Trigger | Zeitstempel und `event_type` |
+| Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem Alarm und je Probealarm; Attribut `simulated` (`true` nur beim Probealarm); primärer Trigger | Zeitstempel, `event_type`, `simulated` |
 | Sensor „Letzter Alarm“ | `last_alarm` | `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
 | Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed` | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit Standard-Verkehrsmittel und optional Standort | Zeitstempel |
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
 | Button „Alarm zurücksetzen“ | `reset_alarm` | schaltet „Alarm aktiv“ sofort aus, stoppt den Timer; `last_alarm` bleibt, das Dedup-Fenster läuft weiter; ohne aktiven Alarm passiert nichts; kein Aufruf an FF Agent | Zeitstempel |
+| Button „Probealarm auslösen“ | `simulate_alarm` | Probealarm nur in Home Assistant; `EntityCategory.DIAGNOSTIC`; bei echtem aktiven Alarm Fehler; kein Aufruf an FF Agent | Zeitstempel |
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
-`latitude`, `longitude`), `ff_agent.reject` und `ff_agent.reset_alarm` (je
-`config_entry_id`). Ein eigenes Bus-Event gibt es nicht. Eine Absage setzt „Alarm aktiv“
-nicht zurück.
+`latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
+`ff_agent.simulate_alarm` (je `config_entry_id`). Ein eigenes Bus-Event gibt es nicht. Eine
+Absage setzt „Alarm aktiv“ nicht zurück.
+
+## Probealarm
+
+Zum Testen von Automationen (Plan `docs/plaene/261226-probealarm.md`). Er heißt nie
+„Testalarm“: Die Testalarme von FF Agent kommen über den echten Weg an und zählen als echter
+Alarm.
+
+- Der `AlarmManager` merkt sich `simulated` zum aktiven Alarm. Der Probealarm nutzt ein
+  eigenes Dispatcher-Signal (`SIGNAL_SIMULATED_ALARM`), auf das nur die Event-Entität hört.
+  `SIGNAL_ALARM`, „Letzter Alarm“, die Zähler und das Dedup-Fenster bleiben echten Alarmen
+  vorbehalten.
+- Es gilt dieselbe Rücksetzzeit wie beim echten Alarm. „Alarm zurücksetzen“, Reload und
+  Neustart beenden ihn. Gespeichert wird nichts; nur die Event-Entität stellt ihr letztes
+  Event samt `simulated` wieder her. Das Attribut beschreibt also das letzte Event.
+
+| Lage | Verhalten |
+|---|---|
+| Probealarm, kein Alarm aktiv | Event mit `simulated: true`, „Alarm aktiv“ an, Zusage und Absage gesperrt |
+| Probealarm während eines Probealarms | Neues Event, Rücksetzzeit beginnt neu |
+| Probealarm während eines echten Alarms | `ServiceValidationError` (`real_alarm_active`), nichts ändert sich |
+| Echter Alarm während eines Probealarms | Gewinnt immer: keine Dedup-Prüfung, Sperre weg, volle Rücksetzzeit; „Alarm aktiv“ geht kurz aus und wieder an |
+
+Die Sperre sitzt in `async_send_reply`, dem gemeinsamen Weg von Buttons und Actions
+(`simulated_alarm_active`). Sie greift, bevor ein Request entsteht; „Letzte Rückmeldung“ und
+die Zähler bleiben unverändert.
 
 ## Config-Eintrag
 
