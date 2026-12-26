@@ -5,11 +5,26 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+### Neu
+
+- **Probealarm nur in Home Assistant:** Ein Button „Probealarm auslösen“ und die neue Action
+  `ff_agent.simulate_alarm` lösen in Home Assistant einen Alarm aus, damit du deine Automationen
+  testen kannst. FF Agent erfährt davon nichts. Die Event-Entität „Alarm“ trägt dabei das
+  Attribut `simulated` (`true`). Zusagen und Absagen sind während des Probealarms gesperrt, bis
+  er endet. / **Simulated alarm, only in Home Assistant:** A button "Simulate alarm" and the new
+  action `ff_agent.simulate_alarm` trigger an alarm in Home Assistant only, so you can test your
+  automations. FF Agent is not notified. The "Alarm" event entity carries the attribute
+  `simulated` (`true`). Accepting and declining are blocked while the simulated alarm runs.
+
 ### Dokumentation
 
 - Alarmsensor, Zusage und Absage sind inzwischen in einer Liveumgebung mit einem echten
   FF Agent getestet. Die README nennt das. / The alarm sensor, accepting and declining have
   now been tested live against a real FF Agent. The README says so.
+- README: Neuer Abschnitt „Automationen testen“ mit Hinweisen zum Probealarm, zum kurzen Aus und
+  Wieder-an bei einem echten Alarm und Beispielen. Entitäten und Actions ergänzt. / README: New
+  section "Testing automations" with notes on the simulated alarm, on the brief off and on again
+  for a real alarm, and examples. Entities and actions added.
 
 ## [1.0.0] – 2026-10-18
 
