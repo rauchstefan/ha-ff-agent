@@ -8,3 +8,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Pinned to the version Home Assistant uses, see requirements_test.txt.
+      - dependency-name: habluetooth
