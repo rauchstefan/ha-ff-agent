@@ -2,3 +2,9 @@
 # Home Assistant core version (0.13.375 -> homeassistant==2026.10.4, Python >= 3.14.2).
 pytest-homeassistant-custom-component==0.13.375
 ruff==0.17.7
+# Home Assistant only requires habluetooth>=4.0 at install time, so it floats. 10.0.0
+# dropped habluetooth.util.recover_adapter, which the test plugin patches in every test.
+# 7.1.2 is the version Home Assistant 2026.10.4 pins (package_constraints.txt).
+# Remove once a newer pytest-homeassistant-custom-component passes without this line;
+# until then, move it together with the Home Assistant version.
+habluetooth==7.1.2
