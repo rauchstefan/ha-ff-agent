@@ -22,6 +22,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-26 – claude/ha-ff-agent-seo-priority-141a45 – Google-Sichtbarkeit und zweites Projekt
+- **Nutzer-Auftrag:** „Welche Art von SEO müssen wir machen?“ und „welches der beiden Repos zuerst entstanden ist. Wurde meine Idee von jemandem kopiert?“
+- **Delegiert:** researcher (Standardmodell): SEO-Recherche. Repo-Vergleich selbst per gh/git (researcher hat keine Shell).
+- **Erledigt:** Bericht docs/recherche/261226-google-sichtbarkeit.md. Unser Repo ist älter (angelegt 17.10. gegenüber 21.10.; erster Commit 16.10.). Codevergleich zeigt nur HA-Boilerplate, README ohne gleiche längere Zeile: kein Hinweis auf kopierten Code.
+- **Offen / Übergabe:** TODO 261226-sichtbarkeit wartet auf den Nutzer.
+- **Für die nächste Session:** Das Archiv-Repo ha-ff-agent-archiv liefert per API 404 (gelöscht oder umbenannt?). CLAUDE.md verweist noch darauf.
+
 ## 2026-12-26 – claude/main-status-open-prs-da6e31 – Stand prüfen, Dependabot-PR #26 mergen
 - **Nutzer-Auftrag:** „Hol dir den aktuellen Stand von main, und prüfe offene Pullrequests“, danach „Ja, mergen“
 - **Delegiert:** keine Agenten (einzeiliger Patch-Bump).

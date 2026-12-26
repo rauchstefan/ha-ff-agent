@@ -31,6 +31,14 @@ Gemeinsame Aufgabenliste aller Sessions. Gepflegt vom Projektleiter. Regeln im D
 
 ## Offen
 
+### 261226-sichtbarkeit – Projekt bei Google besser auffindbar machen
+- **Status:** offen (wartet auf Entscheidung des Nutzers)
+- **Priorität:** mittel
+- **Rolle(n):** doku, projektleiter
+- **Beschreibung:** Die AI Overview nennt ein gleichnamiges Projekt (angelegt 2026-10-21, vier Tage nach unserem öffentlichen Repo) als Hauptquelle. About, Topics, README-Einleitung schärfen; Forenbeiträge und ggf. GitHub Pages macht bzw. entscheidet der Nutzer.
+- **Definition of Done:** Texte umgesetzt; Beiträge veröffentlicht; Suchbegriffe nach 4 bis 6 Wochen erneut geprüft.
+- **Verweise:** docs/recherche/261226-google-sichtbarkeit.md
+
 ### 261018-test-zusage-absage – Zusage und Absage gegen echtes FF Agent prüfen
 - **Status:** offen (Test durch den Nutzer)
 - **Priorität:** hoch
