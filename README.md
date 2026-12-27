@@ -472,22 +472,20 @@ Zähler bleiben erhalten.
   der Alarm als echt. „Probealarm aktiv“ endet mit dem spätesten beteiligten Zeitfenster.
 - **Automationen auf „Einsatz aktiv“** starten im Zeitfenster nicht. Sie starten erst beim
   Eingang x+1, wenn „Einsatz aktiv“ angeht.
-- **Automationen auf das Event „Alarm“** laufen auch beim geplanten Probealarm. Prüfe das
-  Attribut `scheduled_test`, wenn sie nur bei einem echten Einsatz laufen sollen:
+- **Automationen auf das Event „Alarm“** laufen auch beim geplanten Probealarm. Sollen sie nur
+  bei einem Einsatz laufen, wähle im [Auslöser „Alarm eingegangen“](#auslöser-alarm-eingegangen)
+  die Art „Nur Einsatz“ (ab der Version nach 1.0.0):
 
 ```yaml
 automation:
   - alias: "Alarm: Licht an (ohne geplanten Probealarm)"
     mode: restart
     triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
-        not_from: unavailable
-        not_to: [unavailable, unknown]
-    conditions:
-      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
-      - condition: template
-        value_template: "{{ not trigger.to_state.attributes.get('scheduled_test', false) }}"
+      - trigger: ff_agent.alarm_received
+        target:
+          entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
+        options:
+          alarm_type: mission
     actions:
       - action: light.turn_on
         target:
@@ -520,7 +518,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 
 | Entität | Art | Verhalten |
 |---|---|---|
-| Alarm | Event | Event-Typ `alarm` bei jedem neuen Alarm, auch bei geplanten Probealarmen und bei Tests. Der **empfohlene Trigger** für Automationen. Attribut `simulated`: `true` bei „Einsatz testen“ und „Probealarm testen“, sonst `false`. Attribut `scheduled_test`: `true` beim geplanten Probealarm und bei „Probealarm testen“, sonst `false`. |
+| Alarm | Event | Event-Typ `alarm` bei jedem neuen Alarm, auch bei geplanten Probealarmen und bei Tests. Ziel des empfohlenen [Auslösers „Alarm eingegangen“](#auslöser-alarm-eingegangen) für Automationen. Attribut `simulated`: `true` bei „Einsatz testen“ und „Probealarm testen“, sonst `false`. Attribut `scheduled_test`: `true` beim geplanten Probealarm und bei „Probealarm testen“, sonst `false`. |
 | Einsatz aktiv (früher „Alarm aktiv“) | Binary-Sensor | An beim echten Einsatz und bei „Einsatz testen“. Aus nach der Rücksetzzeit, mit „Alarm zurücksetzen“, nach Neustart oder Reload. Ein geplanter Probealarm schaltet sie nicht ein, erst der Eingang nach der Zahl x. Bei neuen Installationen heißt die Entität `binary_sensor.ff_agent_einsatz_aktiv`; bestehende behalten `binary_sensor.ff_agent_alarm_aktiv`. |
 | Probealarm aktiv | Binary-Sensor | An beim geplanten Probealarm und bei „Probealarm testen“. Aus am Ende des Zeitfensters, bei „Probealarm testen“ nach 5 Minuten, mit „Geplanten Probealarm zurücksetzen“, nach Neustart oder Reload. Versteckt, solange kein Termin eingerichtet ist. |
 | Letzter Alarm | Sensor (Zeitstempel) | Zeitpunkt des letzten als echt gewerteten Alarms. Geplante Probealarme und Tests zählen nicht. Bleibt nach einem Neustart erhalten. |
@@ -548,8 +546,67 @@ bleibt `binary_sensor.ff_agent_alarm_aktiv`). Der Rest hängt von Name
 und Sprache ab. Suche sie unter *Einstellungen → Geräte & Dienste → FF Agent → Gerät* und
 wähle Entitäten in Automationen über die Oberfläche aus, statt IDs abzutippen.
 
+### Auslöser „Alarm eingegangen“
+
+Ab der Version nach 1.0.0 gibt es für Automationen den Auslöser „Alarm eingegangen“
+(`ff_agent.alarm_received`). Er ist der **empfohlene Weg**: Er startet bei jedem neuen Alarm und
+braucht keine Filter. Reload, Neustart, Deaktivieren und Umbenennen lösen ihn nicht aus. Im
+Automations-Editor findest du ihn unter „FF Agent“, in YAML sieht er so aus:
+
+```yaml
+triggers:
+  - trigger: ff_agent.alarm_received
+    target:
+      entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
+    options:
+      alarm_type: mission  # optional, ohne Angabe: all
+```
+
+- **Ziel (Pflicht):** die Event-Entität „Alarm“, auch mehrere. Gerät, Bereich und Label gehen
+  ebenfalls. Bei mehreren Personen startet er je Person einmal.
+- **Art des Alarms (`alarm_type`):**
+
+  | Wert | Startet bei |
+  |---|---|
+  | `all` – Einsatz und Probealarm (Standard) | jedem Alarm |
+  | `mission` – Nur Einsatz | Einsatz und „Einsatz testen“ |
+  | `scheduled_test` – Nur Probealarm | geplantem Probealarm und „Probealarm testen“ |
+
+- **„Nur Einsatz“ kann einen echten Einsatz auslassen:** Im Zeitfenster eines geplanten
+  Probealarms gilt auch ein echter Einsatz als Probealarm, bis die Zahl x überschritten ist (siehe
+  [Geplante Probealarme](#geplante-probealarme)).
+- **Tests starten ihn auch**, damit du deine Automation prüfen kannst. Soll ein Tor oder eine
+  Sirene dabei nicht anlaufen, ergänze die Bedingung `{{ not trigger.simulated }}`.
+- **Daten für Vorlagen:** `trigger.entity_id` (welche Entität, also welche Person),
+  `trigger.simulated` und `trigger.scheduled_test` (`true` oder `false`) sowie
+  `trigger.from_state` und `trigger.to_state`. Bei „Ausführen“ in der Oberfläche fehlen sie.
+  Prüfe die Art des Alarms mit diesen Daten und nicht mit „Einsatz aktiv“: Die Entität schaltet
+  erst kurz nach dem Auslöser um.
+
+### Beispiel für Version 1.0.0
+
+Version 1.0.0 kennt den Auslöser noch nicht. Eine Automation damit ist dort ungültig und startet
+nicht. Nimm dort einen `state`-Trigger mit diesen Filtern; er funktioniert auch in neueren
+Versionen:
+
+```yaml
+automation:
+  - alias: "Alarm: Licht an (state-Trigger)"
+    triggers:
+      - trigger: state
+        entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
+        not_from: unavailable
+        not_to: [unavailable, unknown]
+    conditions:
+      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.flur
+```
+
 > [!IMPORTANT]
-> **Pflichtfilter für Automationen auf die Event-Entität:** Ein `state`-Trigger braucht
+> **Pflichtfilter für `state`-Trigger auf die Event-Entität:** Ein `state`-Trigger braucht
 > `not_from: unavailable` und `not_to: [unavailable, unknown]` sowie die Bedingung
 > `{{ trigger.from_state is not none and trigger.to_state is not none }}`.
 > Bei jedem Reload und jedem Neustart wird die Event-Entität kurz `unavailable` und stellt
@@ -687,17 +744,17 @@ Automations-Oberfläche aus.
 
 ### 1. Bei Alarm Licht einschalten
 
+Der Auslöser `ff_agent.alarm_received` gilt ab der Version nach 1.0.0. Für 1.0.0 nimm das
+[Beispiel mit `state`-Trigger](#beispiel-für-version-100).
+
 ```yaml
 automation:
   - alias: "Alarm: Licht an"
     description: "Schaltet bei jedem neuen FF-Agent-Alarm das Licht ein."
     triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
-        not_from: unavailable
-        not_to: [unavailable, unknown]
-    conditions:
-      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+      - trigger: ff_agent.alarm_received
+        target:
+          entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
     actions:
       - action: light.turn_on
         target:
@@ -706,11 +763,11 @@ automation:
           brightness_pct: 100
 ```
 
-Alternative ohne Event: `trigger: state` auf den Binary-Sensor „Einsatz aktiv“ mit
+Alternative ohne den Auslöser: `trigger: state` auf den Binary-Sensor „Einsatz aktiv“ mit
 `to: "on"`. Löst nur beim Wechsel von aus nach an aus, also nicht bei einem zweiten
 Alarm, solange der erste noch aktiv ist. Im Zeitfenster eines geplanten Probealarms geht „Einsatz aktiv“
 erst beim Eingang nach der Zahl x an (siehe [Geplante Probealarme](#geplante-probealarme)).
-Lief „Einsatz aktiv“ schon vor dem Fenster, ändert sich beim Eingang x+1 nichts und die Automation startet nicht. Der empfohlene Trigger ist deshalb das Event „Alarm“.
+Lief „Einsatz aktiv“ schon vor dem Fenster, ändert sich beim Eingang x+1 nichts und die Automation startet nicht. Empfohlen ist deshalb der Auslöser „Alarm eingegangen“.
 
 ### 2. Benachrichtigung mit „Zusagen“ und „Absagen“ (Companion-App)
 
@@ -763,22 +820,21 @@ zählen in Home Assistant wie jeder andere Eingang von FF Agent.
 
 ### Echten Alarm von Tests und geplanten Probealarmen unterscheiden
 
-Eine Automation, die nur beim echten Alarm läuft, prüft die Attribute `simulated` und
-`scheduled_test` des Events:
+Eine Automation, die nur beim echten Alarm läuft, wählt im Auslöser die Art „Nur Einsatz“
+(`mission`) und lässt Tests mit `trigger.simulated` aus (ab der Version nach 1.0.0):
 
 ```yaml
 automation:
   - alias: "Alarm: Licht an (nur echter Alarm)"
     mode: restart
     triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
-        not_from: unavailable
-        not_to: [unavailable, unknown]
+      - trigger: ff_agent.alarm_received
+        target:
+          entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
+        options:
+          alarm_type: mission
     conditions:
-      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
-      - condition: template
-        value_template: "{{ trigger.to_state.attributes.simulated == false and not trigger.to_state.attributes.get('scheduled_test', false) }}"
+      - "{{ not trigger.simulated }}"
     actions:
       - action: light.turn_on
         target:
@@ -1490,22 +1546,20 @@ stay.
   real. "Scheduled test active" ends with the latest window involved.
 - **Automations on "Mission active"** do not start in the time window. They start only at call x+1,
   when "Mission active" turns on.
-- **Automations on the event "Alarm"** also run for a scheduled test. Check the attribute
-  `scheduled_test` if they should only run for a real mission:
+- **Automations on the event "Alarm"** also run for a scheduled test. If they should only run for
+  a mission, choose the kind "Missions only" in the
+  [trigger "Alarm received"](#trigger-alarm-received) (from the version after 1.0.0 on):
 
 ```yaml
 automation:
   - alias: "Alarm: light on (without scheduled test)"
     mode: restart
     triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
-        not_from: unavailable
-        not_to: [unavailable, unknown]
-    conditions:
-      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
-      - condition: template
-        value_template: "{{ not trigger.to_state.attributes.get('scheduled_test', false) }}"
+      - trigger: ff_agent.alarm_received
+        target:
+          entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
+        options:
+          alarm_type: mission
     actions:
       - action: light.turn_on
         target:
@@ -1536,7 +1590,7 @@ All entities belong to one device per entry (type service).
 
 | Entity | Kind | Behaviour |
 |---|---|---|
-| Alarm | Event | Event type `alarm` on every new alarm, including scheduled tests and tests. The **recommended trigger** for automations. The attribute `simulated` is `true` for "Simulate mission" and "Simulate scheduled test", otherwise `false`. The attribute `scheduled_test` is `true` for a scheduled test and for "Simulate scheduled test", otherwise `false`. |
+| Alarm | Event | Event type `alarm` on every new alarm, including scheduled tests and tests. Target of the recommended [trigger "Alarm received"](#trigger-alarm-received) for automations. The attribute `simulated` is `true` for "Simulate mission" and "Simulate scheduled test", otherwise `false`. The attribute `scheduled_test` is `true` for a scheduled test and for "Simulate scheduled test", otherwise `false`. |
 | Mission active (earlier "Alarm active") | Binary sensor | On at a real mission and at "Simulate mission". Off after the reset time, with "Reset alarm", after a restart or reload. A scheduled test does not switch it on; only the call after the number x does. With the German interface the entity is `binary_sensor.ff_agent_einsatz_aktiv`; existing entries keep `binary_sensor.ff_agent_alarm_aktiv`. |
 | Scheduled test active | Binary sensor | On at a scheduled test and at "Simulate scheduled test". Off at the end of the time window, after 5 minutes for "Simulate scheduled test", with "Reset scheduled test", after a restart or reload. Hidden while no time is set up. |
 | Last alarm | Sensor (timestamp) | Time of the last alarm counted as real. Scheduled tests and simulations do not count. Survives a restart. |
@@ -1563,8 +1617,66 @@ depends on the name and the language (with the German interface, for example,
 Agent → device* and choose entities in automations through the interface instead of typing
 IDs.
 
+### Trigger "Alarm received"
+
+From the version after 1.0.0 on there is the automation trigger "Alarm received"
+(`ff_agent.alarm_received`). It is the **recommended way**: it fires on every new alarm and needs
+no filters. A reload, a restart, disabling and renaming do not fire it. In the automation editor
+you find it under "FF Agent"; in YAML it looks like this:
+
+```yaml
+triggers:
+  - trigger: ff_agent.alarm_received
+    target:
+      entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
+    options:
+      alarm_type: mission  # optional, default: all
+```
+
+- **Target (required):** the event entity "Alarm", also several of them. Device, area and label
+  work as well. With several people it fires once per person.
+- **Kind of alarm (`alarm_type`):**
+
+  | Value | Fires on |
+  |---|---|
+  | `all` – Missions and scheduled tests (default) | every alarm |
+  | `mission` – Missions only | mission and "Simulate mission" |
+  | `scheduled_test` – Scheduled tests only | scheduled test and "Simulate scheduled test" |
+
+- **"Missions only" can leave out a real mission:** in the time window of a scheduled test a real
+  mission counts as a test as well, until the number x is exceeded (see
+  [Scheduled tests](#scheduled-tests)).
+- **Simulations fire it too**, so you can check your automation. If a gate or siren should not
+  start then, add the condition `{{ not trigger.simulated }}`.
+- **Data for templates:** `trigger.entity_id` (which entity, so which person),
+  `trigger.simulated` and `trigger.scheduled_test` (`true` or `false`), plus
+  `trigger.from_state` and `trigger.to_state`. They are missing with "Run actions" in the
+  interface. Check the kind of alarm with these data and not with "Mission active": that entity
+  switches shortly after the trigger.
+
+### Example for version 1.0.0
+
+Version 1.0.0 does not know the trigger yet. An automation with it is invalid there and does not
+start. Use a `state` trigger with these filters there; it works in newer versions as well:
+
+```yaml
+automation:
+  - alias: "Alarm: light on (state trigger)"
+    triggers:
+      - trigger: state
+        entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
+        not_from: unavailable
+        not_to: [unavailable, unknown]
+    conditions:
+      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.flur
+```
+
 > [!IMPORTANT]
-> **Mandatory filter for automations on the event entity:** A `state` trigger needs
+> **Mandatory filter for `state` triggers on the event entity:** A `state` trigger needs
 > `not_from: unavailable` and `not_to: [unavailable, unknown]`, plus the condition
 > `{{ trigger.from_state is not none and trigger.to_state is not none }}`.
 > On every reload and every restart the event entity
@@ -1698,17 +1810,17 @@ interface.
 
 ### 1. Turn on a light on alarm
 
+The trigger `ff_agent.alarm_received` works from the version after 1.0.0 on. For 1.0.0 use the
+[example with a `state` trigger](#example-for-version-100).
+
 ```yaml
 automation:
   - alias: "Alarm: Licht an"
     description: "Schaltet bei jedem neuen FF-Agent-Alarm das Licht ein."
     triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
-        not_from: unavailable
-        not_to: [unavailable, unknown]
-    conditions:
-      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+      - trigger: ff_agent.alarm_received
+        target:
+          entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
     actions:
       - action: light.turn_on
         target:
@@ -1717,11 +1829,11 @@ automation:
           brightness_pct: 100
 ```
 
-Alternative without the event: `trigger: state` on the binary sensor "Mission active" with
+Alternative without this trigger: `trigger: state` on the binary sensor "Mission active" with
 `to: "on"`. It only fires on a change from off to on, so not on a second alarm while the
 first one is still active. In the time window of a scheduled test, "Mission active" turns on only
 at call x+1 (see [Scheduled tests](#scheduled-tests)).
-If "Mission active" was already on before the window, call x+1 changes nothing and the automation does not start. The "Alarm" event is therefore the recommended trigger.
+If "Mission active" was already on before the window, call x+1 changes nothing and the automation does not start. The trigger "Alarm received" is therefore recommended.
 
 ### 2. Notification with "Accept" and "Decline" (companion app)
 
@@ -1776,22 +1888,21 @@ real path and count in Home Assistant like every other call from FF Agent.
 
 ### Telling a real alarm apart from tests and scheduled tests
 
-An automation that should only run for a real alarm checks the attributes `simulated` and
-`scheduled_test` of the event:
+An automation that should only run for a real alarm chooses the kind "Missions only" (`mission`)
+in the trigger and leaves out tests with `trigger.simulated` (from the version after 1.0.0 on):
 
 ```yaml
 automation:
   - alias: "Alarm: light on (real alarm only)"
     mode: restart
     triggers:
-      - trigger: state
-        entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
-        not_from: unavailable
-        not_to: [unavailable, unknown]
+      - trigger: ff_agent.alarm_received
+        target:
+          entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
+        options:
+          alarm_type: mission
     conditions:
-      - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
-      - condition: template
-        value_template: "{{ trigger.to_state.attributes.simulated == false and not trigger.to_state.attributes.get('scheduled_test', false) }}"
+      - "{{ not trigger.simulated }}"
     actions:
       - action: light.turn_on
         target:

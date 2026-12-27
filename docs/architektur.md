@@ -52,6 +52,8 @@ custom_components/ff_agent/
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
   services.yaml      Felder und Selektoren der Actions
+  trigger.py         Automations-Auslöser ff_agent.alarm_received
+  triggers.yaml      Ziel, Feld und Selektor des Auslösers
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
   binary_sensor.py   alarm, scheduled_test
   event.py           alarm
@@ -214,6 +216,26 @@ Die Sperre sitzt in `async_send_reply`, dem gemeinsamen Weg von Buttons und Acti
 die Zähler bleiben unverändert. Der `ReplyClient` prüft sie erneut, sobald eine wartende
 Rückmeldung an der Reihe ist; eine bereits laufende Anfrage wird nicht zurückgeholt.
 
+## Auslöser
+
+`ff_agent.alarm_received` (`trigger.py`, Plan `docs/plaene/261227-ausloeser.md`) hört auf die
+Event-Entitäten „Alarm“ des Ziels. Andere Entitäten eines Geräts, Bereichs oder Labels und
+fremde Event-Entitäten filtert er über die Registry heraus.
+
+- **Er feuert nur**, wenn alter und neuer Zustand vorhanden sind, der alte nicht `unavailable`
+  und der neue weder `unavailable` noch `unknown` ist, der Zeitstempel sich geändert hat,
+  `event_type` gleich `alarm` ist und `alarm_type` passt. `unknown` als alter Zustand ist
+  erlaubt: Das ist der erste Alarm.
+- **Option `alarm_type`:** `all` (Standard), `mission`, `scheduled_test`. Der Standard verpasst
+  keinen echten Einsatz im Zeitfenster eines Termins. Selbst ausgelöste Tests feuern immer,
+  passend zu ihrer Art; wer sie auslassen will, prüft `trigger.simulated`.
+- **Daten:** `entity_id`, `simulated`, `scheduled_test`, `from_state`, `to_state`. Fehlende
+  Attribute ergeben `false`. Die Daten landen im Automations-Trace; der Auslöser protokolliert
+  nichts.
+- **Keine eigene Dedup:** Eine Wiederholung erzeugt kein Event, also feuert auch nichts.
+- **Grenze:** Die Event-Entität meldet sich vor den Binary-Sensoren. Eine Bedingung auf „Einsatz
+  aktiv“ kann den alten Stand sehen.
+
 ## Blueprints
 
 Drei Automations-Vorlagen liegen unter `blueprints/automation/ff_agent/`, je eine Datei auf
@@ -243,6 +265,10 @@ Nutzer importieren sie über Home Assistant.
   Antwort immer zur alarmierten Person gehört.
 - **Import vom Branch `main`:** Änderungen sind sofort öffentlich. Neue Funktionen der
   Integration dürfen die Vorlagen nur mit Rückfall für das letzte Release nutzen.
+- **Kein `ff_agent.`-Auslöser in den Vorlagen.** `min_version` prüft nur Home Assistant, nicht
+  die Integration, und einen Rückfall im YAML gibt es nicht: Mit 1.0.0 wäre die Automation
+  ungültig und bliebe beim Alarm still. Ein Test verbietet es. Falls später doch nötig: neue
+  Dateien unter neuem Namen, frühestens nach dem Release.
 - **Tests:** Das Paket `mobile_app` importiert viele nicht installierte Bibliotheken. Die
   Tests setzen ein leeres Paket an seine Stelle und laden nur die echte Geräte-Aktion.
 
@@ -343,6 +369,17 @@ Nutzer importieren sie über Home Assistant.
   `from_state`. Die Blueprints und die README-Beispiele verlangen deshalb in einer Bedingung
   beide Zustände. Variablen werden vor den Bedingungen gerendert und dürfen ohne neuen
   Zustand nicht auf `to_state.attributes` zugreifen.
+- **Auslöser-Schnittstelle: zwei Stände.** `trigger.py` muss mit beiden laufen, deshalb testet
+  die CI `tests/test_trigger.py` zusätzlich gegen HA 2026.3.1 (Job `pytest-min`, Versionen
+  direkt im Workflow). Die Klasse erbt nur von `Trigger`, nicht von den Entity-Basisklassen,
+  und importiert nur aus `homeassistant.helpers.trigger` und `homeassistant.helpers.target`.
+
+  | Punkt | 2026.3 | 2026.10 und neuer |
+  |---|---|---|
+  | `async_attach_runner` | `(run_action)` | `(run_action, did_not_trigger)`; ohne den zweiten Parameter wird der Auslöser nie angehängt |
+  | `async_track_target_selector_state_change_event` | `def`, liefert den Abmelde-Callback | `async def`, muss erwartet werden (`inspect.isawaitable`) |
+  | `helpers/trigger` | Modul | Paket |
+
 - **Geräteseite sortiert nach Anzeigename.** Die Entitäten eines Geräts erscheinen
   alphabetisch nach `entry.name ?? original_name` (Systemsprache, `Intl.Collator`). Die
   Reihenfolge im Code, die Registrierung und die Entity-ID wirken nicht; ohne Umbenennung

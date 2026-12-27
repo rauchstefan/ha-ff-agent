@@ -48,6 +48,17 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   decline" (with the buttons Accept and Decline; every reply is confirmed). Each template has a
   German and an English file. HACS does not deliver them; update with
   "Re-import blueprint".
+- **Auslöser „Alarm eingegangen“ für Automationen:** `ff_agent.alarm_received` startet bei jedem
+  neuen Alarm und braucht keine Filter mehr: Reload und Neustart lösen ihn nicht aus. Wählbar ist
+  „Einsatz und Probealarm“ (Standard), „Nur Einsatz“ oder „Nur Probealarm“. `trigger.simulated`
+  und `trigger.scheduled_test` stehen in Vorlagen bereit. Bestehende Automationen und die
+  Blueprints laufen unverändert weiter. Nach einem Downgrade auf 1.0.0 sind Automationen mit
+  diesem Auslöser ungültig. / **Trigger "Alarm received" for automations:**
+  `ff_agent.alarm_received` fires on every new alarm and needs no filters: a reload or restart
+  does not fire it. You can choose "Missions and scheduled tests" (default), "Missions only" or
+  "Scheduled tests only". `trigger.simulated` and `trigger.scheduled_test` are available in
+  templates. Existing automations and the blueprints keep working unchanged. After a downgrade to
+  1.0.0, automations with this trigger are invalid.
 
 ### Geändert
 
