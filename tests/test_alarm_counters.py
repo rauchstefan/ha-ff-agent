@@ -393,7 +393,7 @@ async def test_no_timer_is_left_behind(
     mock_config_entry: MockConfigEntry,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """One timer per sensor of a period, also after a new time zone, and none after unloading."""
+    """One timer per period sensor, also after a new time zone; none after unloading."""
     waiting: set[object] = set()
 
     def _track(*args: Any) -> CALLBACK_TYPE:

@@ -423,6 +423,8 @@ async def test_an_answer_after_the_removal_writes_no_file(
     """The file of a removed entry must not come back."""
     await async_setup_entry(hass, mock_config_entry)
     await _alarm(hass, mock_config_entry)
+    # Write the alarm now: the storage mock does not cancel a waiting write on removal.
+    await _go_to(hass, freezer, dt_util.utcnow() + timedelta(seconds=2))
 
     async with _in_flight(hass, mock_config_entry, ACCEPT):
         assert await hass.config_entries.async_remove(mock_config_entry.entry_id)
