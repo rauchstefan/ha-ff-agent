@@ -4,7 +4,8 @@ If the number of calls in a running window got lost, a real alarm after the test
 would count as a test. So it is stored, together with the schedules that were set up
 at the last start (needed to notice a change, see the visibility of the entities).
 The chosen mode of transport is kept here as well, because it has no time limit, and so
-are the numbers of real alarms: in total and in the last day, month and year with one.
+are the numbers of real alarms and of the accepted ones: in total and in the last day,
+month and year with one.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from .const import (
     SCHEDULE_SLOTS,
     TRANSPORTS,
 )
-from .models import TransportChoice
+from .models import CountedAlarm, TransportChoice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,6 +58,69 @@ def _parse_transport(data: Any) -> TransportChoice | None:
     return TransportChoice(value, default)
 
 
+class PeriodCounter:
+    """A number in total and in the last day, month and year with something to count."""
+
+    def __init__(self) -> None:
+        """Start at 0."""
+        self.total = 0
+        # First day of the last period with a number, and that number.
+        self._periods: dict[str, tuple[date, int]] = {}
+
+    def current(self, period: str) -> int:
+        """Return the number in the current day, month or year."""
+        return self._count(period, period_start(period))
+
+    def _count(self, period: str, start: date) -> int:
+        """Return the number in the period that starts on this day."""
+        stored, count = self._periods.get(period, (None, 0))
+        return count if stored == start else 0
+
+    def add(self, periods: Mapping[str, date]) -> None:
+        """Count one in total and in each of these periods."""
+        self.total += 1
+        for period, start in periods.items():
+            self._periods[period] = (start, self._count(period, start) + 1)
+
+    def remove(self, periods: Mapping[str, date]) -> None:
+        """Take one back; a period that is over and replaced stays as it is."""
+        self.total = max(0, self.total - 1)
+        for period, start in periods.items():
+            if (count := self._count(period, start)) > 1:
+                self._periods[period] = (start, count - 1)
+            elif count:
+                del self._periods[period]
+
+    def parse(self, data: Any) -> None:
+        """Take over the valid numbers of the file; older files have none."""
+        if not isinstance(data, Mapping):
+            return
+        total = data.get("total")
+        if type(total) is int and total > 0:
+            self.total = total
+        periods = data.get("periods")
+        if not isinstance(periods, Mapping):
+            return
+        for period in ALARM_PERIODS:
+            stored = periods.get(period)
+            if not isinstance(stored, Mapping):
+                continue
+            start = dt_util.parse_date(str(stored.get("start")))
+            count = stored.get("count")
+            if start is not None and type(count) is int and count > 0:
+                self._periods[period] = (start, count)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the numbers for the file."""
+        return {
+            "total": self.total,
+            "periods": {
+                period: {"start": start.isoformat(), "count": count}
+                for period, (start, count) in self._periods.items()
+            },
+        }
+
+
 class EntryStore:
     """The stored data of one config entry; it lives as long as Home Assistant runs."""
 
@@ -66,13 +130,13 @@ class EntryStore:
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}"
         )
         self._loaded = False
+        self._removed = False
         # Start (UTC) of the last window with a call, and the number of its calls.
         self._windows: dict[int, tuple[datetime, int]] = {}
         self._configured: frozenset[int] | None = None
         self._transport: TransportChoice | None = None
-        self._alarms_total = 0
-        # First day of the last period with an alarm, and the number of its alarms.
-        self._alarm_periods: dict[str, tuple[date, int]] = {}
+        self.alarms = PeriodCounter()
+        self.accepted = PeriodCounter()
 
     async def async_load(self) -> None:
         """Read the file once; a broken one must never stop the alarms."""
@@ -93,7 +157,8 @@ class EntryStore:
     def _parse(self, data: Mapping[str, Any]) -> None:
         """Take over the valid parts of the file."""
         self._transport = _parse_transport(data.get("transport"))
-        self._parse_alarms(data.get("alarms"))
+        self.alarms.parse(data.get("alarms"))
+        self.accepted.parse(data.get("accepted"))
         configured = data.get("configured")
         if isinstance(configured, list):
             self._configured = frozenset(s for s in SCHEDULE_SLOTS if s in configured)
@@ -111,25 +176,6 @@ class EntryStore:
             if type(calls) is not int or calls < 1:
                 continue
             self._windows[slot] = (dt_util.as_utc(start), calls)
-
-    def _parse_alarms(self, data: Any) -> None:
-        """Take over the valid numbers of alarms; older files have none."""
-        if not isinstance(data, Mapping):
-            return
-        total = data.get("total")
-        if type(total) is int and total > 0:
-            self._alarms_total = total
-        periods = data.get("periods")
-        if not isinstance(periods, Mapping):
-            return
-        for period in ALARM_PERIODS:
-            stored = periods.get(period)
-            if not isinstance(stored, Mapping):
-                continue
-            start = dt_util.parse_date(str(stored.get("start")))
-            count = stored.get("count")
-            if start is not None and type(count) is int and count > 0:
-                self._alarm_periods[period] = (start, count)
 
     @property
     def configured(self) -> frozenset[int] | None:
@@ -184,34 +230,41 @@ class EntryStore:
             self._transport = choice
             self._async_save()
 
-    @property
-    def alarms_total(self) -> int:
-        """Return the number of all real alarms."""
-        return self._alarms_total
-
-    def alarms_in(self, period: str) -> int:
-        """Return the number of real alarms in the current day, month or year."""
-        start, count = self._alarm_periods.get(period, (None, 0))
-        return count if start == period_start(period) else 0
+    @callback
+    def async_count_alarm(self) -> CountedAlarm:
+        """Count a real alarm in total and in every current period."""
+        alarm = CountedAlarm({period: period_start(period) for period in ALARM_PERIODS})
+        self.alarms.add(alarm.periods)
+        self._async_save()
+        return alarm
 
     @callback
-    def async_count_alarm(self) -> None:
-        """Count a real alarm in total and in every current period."""
-        self._alarms_total += 1
-        for period in ALARM_PERIODS:
-            self._alarm_periods[period] = (
-                period_start(period),
-                self.alarms_in(period) + 1,
-            )
+    def async_set_accepted(self, alarm: CountedAlarm, accepted: bool) -> bool:
+        """Count the alarm as accepted or take that back; return whether it changed.
+
+        It counts in the periods of the alarm, not in the ones of the reply.
+        """
+        if alarm.accepted is accepted:
+            return False
+        alarm.accepted = accepted
+        if accepted:
+            self.accepted.add(alarm.periods)
+        else:
+            self.accepted.remove(alarm.periods)
         self._async_save()
+        return True
 
     async def async_remove(self) -> None:
         """Delete the file of a removed entry."""
+        self._removed = True
         await self._store.async_remove()
 
     @callback
     def _async_save(self) -> None:
         """Save soon, and in any case when Home Assistant stops."""
+        if self._removed:
+            # The answer to a reply can arrive after its entry was removed.
+            return
         self._store.async_delay_save(self._as_dict, SAVE_DELAY_SECONDS)
 
     @callback
@@ -231,14 +284,10 @@ class EntryStore:
                 "value": self._transport.value,
                 "default": self._transport.default,
             }
-        if self._alarms_total:
-            data["alarms"] = {
-                "total": self._alarms_total,
-                "periods": {
-                    period: {"start": start.isoformat(), "count": count}
-                    for period, (start, count) in self._alarm_periods.items()
-                },
-            }
+        if self.alarms.total:
+            data["alarms"] = self.alarms.as_dict()
+        if self.accepted.total:
+            data["accepted"] = self.accepted.as_dict()
         return data
 
 

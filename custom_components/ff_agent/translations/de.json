@@ -376,6 +376,18 @@
       }
     },
     "sensor": {
+      "accepted_total": {
+        "name": "Zugesagte Einsätze gesamt"
+      },
+      "accepted_day": {
+        "name": "Zugesagte Einsätze heute"
+      },
+      "accepted_month": {
+        "name": "Zugesagte Einsätze diesen Monat"
+      },
+      "accepted_year": {
+        "name": "Zugesagte Einsätze dieses Jahr"
+      },
       "alarms_total": {
         "name": "Alarme gesamt"
       },

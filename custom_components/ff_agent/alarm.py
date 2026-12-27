@@ -37,6 +37,7 @@ from .const import (
     DOMAIN,
     MAX_RESET_MINUTES,
     MIN_RESET_MINUTES,
+    SIGNAL_ACCEPTED_COUNT,
     SIGNAL_ALARM,
     SIGNAL_ALARM_COUNT,
     SIGNAL_ALARM_STATE,
@@ -45,7 +46,7 @@ from .const import (
     SIMULATED_TEST_MINUTES,
 )
 from .entry_store import EntryStore
-from .models import AlarmEvent, WebhookCall
+from .models import AlarmEvent, CountedAlarm, ReplyAction, WebhookCall
 from .schedule import AlarmSchedule
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,6 +80,7 @@ class AlarmManager:
     ) -> None:
         """Initialize the manager with the reset time and the regular test times."""
         self._hass = hass
+        self._signal_accepted = SIGNAL_ACCEPTED_COUNT.format(entry_id=entry_id)
         self._signal_alarm = SIGNAL_ALARM.format(entry_id=entry_id)
         self._signal_count = SIGNAL_ALARM_COUNT.format(entry_id=entry_id)
         self._signal_state = SIGNAL_ALARM_STATE.format(entry_id=entry_id)
@@ -107,6 +109,9 @@ class AlarmManager:
         # "Mission active".
         self.active = False
         self.active_until: datetime | None = None
+        # The latest counted alarm while "mission active" is on because of it. A reply
+        # belongs to this one. None during a simulation.
+        self.counted_alarm: CountedAlarm | None = None
         # "Scheduled test active".
         self.test_active = False
         self.test_active_until: datetime | None = None
@@ -182,8 +187,10 @@ class AlarmManager:
         else:
             self.last_alarm = received_at
             self.alarms_total += 1
+            # A reply must not count for the alarm before, even if counting fails.
+            self.counted_alarm = None
             try:
-                self._store.async_count_alarm()
+                self.counted_alarm = self._store.async_count_alarm()
                 async_dispatcher_send(self._hass, self._signal_count)
             except Exception as err:
                 # An alarm must never get lost because of the counters.
@@ -202,6 +209,23 @@ class AlarmManager:
         )
         async_dispatcher_send(self._hass, self._signal_state)
         return True
+
+    @callback
+    def async_handle_reply(self, alarm: CountedAlarm, action: ReplyAction) -> None:
+        """Count a successful reply to an alarm; the last one decides.
+
+        The alarm is the one that was active when the reply was sent. It may be over by
+        now and the entry may be unloaded, so nothing here depends on the current state.
+        """
+        try:
+            if self._store.async_set_accepted(alarm, action is ReplyAction.ACCEPT):
+                async_dispatcher_send(self._hass, self._signal_accepted)
+        except Exception as err:
+            # The reply was sent, so it must not look like a failure.
+            _LOGGER.error(
+                "Counting the reply failed (%s), the reply itself is not affected",
+                type(err).__name__,
+            )
 
     @callback
     def _async_classify(self, received_at: datetime) -> datetime | None:
@@ -303,6 +327,7 @@ class AlarmManager:
         self.active = False
         self.simulated = False
         self.active_until = None
+        self.counted_alarm = None
         async_dispatcher_send(self._hass, self._signal_state)
 
     @callback
@@ -372,5 +397,6 @@ class AlarmManager:
     def async_shutdown(self) -> None:
         """Cancel the timers when the config entry is unloaded."""
         self._closed = True
+        self.counted_alarm = None
         self._async_cancel_reset()
         self._async_cancel_test_end()

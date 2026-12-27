@@ -256,7 +256,7 @@ async def test_a_disabled_sensor_does_not_stop_the_counting(
     await _alarm(hass, mock_config_entry)
 
     assert hass.states.get(_entity_id(hass, mock_config_entry, "total")) is None
-    assert mock_config_entry.runtime_data.store.alarms_total == 1
+    assert mock_config_entry.runtime_data.store.alarms.total == 1
 
 
 # --- Midnight -------------------------------------------------------------------
@@ -393,7 +393,7 @@ async def test_no_timer_is_left_behind(
     mock_config_entry: MockConfigEntry,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """One timer per period, also after a new time zone, and none after unloading."""
+    """One timer per period sensor, also after a new time zone; none after unloading."""
     waiting: set[object] = set()
 
     def _track(*args: Any) -> CALLBACK_TYPE:
@@ -410,11 +410,11 @@ async def test_no_timer_is_left_behind(
 
     monkeypatch.setattr(sensor, "async_track_point_in_time", _track)
     await async_setup_entry(hass, mock_config_entry)
-    assert len(waiting) == 3
+    assert len(waiting) == 6
 
     await hass.config.async_update(time_zone="Pacific/Auckland")
     await hass.async_block_till_done()
-    assert len(waiting) == 3
+    assert len(waiting) == 6
 
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     await hass.async_block_till_done()

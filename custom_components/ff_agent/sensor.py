@@ -1,7 +1,7 @@
 """Sensors of the FF Agent integration.
 
 "last alarm", "last scheduled test", "last reply", the calls during the last test and
-the numbers of alarms.
+the numbers of alarms and of accepted alarms.
 """
 
 from __future__ import annotations
@@ -29,6 +29,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     ALARM_PERIODS,
+    KEY_ACCEPTED_PERIOD,
+    KEY_ACCEPTED_TOTAL,
     KEY_ALARMS_PERIOD,
     KEY_ALARMS_TOTAL,
     KEY_LAST_SCHEDULED_TEST,
@@ -38,13 +40,14 @@ from .const import (
     REPLY_STATE_FAILED,
     REPLY_STATE_REJECTED,
     SCHEDULE_SLOTS,
+    SIGNAL_ACCEPTED_COUNT,
     SIGNAL_ALARM,
     SIGNAL_ALARM_COUNT,
     SIGNAL_REPLY,
     SIGNAL_TEST_CALLS,
 )
 from .entity import FFAgentEntity
-from .entry_store import period_start
+from .entry_store import PeriodCounter, period_start
 from .models import AlarmEvent, FFAgentConfigEntry, ReplyAction, ReplyResult
 
 # The values only change through dispatcher signals and at midnight, so nothing is ever
@@ -66,6 +69,8 @@ async def async_setup_entry(
             *(ScheduledTestCallsSensor(entry, slot) for slot in SCHEDULE_SLOTS),
             AlarmsTotalSensor(entry),
             *(AlarmsPeriodSensor(entry, period) for period in ALARM_PERIODS),
+            AcceptedTotalSensor(entry),
+            *(AcceptedPeriodSensor(entry, period) for period in ALARM_PERIODS),
         ]
     )
 
@@ -193,16 +198,19 @@ class ScheduledTestCallsSensor(FFAgentEntity, SensorEntity):
         )
 
 
-class AlarmCountSensor(FFAgentEntity, SensorEntity):
+class CountSensor(FFAgentEntity, SensorEntity):
     """A number of real alarms, without repetitions, simulations and scheduled tests.
 
     The value comes from the entry store, which counts even if this entity is disabled.
     """
 
-    def __init__(self, entry: FFAgentConfigEntry, key: str) -> None:
-        """Initialize the sensor."""
+    def __init__(
+        self, entry: FFAgentConfigEntry, key: str, counter: PeriodCounter, signal: str
+    ) -> None:
+        """Initialize the sensor with its counter and the signal of a new number."""
         super().__init__(entry, key)
-        self._store = entry.runtime_data.store
+        self._counter = counter
+        self._signal = signal
 
     async def async_added_to_hass(self) -> None:
         """Follow the counter."""
@@ -210,29 +218,57 @@ class AlarmCountSensor(FFAgentEntity, SensorEntity):
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass,
-                SIGNAL_ALARM_COUNT.format(entry_id=self._entry_id),
+                self._signal.format(entry_id=self._entry_id),
                 self.async_write_ha_state,
             )
         )
 
 
-class AlarmsTotalSensor(AlarmCountSensor):
-    """All real alarms since the entry exists; it never goes back."""
+class TotalSensor(CountSensor):
+    """The number since the entry exists."""
+
+    @property
+    def native_value(self) -> int:
+        """Return the number of alarms."""
+        return self._counter.total
+
+
+class AlarmsTotalSensor(TotalSensor):
+    """All real alarms; the number never goes back."""
 
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
 
     def __init__(self, entry: FFAgentConfigEntry) -> None:
         """Initialize the sensor."""
-        super().__init__(entry, KEY_ALARMS_TOTAL)
+        super().__init__(
+            entry,
+            KEY_ALARMS_TOTAL,
+            entry.runtime_data.store.alarms,
+            SIGNAL_ALARM_COUNT,
+        )
 
-    @property
-    def native_value(self) -> int:
-        """Return the number of alarms."""
-        return self._store.alarms_total
+
+class AcceptedTotalSensor(TotalSensor):
+    """All real alarms that were accepted while they were active.
+
+    A later rejection takes one back. With TOTAL_INCREASING the statistics would take
+    the lower number for a new start and add all of it again.
+    """
+
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(self, entry: FFAgentConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(
+            entry,
+            KEY_ACCEPTED_TOTAL,
+            entry.runtime_data.store.accepted,
+            SIGNAL_ACCEPTED_COUNT,
+        )
 
 
-class AlarmsPeriodSensor(AlarmCountSensor):
-    """The real alarms of the current day, month or year.
+class PeriodSensor(CountSensor):
+    """The number of the current day, month or year.
 
     It starts at 0 with every period. last_reset tells the statistics so, instead of
     letting them guess from a falling value; it is only allowed with TOTAL.
@@ -240,9 +276,16 @@ class AlarmsPeriodSensor(AlarmCountSensor):
 
     _attr_state_class = SensorStateClass.TOTAL
 
-    def __init__(self, entry: FFAgentConfigEntry, period: str) -> None:
+    def __init__(
+        self,
+        entry: FFAgentConfigEntry,
+        key: str,
+        counter: PeriodCounter,
+        signal: str,
+        period: str,
+    ) -> None:
         """Initialize the sensor of one kind of period."""
-        super().__init__(entry, KEY_ALARMS_PERIOD.format(period=period))
+        super().__init__(entry, key.format(period=period), counter, signal)
         self._period = period
         self._cancel_midnight: CALLBACK_TYPE | None = None
         self._midnight_job = HassJob(
@@ -252,7 +295,7 @@ class AlarmsPeriodSensor(AlarmCountSensor):
     @property
     def native_value(self) -> int:
         """Return the number of alarms in the current period."""
-        return self._store.alarms_in(self._period)
+        return self._counter.current(self._period)
 
     @property
     def last_reset(self) -> datetime:
@@ -299,6 +342,34 @@ class AlarmsPeriodSensor(AlarmCountSensor):
         """Follow a new time zone."""
         self._async_schedule_midnight()
         self.async_write_ha_state()
+
+
+class AlarmsPeriodSensor(PeriodSensor):
+    """The real alarms of the current period."""
+
+    def __init__(self, entry: FFAgentConfigEntry, period: str) -> None:
+        """Initialize the sensor of one kind of period."""
+        super().__init__(
+            entry,
+            KEY_ALARMS_PERIOD,
+            entry.runtime_data.store.alarms,
+            SIGNAL_ALARM_COUNT,
+            period,
+        )
+
+
+class AcceptedPeriodSensor(PeriodSensor):
+    """The accepted ones among the real alarms of the current period."""
+
+    def __init__(self, entry: FFAgentConfigEntry, period: str) -> None:
+        """Initialize the sensor of one kind of period."""
+        super().__init__(
+            entry,
+            KEY_ACCEPTED_PERIOD,
+            entry.runtime_data.store.accepted,
+            SIGNAL_ACCEPTED_COUNT,
+            period,
+        )
 
 
 class LastReplySensor(FFAgentEntity, SensorEntity):

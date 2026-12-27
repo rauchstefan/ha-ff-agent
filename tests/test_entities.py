@@ -229,9 +229,13 @@ async def test_unique_ids_contain_the_entry_id_but_no_secret(
         f"{mock_config_entry.entry_id}_alarms_day",
         f"{mock_config_entry.entry_id}_alarms_month",
         f"{mock_config_entry.entry_id}_alarms_year",
+        f"{mock_config_entry.entry_id}_accepted_total",
+        f"{mock_config_entry.entry_id}_accepted_day",
+        f"{mock_config_entry.entry_id}_accepted_month",
+        f"{mock_config_entry.entry_id}_accepted_year",
     }
     # Binary sensor and event share the key "alarm".
-    assert len(entries) == 21
+    assert len(entries) == 25
     for entry in entries:
         for secret in (REPLY_ID, WEBHOOK_ID, HEADER_TOKEN):
             assert secret not in entry.unique_id
