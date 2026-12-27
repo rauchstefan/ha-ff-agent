@@ -559,11 +559,12 @@ triggers:
     target:
       entity_id: event.ff_agent_alarm  # Event-Entität "Alarm" des Eintrags
     options:
-      alarm_type: mission  # optional, ohne Angabe: all
+      alarm_type: all  # optional, Standard; auch: mission, scheduled_test
 ```
 
 - **Ziel (Pflicht):** die Event-Entität „Alarm“, auch mehrere. Gerät, Bereich und Label gehen
-  ebenfalls. Bei mehreren Personen startet er je Person einmal.
+  ebenfalls, dann darf die Entität aber nicht versteckt sein. Bei mehreren Personen startet er
+  je Person einmal.
 - **Art des Alarms (`alarm_type`):**
 
   | Wert | Startet bei |
@@ -1069,7 +1070,8 @@ und Home Assistant neu starten.
 - Wechsel des Wegs über *Neu konfigurieren*; danach den alten Webhook in FF Agent löschen.
 
 **Automation löst nach Reload oder Neustart aus:** Die Filter `not_from`/`not_to` fehlen
-(siehe [Entitäten](#entitäten)).
+(siehe [Entitäten](#entitäten)). Das betrifft nur `state`-Trigger; der Auslöser
+„Alarm eingegangen“ braucht diese Filter nicht.
 
 **„Einsatz aktiv“ ging unerwartet aus:** Ein Neustart, Reload, Speichern der Optionen oder
 ein Reconfigure setzt den Zustand zurück. Auch der Button oder die Action „Alarm
@@ -1630,11 +1632,12 @@ triggers:
     target:
       entity_id: event.ff_agent_alarm  # event entity "Alarm" of the entry
     options:
-      alarm_type: mission  # optional, default: all
+      alarm_type: all  # optional, default; also: mission, scheduled_test
 ```
 
 - **Target (required):** the event entity "Alarm", also several of them. Device, area and label
-  work as well. With several people it fires once per person.
+  work as well, but then the entity must not be hidden. With several people it fires once per
+  person.
 - **Kind of alarm (`alarm_type`):**
 
   | Value | Fires on |
@@ -2122,7 +2125,8 @@ restart Home Assistant.
 - Switch the way through *Reconfigure*; afterwards delete the old webhook in FF Agent.
 
 **An automation fires after a reload or restart:** The filters `not_from`/`not_to` are
-missing (see [Entities](#entities)).
+missing (see [Entities](#entities)). This only concerns `state` triggers; the "Alarm received"
+trigger does not need these filters.
 
 **"Mission active" turned off unexpectedly:** A restart, reload, saving the options or a
 reconfigure resets the state. The button or action "Reset alarm" also turns it off if

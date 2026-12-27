@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Auslöser „Alarm eingegangen“
+- **Nutzer-Auftrag:** PR 3/7 starten.
+- **Delegiert:** researcher, architekt, entwickler, tester, reviewer (Standardmodelle). Kein doku-Lauf: README kam vom entwickler, der reviewer hat sie gegen den Code geprüft.
+- **Erledigt:** rauchstefan/ha-ff-agent#33 gemergt (3980a52); drei README-Hinweise aus dem Review direkt auf main.
+- **Offen / Übergabe:** Als Nächstes 261226-verbindungssensor. Nach dem Release Auslöser im Automations-Editor ansehen. Nicht behoben (Review, optional): leeres `target: {}` wird akzeptiert und startet nie.
+
 ## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Geplante Probealarme
 - **Nutzer-Auftrag:** Zeitfenster-Erkennung für Probealarme, vor dem Auslöser; Test von Opus/Sonnet mit Aufwand low.
 - **Delegiert:** architekt, entwickler (opus), tester, reviewer, doku. Laut Protokollen Opus 5.6, Sonnet 5.6, Haiku 5.5, alle low.

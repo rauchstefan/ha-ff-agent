@@ -36,16 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
-- **Priorität:** hoch
-- **Rolle(n):** researcher, architekt, entwickler, tester, reviewer, doku
-- **Beschreibung:** Auslöser ohne `unavailable`/`unknown`-Filter. Zuerst recherchieren,
-  welche Form HA aktuell für Integrations-Auslöser vorsieht und ab welcher Version. Danach
-  ggf. die Blueprints umstellen (Mindestversion in `hacs.json` beachten).
-- **Definition of Done:** Recherche und Entscheidung dokumentiert; Auslöser feuert bei
-  Reload und Neustart nicht (Test).
-
 ### 261226-verbindungssensor – 4/7: Sensor „Alarmweg verbunden“
 - **Status:** offen
 - **Priorität:** mittel
@@ -246,6 +236,12 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
+- **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#33, 3980a52); Editor-Darstellung in echter HA-Instanz ungeprüft (Nutzer)
+- **Priorität:** hoch
+- **Rolle(n):** researcher, architekt, entwickler, tester, reviewer
+- **Ergebnis:** `ff_agent.alarm_received` mit Filter `alarm_type`; Blueprints bleiben beim `state`-Auslöser. Recherche `docs/recherche/261227-ausloeser.md`, Plan `docs/plaene/261227-ausloeser.md`.
 
 ### 261227-probealarm-zeitfenster – Geplante Probealarme erkennen
 - **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#32, 2e07e1a); nicht in echter HA-Instanz geprüft
