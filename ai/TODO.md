@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
-- **Status:** offen
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
 - **Priorität:** hoch
 - **Rolle(n):** researcher, architekt, entwickler, tester, reviewer, doku
 - **Beschreibung:** Auslöser ohne `unavailable`/`unknown`-Filter. Zuerst recherchieren,
