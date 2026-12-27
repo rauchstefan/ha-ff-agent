@@ -106,7 +106,7 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Verweise:** Chat vom 2026-10-18; README „Bekannte Einschränkungen“
 
 ### 261017-zusage-standort-transport – Verkehrsmittel beim Zusagen wählen
-- **Status:** offen (Teil 1 „HA-Standort“ erledigt mit 261018-standort-quelle, rauchstefan/ha-ff-agent#11; Teil 2 offen)
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27); Teil 1 „HA-Standort“ erledigt (rauchstefan/ha-ff-agent#11)
 - **Funktionspaket:** 5/7, eigener PR. Nutzer am 2026-12-26: Auswahl auf dem Gerät
   (Select „Verkehrsmittel“, die der Button „Zusagen“ verwendet).
 - **Priorität:** mittel
