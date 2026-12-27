@@ -674,3 +674,134 @@ async def test_a_waiting_reply_belongs_to_the_alarm_when_it_is_sent(
 
     # The rejection was sent for the second alarm, so the first stays accepted.
     assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+
+
+# --- Repeat guard ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("action", [ACCEPT, REJECT])
+async def test_a_new_alarm_ends_the_repeat_guard(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+    action: ReplyAction,
+) -> None:
+    """The same reply right after a new alarm is sent and counts for that alarm."""
+    await async_setup_entry(hass, mock_config_entry)
+    await _alarm(hass, mock_config_entry)
+    # Late enough that the next alarm is not a repetition of the first one.
+    freezer.tick(timedelta(seconds=28))
+    await _reply(hass, mock_config_entry, action)
+    freezer.tick(timedelta(seconds=3))
+    await _alarm(hass, mock_config_entry)
+
+    await _reply(hass, mock_config_entry, action)
+    assert replies.call_count == 2
+    assert _accepted(hass, mock_config_entry) == (2 if action is ACCEPT else 0,) * 4
+
+    # The double click on the reply to the new alarm is still skipped.
+    await _reply(hass, mock_config_entry, action)
+    assert replies.call_count == 2
+
+
+async def test_a_repeated_alarm_keeps_the_repeat_guard(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+) -> None:
+    """A repetition is no new alarm, so the double click is skipped."""
+    await async_setup_entry(hass, mock_config_entry)
+    await _alarm(hass, mock_config_entry)
+    await _reply(hass, mock_config_entry, ACCEPT)
+    manager = mock_config_entry.runtime_data.alarm
+    assert not manager.async_handle_alarm(dt_util.utcnow())
+
+    await _reply(hass, mock_config_entry, ACCEPT)
+
+    assert replies.call_count == 1
+
+
+async def test_a_scheduled_test_ends_the_repeat_guard(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+) -> None:
+    """FF Agent may expect a reply to a scheduled test as well."""
+    freezer.move_to(TEST_START - timedelta(seconds=2))
+    entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    await async_setup_entry(hass, entry)
+    await _alarm(hass, entry)
+    await _reply(hass, entry, ACCEPT)
+
+    freezer.move_to(TEST_START)
+    await _alarm(hass, entry)
+    assert entry.runtime_data.alarm.test_active
+    await _reply(hass, entry, ACCEPT)
+
+    assert replies.call_count == 2
+
+
+async def test_an_alarm_during_a_reply_ends_the_repeat_guard(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+) -> None:
+    """The late success belongs to the time before the alarm and protects nothing."""
+    await async_setup_entry(hass, mock_config_entry)
+    async with _in_flight(hass, mock_config_entry, ACCEPT):
+        manager = mock_config_entry.runtime_data.alarm
+        assert manager.async_handle_alarm(dt_util.utcnow())
+    assert replies.call_count == 1
+
+    await _reply(hass, mock_config_entry, ACCEPT)
+
+    assert replies.call_count == 2
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+
+
+async def test_a_reply_that_waits_during_an_alarm_is_sent(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+) -> None:
+    """It waits for the reply before the alarm and is not its repetition."""
+    await async_setup_entry(hass, mock_config_entry)
+    async with _in_flight(hass, mock_config_entry, ACCEPT):
+        manager = mock_config_entry.runtime_data.alarm
+        assert manager.async_handle_alarm(dt_util.utcnow())
+        waiting = hass.async_create_task(
+            async_send_reply(hass, mock_config_entry, ACCEPT)
+        )
+        await asyncio.sleep(0)
+    result = await waiting
+
+    assert not result.skipped
+    assert replies.call_count == 2
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+
+
+async def test_a_simulation_keeps_the_repeat_guard_and_a_real_alarm_ends_it(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+) -> None:
+    """FF Agent knows nothing of a simulation, so the reply is still the same."""
+    await async_setup_entry(hass, mock_config_entry)
+    manager = mock_config_entry.runtime_data.alarm
+    await _reply(hass, mock_config_entry, ACCEPT)
+
+    manager.async_simulate()
+    with pytest.raises(ServiceValidationError):
+        await _reply(hass, mock_config_entry, ACCEPT)
+    assert manager.async_reset()
+    await _reply(hass, mock_config_entry, ACCEPT)
+    assert replies.call_count == 1
+
+    # An alarm of FF Agent replaces the simulation.
+    manager.async_simulate()
+    await _alarm(hass, mock_config_entry)
+    await _reply(hass, mock_config_entry, ACCEPT)
+    assert replies.call_count == 2
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)

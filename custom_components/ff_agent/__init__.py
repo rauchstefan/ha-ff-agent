@@ -187,6 +187,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
         is_blocked=lambda: alarm.simulated,
         current_alarm=lambda: alarm.counted_alarm,
         on_replied=alarm.async_handle_reply,
+        alarm_number=lambda: alarm.alarm_number,
     )
     entry.runtime_data = FFAgentData(
         alarm=alarm,

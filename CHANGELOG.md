@@ -152,6 +152,13 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ### Behoben
 
+- **Rückmeldung nach einem neuen Alarm wird immer gesendet:** Kam kurz nach einer Zusage oder Absage
+  ein neuer Alarm, wurde dieselbe Rückmeldung innerhalb von 10 Sekunden als Doppelklick übersprungen
+  und trotzdem als Erfolg gemeldet. Ein neuer Alarm, auch ein geplanter Probealarm, hebt den Schutz
+  vor Doppelklick jetzt auf. / **A reply after a new alarm is always sent:** If a new alarm arrived
+  shortly after you accepted or declined, the same reply within 10 seconds was skipped as a double
+  click but still reported as a success. A new alarm, including a scheduled test, now ends the
+  protection against double clicks.
 - **Filter in den Beispiel-Automationen:** Der Filter `not_from: [unavailable, unknown]` verwarf
   den ersten Alarm einer frisch eingerichteten Event-Entität, die auf `unknown` steht. Richtig
   ist `not_from: unavailable` mit `not_to: [unavailable, unknown]` und der Bedingung

@@ -783,7 +783,8 @@ war nicht erreichbar …“ bzw. „FF Agent hat mit dem HTTP-Status … geantwo
 Wartezeit auf FF Agent beträgt 10 Sekunden. Eine gleiche Rückmeldung innerhalb von
 10 Sekunden nach einem Erfolg wird ohne zweiten Aufruf übersprungen. Eine Zusage mit einem
 anderen Verkehrsmittel ist keine gleiche Rückmeldung und wird gesendet. Ist seit dem Erfolg
-eine andere Rückmeldung fehlgeschlagen, wird ebenfalls neu gesendet.
+eine andere Rückmeldung fehlgeschlagen oder ein neuer Alarm eingegangen, wird ebenfalls neu
+gesendet.
 
 **Eine Antwort 2xx von FF Agent heißt nur „gesendet“, nicht sicher „verbucht“.** Wie FF
 Agent auf eine ungültige UUID oder einen fehlenden Einsatz antwortet, ist ungeprüft.
@@ -867,7 +868,7 @@ und wähle „Erneut importieren“.
 
 <!-- docs-examples -->
 
-Ersetze die Entity-IDs und `<ENTRY_ID>` durch deine Werte. Wähle sie am besten in der
+Ersetze die Entity-IDs durch deine Werte. Wähle sie am besten in der
 Automations-Oberfläche aus.
 
 ### 1. Bei Alarm Licht einschalten
@@ -2141,8 +2142,8 @@ person was alerted for this mission (as in the FF Agent app). If it fails, the b
 actions report an error ("FF Agent could not be reached …" or "FF Agent answered with HTTP
 status …"). The wait for FF Agent is 10 seconds. The same reply within 10 seconds after a
 success is skipped without a second call. An acceptance with another mode of transport is not the
-same reply and is sent. If a different reply has failed since that success, the reply is sent
-again as well.
+same reply and is sent. If a different reply has failed or a new alarm has arrived since that
+success, the reply is sent again as well.
 
 **A 2xx answer from FF Agent only means "sent", not necessarily "recorded".** How FF Agent
 answers an invalid UUID or a missing mission is unverified. Check important replies in FF
@@ -2225,7 +2226,7 @@ choose "Re-import blueprint".
 
 ## Example automations
 
-Replace the entity IDs and `<ENTRY_ID>` with your values. Best choose them in the automation
+Replace the entity IDs with your values. Best choose them in the automation
 interface.
 
 ### 1. Turn on a light on alarm
