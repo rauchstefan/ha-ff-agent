@@ -1,0 +1,67 @@
+# Testliste vor dem nächsten Release
+
+Stand: Commit `a9e863590ced08fad1a4eabe0ed7bcf159a7a340` auf `main`.
+
+## Diesen Stand installieren (ohne Release)
+
+1. **Backup:** *Einstellungen → System → Backups* ein Backup anlegen.
+2. *Entwicklerwerkzeuge → Aktionen*, Ansicht auf YAML stellen. Die Update-Entität von FF
+   Agent kommt von HACS. Prüfe ihre ID (sie beginnt mit `update.`).
+
+   ```yaml
+   action: update.install
+   target:
+     entity_id: update.ff_agent_update
+   data:
+     version: a9e863590ced08fad1a4eabe0ed7bcf159a7a340
+   ```
+
+3. Home Assistant neu starten.
+
+HACS zeigt danach die Commit-Nummer als Version, die Integration selbst meldet weiter 1.0.0.
+
+**Falls HACS die Version ablehnt:** Den Ordner `custom_components/ff_agent` aus
+`https://github.com/rauchstefan/ha-ff-agent/archive/a9e863590ced08fad1a4eabe0ed7bcf159a7a340.zip`
+nach `/config/custom_components/ff_agent` kopieren (alten Ordner ersetzen) und neu starten.
+
+**Zurück zu 1.0.0:** Dieselbe Aktion mit `version: v1.0.0`, dann neu starten. Automationen
+mit dem Auslöser „Alarm eingegangen“ vorher entfernen.
+
+## Ohne FF Agent testbar
+
+- [ ] Start ohne Fehler im Log; Einrichtung und Zugangsdaten sind unverändert.
+- [ ] Bestehende Automationen auf „Einsatz aktiv“ (früher „Alarm aktiv“) laufen noch.
+- [ ] *Konfigurieren*: Allgemeine Einstellungen öffnen und speichern.
+- [ ] Probealarm-Termin hinzufügen, ändern, löschen. Probealarm-Entitäten erscheinen und
+      verschwinden passend.
+- [ ] „Einsatz testen“: „Einsatz aktiv“ geht an, Zähler bleiben gleich.
+- [ ] „Probealarm testen“: nur „Probealarm aktiv“ geht an; Zurücksetzen funktioniert.
+- [ ] Automations-Editor: Auslöser „Alarm eingegangen“ ist da, Ziel und Art wählbar.
+- [ ] „Einsatz testen“ startet eine Automation mit diesem Auslöser; Neustart startet sie nicht.
+- [ ] „Alarmweg verbunden“ zeigt den erwarteten Wert (eigene Adresse: „Unbekannt“).
+- [ ] „Verkehrsmittel“ wählen, Home Assistant neu starten: Auswahl bleibt.
+- [ ] Beispiel-Dashboard aus der README einfügen, IDs anpassen: keine Karte fehlt.
+- [ ] Blueprints aus der README neu importieren; Handy-Meldung mit Knöpfen kommt an.
+
+## Mit echtem Alarm oder Testalarm von FF Agent
+
+Testalarme in FF Agent löst du selbst aus. Zusagen und Absagen gehen wirklich an die Wehr,
+sprich sie vorher ab.
+
+- [ ] Alarm kommt an, „Einsatz aktiv“ geht an, alle Alarmzähler steigen um 1.
+- [ ] Zusagen: Zusagezähler steigen um 1, FF Agent zeigt die Zusage.
+- [ ] Anderes Verkehrsmittel wählen, erneut zusagen: Übernimmt FF Agent das neue? Zähler
+      bleiben gleich.
+- [ ] Absagen, solange der Einsatz aktiv ist: Zusagezähler sinken um 1.
+- [ ] Termin auf die nächsten Minuten legen, Testalarm auslösen: „Probealarm aktiv“, Zähler
+      bleiben gleich, „Eingänge beim letzten Probealarm“ steigt.
+- [ ] Mit Zahl x = 1 zwei Testalarme im Fenster: Der zweite ist ein Einsatz.
+- [ ] Rückmeldung ohne aktiven Einsatz: Was zeigt „Letzte Rückmeldung“?
+
+## Am nächsten Tag
+
+- [ ] „Alarme heute“ und „Zugesagte Einsätze heute“ stehen auf 0, Gesamtwerte bleiben.
+- [ ] Die Statistik der Zähler zeigt keine Sprünge.
+
+Ergebnis bitte zurückmelden: was nicht ging, mit Fehlermeldung aus dem Log (ohne Adressen,
+Token oder Einsatzdaten).
