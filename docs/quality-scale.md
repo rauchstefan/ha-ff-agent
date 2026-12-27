@@ -3,7 +3,8 @@
 Stand 2026-10-17, PR 6 (`261017-mvp-6-doku-qualitaet`); Nachweise zu den Actions ergänzt am
 2026-12-26 (`261226-probealarm`); Blueprints bei `docs-examples` ergänzt am 2026-12-26
 (`261226-blueprints`); geplante Probealarme ergänzt am 2026-12-27
-(`261227-probealarm-zeitfenster`).
+(`261227-probealarm-zeitfenster`); Sensor „Alarmweg verbunden“ ergänzt am 2026-12-27
+(`261226-verbindungssensor`).
 
 **Quelle der Regelliste:** <https://contributors.home-assistant.io/core/quality-scale/rules/>,
 abgerufen am 2026-10-17 und vom Projektleiter geprüft. Die Liste umfasst 54 Regeln (Bronze
@@ -49,7 +50,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `config-entry-unloading` | done | `async_unload_entry` und `async_remove_entry` in `__init__.py`, Webhook wird über `async_on_unload` abgemeldet; `tests/test_init.py`, `tests/test_webhook.py` (Aufruf nach Unload wirkungslos) |
 | `docs-configuration-parameters` | done | README, Abschnitte „Optionen“, „Geplante Probealarme“ und „Neu konfigurieren“ |
 | `docs-installation-parameters` | done | README, Abschnitte „Einrichtung Schritt für Schritt“ und „Optionale Token-Absicherung“ |
-| `entity-unavailable` | exempt | Offiziell gilt die Ausnahme nur für Integrationen ohne Entitäten. Inhaltlich trägt sie trotzdem: Die Daten kommen per Push, es gibt keine Verbindung, deren Abbruch man erkennen könnte. Fehler der Buttons sind Action-Fehler, keine Nichtverfügbarkeit. |
+| `entity-unavailable` | exempt | Offiziell gilt die Ausnahme nur für Integrationen ohne Entitäten. Inhaltlich trägt sie trotzdem: Die Daten kommen per Push, es gibt keine Verbindung, deren Abbruch man erkennen könnte. Fehler der Buttons sind Action-Fehler, keine Nichtverfügbarkeit. Einen Ausfall des Alarmwegs, soweit Home Assistant ihn kennt, meldet „Alarmweg verbunden“ als „aus“ statt „nicht verfügbar“, damit Automationen darauf reagieren. |
 | `integration-owner` | done | `codeowners` in `manifest.json` |
 | `log-when-unavailable` | exempt | Gleiche Begründung wie `entity-unavailable`: Push, keine Verbindung. |
 | `parallel-updates` | done | `PARALLEL_UPDATES = 0` in `binary_sensor.py`, `event.py`, `sensor.py`; `= 1` in `button.py` |
@@ -72,8 +73,8 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `docs-troubleshooting` | done | README, Abschnitt „Fehlerbehebung“ |
 | `docs-use-cases` | done | README, Abschnitt „Was die Integration tut und was nicht“ und Beispiele |
 | `dynamic-devices` | exempt | Ein festes Gerät je Eintrag |
-| `entity-category` | todo | Die Buttons „Einsatz testen“ und „Probealarm testen“ sowie die Sensoren für die Eingänge je Termin sind `diagnostic` (`button.py`, `sensor.py`, `tests/test_button.py`). Offen: Prüfen, ob „Letzte Rückmeldung“ als `diagnostic` eingestuft werden soll |
-| `entity-device-class` | done | `sensor.py`: `TIMESTAMP` und `ENUM` |
+| `entity-category` | todo | Die Buttons „Einsatz testen“ und „Probealarm testen“ sowie die Sensoren für die Eingänge je Termin und „Alarmweg verbunden“ sind `diagnostic` (`button.py`, `sensor.py`, `binary_sensor.py`, `tests/test_button.py`, `tests/test_alarm_path.py`). Offen: Prüfen, ob „Letzte Rückmeldung“ als `diagnostic` eingestuft werden soll |
+| `entity-device-class` | done | `sensor.py`: `TIMESTAMP` und `ENUM`; `binary_sensor.py`: `CONNECTIVITY` („Alarmweg verbunden“) |
 | `entity-disabled-by-default` | exempt | Keine selten gebrauchten Entitäten. Entitäten zu nicht eingerichteten Probealarm-Terminen sind versteckt statt deaktiviert (`architektur.md`). |
 | `entity-translations` | done | `translation_key` je Entität, `translations/de.json` und `en.json`; `tests/test_metadata.py` (gleiche Schlüssel) |
 | `exception-translations` | done | Abschnitt `exceptions` in den Übersetzungen, genutzt in `reply.py` und `alarm.py` |

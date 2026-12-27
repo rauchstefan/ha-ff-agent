@@ -531,8 +531,9 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Geplanten Probealarm zurücksetzen | Button | Schaltet „Probealarm aktiv“ sofort aus, vor dem Ende des Zeitfensters. Weitere Eingänge zählen weiter. Beendet „Probealarm testen“ und hebt seine Sperre auf. Ohne aktiven Probealarm passiert nichts. Versteckt, solange kein Termin eingerichtet ist. |
 | Einsatz testen | Button | Löst einen Einsatz nur in Home Assistant aus, damit du deine Automationen testen kannst. Zusagen und Absagen sind gesperrt, bis er endet. Kategorie Diagnose. Siehe [Automationen testen](#automationen-testen). |
 | Probealarm testen | Button | Löst einen Probealarm nur in Home Assistant aus, 5 Minuten lang. Sonst wie „Einsatz testen“. Kategorie Diagnose. Versteckt, solange kein Termin eingerichtet ist. |
+| Alarmweg verbunden | Binary-Sensor | An, wenn Home Assistant auf dem eingerichteten Alarmweg empfangen kann, aus bei einem Ausfall, unbekannt bei einer eigenen Adresse. Prüft nicht die Einrichtung in FF Agent. Kategorie Diagnose. Versteckt, solange kein Alarmweg eingerichtet ist. Siehe [Alarmweg verbunden](#alarmweg-verbunden). |
 
-Das sind 15 Entitäten. Ohne Probealarm-Termin sind sieben davon **versteckt**, nicht
+Das sind 16 Entitäten. Ohne Probealarm-Termin sind sieben davon **versteckt**, nicht
 deaktiviert: „Probealarm aktiv“, „Letzter Probealarm“, die drei Eingangs-Sensoren, „Geplanten
 Probealarm zurücksetzen“ und „Probealarm testen“. Den Filter für versteckte Entitäten findest du
 unter *Einstellungen → Geräte & Dienste → Entitäten*. Mit dem ersten Termin erscheinen die
@@ -545,6 +546,51 @@ Die Entity-IDs beginnen mit dem Namen des Eintrags, zum Beispiel
 bleibt `binary_sensor.ff_agent_alarm_aktiv`). Der Rest hängt von Name
 und Sprache ab. Suche sie unter *Einstellungen → Geräte & Dienste → FF Agent → Gerät* und
 wähle Entitäten in Automationen über die Oberfläche aus, statt IDs abzutippen.
+
+### Alarmweg verbunden
+
+Der Sensor zeigt, ob Home Assistant auf dem eingerichteten Alarmweg gerade empfangen kann.
+
+**Der Sensor prüft nicht die Einrichtung in FF Agent.** Ob der Webhook dort existiert und aktiv
+ist, ob Adresse und Header stimmen und ob du alarmiert wirst, weiß Home Assistant nicht.
+„Verbunden“ heißt nur: Die Seite von Home Assistant ist bereit. Die ganze Kette prüft nur ein
+Testalarm von FF Agent.
+
+| Alarmweg | Verbunden | Getrennt | Unbekannt | Nicht erkennbar |
+|---|---|---|---|---|
+| Home Assistant Cloud | Die Cloud ist verbunden | Die Cloud ist getrennt oder abgemeldet, das Abo ist abgelaufen, oder die Cloud-Adresse wurde gelöscht | nie | Die Cloud-Adresse ging verloren, während FF Agent in Home Assistant nicht geladen war |
+| Eigene Adresse | nie | In Home Assistant ist keine externe Adresse eingetragen | Eine Adresse ist eingetragen. Ob sie aus dem Internet erreichbar ist, kann Home Assistant nicht prüfen | Fehler bei DNS, Router, Zertifikat oder Tunnel |
+| ntfy | Die ntfy-Entität ist verfügbar | Die ntfy-Entität ist nicht verfügbar, fehlt oder ist deaktiviert | nie | FF Agent nutzt ein anderes Thema. Einen Ausfall meldet ntfy verzögert, nach einem Start erst nach rund 70 Sekunden |
+
+Das Attribut `reason` nennt den Grund, `alarm_path` den Weg:
+
+| `reason` | Bedeutung |
+|---|---|
+| `cloud_disconnected` | Home Assistant Cloud ist nicht verbunden |
+| `cloudhook_missing` | Die Cloud-Adresse wurde gelöscht oder ersetzt. *Neu konfigurieren* speichern und die neue Adresse in FF Agent eintragen |
+| `no_external_address` | In Home Assistant ist keine Internetadresse eingetragen |
+| `not_verifiable` | Von Home Assistant aus nicht prüfbar (eigene Adresse) |
+| `ntfy_disconnected` | Die Integration ntfy hat keine Verbindung |
+| `ntfy_entity_missing` | Die ntfy-Entität fehlt oder ist deaktiviert |
+
+Nach einem Neustart und bei kurzen Abbrüchen steht der Sensor für einen Moment auf „Getrennt“.
+Nutze in Automationen deshalb `for:`, zum Beispiel mit 10 Minuten. Wähle die Entität über die
+Oberfläche aus, die ID hängt von Name und Sprache ab:
+
+```yaml
+automation:
+  - alias: "FF Agent: Alarmweg ausgefallen"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ff_agent_alarmweg_verbunden
+        to: "off"
+        for: "00:10:00"
+    actions:
+      - action: persistent_notification.create
+        data:
+          title: "FF Agent"
+          message: "Home Assistant kann seit 10 Minuten keinen Alarm empfangen."
+```
 
 ### Auslöser „Alarm eingegangen“
 
@@ -944,8 +990,8 @@ Entity-IDs beginnen mit dem Namen des Eintrags in Kleinbuchstaben und mit Unters
 Beim Standardnamen „FF Agent“ ist das `*ff_agent*`; heißt dein Eintrag anders, setze den
 passenden Namen ein oder liste die IDs einzeln unter `entities:` auf. So findest du sie:
 *Einstellungen → Geräte & Dienste → FF Agent → Gerät → Entitäten*, oder *Einstellungen →
-Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 15 Entitäten
-(zwei Binary-Sensoren, ein Event, sechs Sensoren, sechs Buttons; sieben davon sind ohne
+Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 16 Entitäten
+(drei Binary-Sensoren, ein Event, sechs Sensoren, sechs Buttons; sieben davon sind ohne
 Probealarm-Termin versteckt).
 
 ## Bekannte Einschränkungen
@@ -1039,6 +1085,8 @@ und Home Assistant neu starten.
 
 **„Alarm kommt nicht an“**
 
+- Sensor [„Alarmweg verbunden“](#alarmweg-verbunden): Steht er auf „Getrennt“, nennt das Attribut
+  `reason` den Grund. „Verbunden“ schließt einen Fehler in FF Agent nicht aus.
 - Art der Adresse (`url_kind`): `internal` oder `path_only` erreicht FF Agent nicht. Home
   Assistant Cloud oder eine eigene Adresse einrichten und *Neu konfigurieren* speichern,
   oder dort zu ntfy wechseln.
@@ -1605,8 +1653,9 @@ All entities belong to one device per entry (type service).
 | Reset scheduled test | Button | Turns "Scheduled test active" off right away, before the time window ends. Further calls are still counted. Ends "Simulate scheduled test" and lifts its lock. Without an active scheduled test nothing happens. Hidden while no time is set up. |
 | Simulate mission | Button | Triggers a mission in Home Assistant only, so you can test your automations. Accepting and declining are blocked until it ends. Category diagnostic. See [Testing automations](#testing-automations). |
 | Simulate scheduled test | Button | Triggers a scheduled test in Home Assistant only, for 5 minutes. Otherwise like "Simulate mission". Category diagnostic. Hidden while no time is set up. |
+| Alarm path connected | Binary sensor | On if Home Assistant can receive on the alarm path that is set up, off during an outage, unknown with an own address. Does not check the setup in FF Agent. Category diagnostic. Hidden while no alarm path is set up. See [Alarm path connected](#alarm-path-connected). |
 
-There are 15 entities. Without a scheduled test time, seven of them are **hidden**, not disabled:
+There are 16 entities. Without a scheduled test time, seven of them are **hidden**, not disabled:
 "Scheduled test active", "Last scheduled test", the three calls sensors, "Reset scheduled test" and
 "Simulate scheduled test". The filter for hidden entities is under *Settings → Devices & services →
 Entities*. The first time brings in the other scheduled-test entities, and each time brings its
@@ -1618,6 +1667,51 @@ depends on the name and the language (with the German interface, for example,
 `binary_sensor.ff_agent_einsatz_aktiv`; existing entries keep `binary_sensor.ff_agent_alarm_aktiv`). Find them under *Settings → Devices & services → FF
 Agent → device* and choose entities in automations through the interface instead of typing
 IDs.
+
+### Alarm path connected
+
+The sensor shows whether Home Assistant can currently receive on the alarm path that is set up.
+
+**The sensor does not check the setup in FF Agent.** Home Assistant does not know whether the
+webhook exists there and is active, whether address and header are correct, or whether you are
+alerted. "Connected" only means that the side of Home Assistant is ready. Only a test alarm from
+FF Agent checks the whole chain.
+
+| Alarm path | Connected | Disconnected | Unknown | Not detectable |
+|---|---|---|---|---|
+| Home Assistant Cloud | The cloud is connected | The cloud is disconnected or logged out, the subscription has expired, or the cloud address was deleted | never | The cloud address was lost while FF Agent was not loaded in Home Assistant |
+| Own address | never | No external address is set in Home Assistant | An address is set. Home Assistant cannot check whether it can be reached from the internet | Errors of DNS, router, certificate or tunnel |
+| ntfy | The ntfy entity is available | The ntfy entity is unavailable, missing or disabled | never | FF Agent uses another topic. ntfy reports an outage with a delay, after a start only after about 70 seconds |
+
+The attribute `reason` names the reason, `alarm_path` the path:
+
+| `reason` | Meaning |
+|---|---|
+| `cloud_disconnected` | Home Assistant Cloud is not connected |
+| `cloudhook_missing` | The cloud address was deleted or replaced. Save *Reconfigure* and enter the new address in FF Agent |
+| `no_external_address` | No internet address is set in Home Assistant |
+| `not_verifiable` | Cannot be checked from Home Assistant (own address) |
+| `ntfy_disconnected` | The ntfy integration has no connection |
+| `ntfy_entity_missing` | The ntfy entity is missing or disabled |
+
+After a restart and during short interruptions the sensor is "Disconnected" for a moment. So use
+`for:` in automations, for example with 10 minutes. Choose the entity through the interface; its
+ID depends on the name and the language:
+
+```yaml
+automation:
+  - alias: "FF Agent: alarm path down"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ff_agent_alarm_path_connected
+        to: "off"
+        for: "00:10:00"
+    actions:
+      - action: persistent_notification.create
+        data:
+          title: "FF Agent"
+          message: "Home Assistant has not been able to receive an alarm for 10 minutes."
+```
 
 ### Trigger "Alarm received"
 
@@ -2011,7 +2105,7 @@ start with the name of the entry in lower case and with underscores. With the de
 "FF Agent" that is `*ff_agent*`; if your entry has another name, insert the matching name or
 list the IDs individually under `entities:`. This is how you find them: *Settings → Devices
 & services → FF Agent → device → entities*, or *Settings → Entities* with a search for the
-name of the entry. There are 15 entities (two binary sensors, one event, six sensors, six
+name of the entry. There are 16 entities (three binary sensors, one event, six sensors, six
 buttons; seven of them are hidden without a scheduled test time).
 
 ## Known limitations
@@ -2095,6 +2189,8 @@ restart Home Assistant.
 
 **"The alarm does not arrive"**
 
+- Sensor ["Alarm path connected"](#alarm-path-connected): if it is "Disconnected", the attribute
+  `reason` names the reason. "Connected" does not rule out an error in FF Agent.
 - Kind of address (`url_kind`): FF Agent cannot reach `internal` or `path_only`. Set up Home
   Assistant Cloud or your own address and save *Reconfigure*, or switch to ntfy there.
 - In FF Agent: check that the webhook is "Aktiv" (active), the URL has `https://`, the
