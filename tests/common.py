@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from homeassistant import components
 from homeassistant.config_entries import ConfigSubentryDataWithId
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResult, FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -83,6 +84,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: MockConfigEntry) -> None
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+
+
+def entry_with_schedules(
+    entry: MockConfigEntry, schedules: dict[str, dict[str, Any]]
+) -> MockConfigEntry:
+    """Return a copy of the entry (not added yet) with regular test times."""
+    return MockConfigEntry(
+        domain=entry.domain,
+        minor_version=entry.minor_version,
+        title=entry.title,
+        unique_id=entry.unique_id,
+        data=dict(entry.data),
+        options={**entry.options, "test_schedules": schedules},
+    )
+
+
+async def open_options(
+    hass: HomeAssistant, entry: MockConfigEntry, step: str
+) -> FlowResult:
+    """Open the options of an entry and choose one of the two menu items."""
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "init"
+    assert result["menu_options"] == ["settings", "test_schedules"]
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": step}
+    )
 
 
 def add_ntfy_entry(

@@ -29,10 +29,17 @@ from .const import (
     DOMAIN,
     ISSUE_NTFY_ENTITY_MISSING,
     ISSUE_TOKEN_REJECTED,
+    KEY_LAST_SCHEDULED_TEST,
+    KEY_SCHEDULED_TEST,
+    KEY_SCHEDULED_TEST_CALLS,
+    KEY_SIMULATE_SCHEDULED_TEST,
+    SCHEDULE_SLOTS,
+    SERVICE_RESET_SCHEDULED_TEST,
     SOURCE_NTFY,
     SOURCE_WEBHOOK,
     WEBHOOK_ALLOWED_METHODS,
 )
+from .entry_store import EntryStore, async_get_entry_store, async_remove_entry_store
 from .models import FFAgentConfigEntry, FFAgentData, NtfySubscription
 from .ntfy_source import (
     NtfyAlarmSource,
@@ -40,6 +47,7 @@ from .ntfy_source import (
     async_find_subscription_by_topic,
 )
 from .reply import ReplyClient
+from .schedule import parse_schedules
 from .services import async_setup_services
 from .webhook import async_build_handler
 from .webhook_url import async_delete_cloudhook
@@ -60,6 +68,15 @@ PLATFORMS: list[Platform] = [
 # change of "disabled". Others (e.g. the capabilities, which the ntfy entity changes
 # with every message) are ignored.
 NTFY_RELOAD_CHANGES = frozenset({"entity_id", "disabled_by"})
+
+# Entities that are hidden as long as there is no regular test time at all. The
+# counter of each test time follows its own schedule.
+SCHEDULE_ENTITIES: tuple[tuple[Platform, str], ...] = (
+    (Platform.BINARY_SENSOR, KEY_SCHEDULED_TEST),
+    (Platform.SENSOR, KEY_LAST_SCHEDULED_TEST),
+    (Platform.BUTTON, SERVICE_RESET_SCHEDULED_TEST),
+    (Platform.BUTTON, KEY_SIMULATE_SCHEDULED_TEST),
+)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -96,12 +113,68 @@ async def async_migrate_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) ->
     return True
 
 
+@callback
+def _async_follow_schedules(
+    hass: HomeAssistant,
+    entry: FFAgentConfigEntry,
+    store: EntryStore,
+    configured: frozenset[int],
+) -> None:
+    """Show the entities of new test times and hide those of deleted ones.
+
+    Only a change since the last setup has an effect. So an entity that the user hid
+    stays hidden, and one that the user made visible stays visible.
+    """
+    before = store.configured
+    registry = er.async_get(hass)
+
+    @callback
+    def _async_follow(
+        platform: Platform, key: str, was_set_up: bool, is_set_up: bool
+    ) -> None:
+        """Hide or show one entity, if its function was set up or deleted."""
+        entity_id = registry.async_get_entity_id(
+            platform, DOMAIN, f"{entry.entry_id}_{key}"
+        )
+        registry_entry = registry.async_get(entity_id) if entity_id else None
+        if registry_entry is None or was_set_up == is_set_up:
+            return
+        hidden_by = registry_entry.hidden_by
+        if is_set_up and hidden_by is er.RegistryEntryHider.INTEGRATION:
+            registry.async_update_entity(registry_entry.entity_id, hidden_by=None)
+        elif was_set_up and hidden_by is None:
+            registry.async_update_entity(
+                registry_entry.entity_id, hidden_by=er.RegistryEntryHider.INTEGRATION
+            )
+
+    # An unknown state before (no file) counts as "not set up": that only shows.
+    for platform, key in SCHEDULE_ENTITIES:
+        _async_follow(platform, key, bool(before), bool(configured))
+    for slot in SCHEDULE_SLOTS:
+        _async_follow(
+            Platform.SENSOR,
+            KEY_SCHEDULED_TEST_CALLS.format(slot=slot),
+            slot in (before or ()),
+            slot in configured,
+        )
+    store.async_forget([slot for slot in SCHEDULE_SLOTS if slot not in configured])
+    store.async_set_configured(configured)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> bool:
     """Set up FF Agent from a config entry."""
+    schedules = parse_schedules(entry.options)
+    # Loaded before the webhook or ntfy is connected: the first alarm needs the counts.
+    store = async_get_entry_store(hass, entry.entry_id)
+    await store.async_load()
+    _async_follow_schedules(hass, entry, store, frozenset(schedules))
+
     alarm = AlarmManager(
         hass,
         entry.entry_id,
         entry.options.get(CONF_RESET_MINUTES, DEFAULT_RESET_MINUTES),
+        schedules,
+        store,
     )
     reply = ReplyClient(
         hass,
@@ -110,7 +183,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
         entry.data[CONF_REPLY_ID],
         is_blocked=lambda: alarm.simulated,
     )
-    entry.runtime_data = FFAgentData(alarm=alarm, reply=reply)
+    entry.runtime_data = FFAgentData(
+        alarm=alarm, reply=reply, store=store, schedules=schedules
+    )
     entry.async_on_unload(alarm.async_shutdown)
 
     source = entry.data.get(CONF_ALARM_SOURCE, SOURCE_WEBHOOK)
@@ -280,9 +355,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> None:
-    """Clean up after a removed config entry: repair issues and cloudhook."""
+    """Clean up after a removed config entry: stored counts, issues, cloudhook."""
     for issue in (ISSUE_TOKEN_REJECTED, ISSUE_NTFY_ENTITY_MISSING):
         ir.async_delete_issue(hass, DOMAIN, issue.format(entry_id=entry.entry_id))
 
     if entry.data.get(CONF_CLOUDHOOK):
         await async_delete_cloudhook(hass, entry.data[CONF_WEBHOOK_ID])
+    await async_remove_entry_store(hass, entry.entry_id)

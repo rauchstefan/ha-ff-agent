@@ -9,8 +9,11 @@ blueprint:
       angekommen ist: Prüfe es in FF Agent und antworte dort.**
     - Die Knöpfe wirken nur innerhalb der eingestellten Zeit. Nach einem neuen Alarm, einem
       Neustart oder dem Neuladen der Automationen sind alte Knöpfe wirkungslos.
-    - Beim Probealarm wird nie etwas an FF Agent gesendet.
-    - Ein Probealarm kann eine noch offene Meldung verdrängen; dann antworte in FF Agent.
+    - Bei "Einsatz testen" und "Probealarm testen" wird nie etwas an FF Agent gesendet.
+    - **Beim geplanten Probealarm von FF Agent senden die Knöpfe wirklich**, wie bei jedem
+      Alarm.
+    - Jeder neue Alarm und jeder Test verdrängt eine noch offene Meldung; dann antworte in
+      FF Agent.
     - Die Meldung durchbricht den Lautlos-Modus nicht. Auf iOS ist sie als zeitkritisch
       markiert und kann in einem Fokus erscheinen, wenn du das erlaubst.
 
@@ -71,8 +74,14 @@ blueprint:
             text:
               multiline: true
         simulated_title_prefix:
-          name: Vorspann des Titels beim Probealarm
-          default: "Probealarm:"
+          name: Vorspann des Titels bei "Einsatz testen"
+          default: "Test:"
+          selector:
+            text:
+        scheduled_title_prefix:
+          name: Vorspann des Titels beim geplanten Probealarm
+          description: Gilt auch bei "Probealarm testen".
+          default: "Geplanter Probealarm:"
           selector:
             text:
         accept_title:
@@ -102,8 +111,8 @@ blueprint:
             text:
               multiline: true
         simulated_message:
-          name: Antwort beim Probealarm
-          default: "Probealarm: Der Knopf funktioniert. An FF Agent wurde nichts gesendet."
+          name: Antwort beim selbst ausgelösten Test
+          default: "Test: Der Knopf funktioniert. An FF Agent wurde nichts gesendet."
           selector:
             text:
               multiline: true
@@ -129,14 +138,19 @@ variables:
   alarm_entity: !input alarm_entity
   # Der Eintrag folgt aus der Entität; so passt die Antwort immer zur alarmierten Person.
   entry_id: "{{ config_entry_id(alarm_entity) }}"
-  # Ein Start von Hand gilt als Probealarm.
+  # Ein Start von Hand gilt wie "Einsatz testen".
   is_simulated: >-
     {{ trigger.to_state is not defined
        or (trigger.to_state is not none
            and trigger.to_state.attributes.get('simulated', false)) }}
+  # Fehlt das Attribut, gilt der Alarm als echt.
+  is_scheduled_test: >-
+    {{ trigger.to_state is defined and trigger.to_state is not none
+       and trigger.to_state.attributes.get('scheduled_test', false) }}
   valid_minutes: !input valid_minutes
   alarm_title: !input alarm_title
   simulated_title_prefix: !input simulated_title_prefix
+  scheduled_title_prefix: !input scheduled_title_prefix
   accepted_message: !input accepted_message
   rejected_message: !input rejected_message
   failed_message: !input failed_message
@@ -149,7 +163,9 @@ actions:
       # Je Lauf eigene IDs: Knöpfe älterer Meldungen bewirken nichts.
       accept_id: "FF_AGENT_ACCEPT_{{ context.id }}"
       reject_id: "FF_AGENT_REJECT_{{ context.id }}"
-      title: "{{ simulated_title_prefix ~ ' ' if is_simulated else '' }}{{ alarm_title }}"
+      title: >-
+        {{ scheduled_title_prefix ~ ' ' if is_scheduled_test
+           else simulated_title_prefix ~ ' ' if is_simulated else '' }}{{ alarm_title }}
       reply_sent: false
   - domain: mobile_app
     type: notify
@@ -199,7 +215,7 @@ actions:
       accepted: "{{ wait.trigger.event.data.action == accept_id }}"
   - if: "{{ is_simulated }}"
     then:
-      # Ein Probealarm sendet nie etwas an FF Agent, auch nicht nach seinem Ende.
+      # Ein selbst ausgelöster Test sendet nie etwas an FF Agent, auch nicht danach.
       - domain: mobile_app
         type: notify
         device_id: !input notify_device
@@ -207,7 +223,7 @@ actions:
         message: "{{ simulated_message }}"
         data:
           tag: "{{ tag }}"
-      - stop: "Probealarm"
+      - stop: "Selbst ausgelöster Test"
   # Schlägt das Senden fehl, entfällt der Rest dieses Blocks und reply_sent bleibt false.
   - continue_on_error: true
     sequence:

@@ -56,6 +56,15 @@ async def _alarm_comes_in(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
 
+SERVICES = (
+    "accept",
+    "reject",
+    "reset_alarm",
+    "reset_scheduled_test",
+    "simulate_alarm",
+)
+
+
 # --- Registration ---------------------------------------------------------------
 
 
@@ -66,6 +75,7 @@ async def test_actions_exist_even_without_an_entry(hass: HomeAssistant) -> None:
     assert hass.services.has_service(DOMAIN, "accept")
     assert hass.services.has_service(DOMAIN, "reject")
     assert hass.services.has_service(DOMAIN, "reset_alarm")
+    assert hass.services.has_service(DOMAIN, "reset_scheduled_test")
     assert hass.services.has_service(DOMAIN, "simulate_alarm")
 
 
@@ -78,6 +88,7 @@ async def test_actions_are_registered_when_an_entry_is_set_up(
     assert hass.services.has_service(DOMAIN, "accept")
     assert hass.services.has_service(DOMAIN, "reject")
     assert hass.services.has_service(DOMAIN, "reset_alarm")
+    assert hass.services.has_service(DOMAIN, "reset_scheduled_test")
     assert hass.services.has_service(DOMAIN, "simulate_alarm")
 
 
@@ -309,9 +320,7 @@ async def test_the_reply_id_of_the_named_entry_is_used(
 # --- Errors ---------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
-)
+@pytest.mark.parametrize("service", SERVICES)
 async def test_an_unknown_entry_is_refused(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -327,9 +336,7 @@ async def test_an_unknown_entry_is_refused(
     assert aioclient_mock.call_count == 0
 
 
-@pytest.mark.parametrize(
-    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
-)
+@pytest.mark.parametrize("service", SERVICES)
 async def test_an_entry_of_another_integration_is_refused(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -347,9 +354,7 @@ async def test_an_entry_of_another_integration_is_refused(
     assert aioclient_mock.call_count == 0
 
 
-@pytest.mark.parametrize(
-    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
-)
+@pytest.mark.parametrize("service", SERVICES)
 async def test_an_entry_that_is_not_loaded_is_refused(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -367,9 +372,7 @@ async def test_an_entry_that_is_not_loaded_is_refused(
     assert aioclient_mock.call_count == 0
 
 
-@pytest.mark.parametrize(
-    "service", ["accept", "reject", "reset_alarm", "simulate_alarm"]
-)
+@pytest.mark.parametrize("service", SERVICES)
 async def test_the_entry_is_required(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -406,8 +409,10 @@ async def test_the_entry_is_required(
         ("reject", {"latitude": LATITUDE, "longitude": LONGITUDE}),
         # Neither has the reset.
         ("reset_alarm", {"transport": "CAR"}),
-        # Nor the simulation.
+        ("reset_scheduled_test", {"transport": "CAR"}),
+        # The simulation knows two kinds.
         ("simulate_alarm", {"transport": "car"}),
+        ("simulate_alarm", {"kind": "test"}),
     ],
 )
 async def test_invalid_fields_are_rejected_by_the_schema(

@@ -2,7 +2,8 @@
 
 Stand 2026-10-17, PR 6 (`261017-mvp-6-doku-qualitaet`); Nachweise zu den Actions ergänzt am
 2026-12-26 (`261226-probealarm`); Blueprints bei `docs-examples` ergänzt am 2026-12-26
-(`261226-blueprints`).
+(`261226-blueprints`); geplante Probealarme ergänzt am 2026-12-27
+(`261227-probealarm-zeitfenster`).
 
 **Quelle der Regelliste:** <https://contributors.home-assistant.io/core/quality-scale/rules/>,
 abgerufen am 2026-10-17 und vom Projektleiter geprüft. Die Liste umfasst 54 Regeln (Bronze
@@ -19,14 +20,14 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 
 | Regel | Status | Beleg bzw. Begründung |
 |---|---|---|
-| `action-setup` | done | Actions werden in `async_setup` registriert: `custom_components/ff_agent/__init__.py`, `services.py`; Test `tests/test_services.py` (`accept`, `reject`, `reset_alarm`, `simulate_alarm`) |
+| `action-setup` | done | Actions werden in `async_setup` registriert: `custom_components/ff_agent/__init__.py`, `services.py`; Test `tests/test_services.py` (`accept`, `reject`, `reset_alarm`, `reset_scheduled_test`, `simulate_alarm`) |
 | `appropriate-polling` | exempt | Kein Polling, `iot_class: cloud_push` (`manifest.json`). Es gibt keinen Coordinator. |
 | `brands` | done | `custom_components/ff_agent/brand/icon.png` und `icon@2x.png`. Ob Name und Logo des Herstellers verwendet werden dürfen, ist offen (TODO `261016-repo-oeffentlich`). |
 | `common-modules` | done | Basisklasse in `entity.py`; die Regel kennt keine Ausnahmen. Konstanten in `const.py`. |
 | `config-flow` | done | `config_flow.py` mit UI-Flow, Felder in `translations/*.json` mit `data_description`; `tests/test_config_flow.py` |
-| `config-flow-test-coverage` | done | `tests/test_config_flow.py`, `tests/test_options_flow.py`, `tests/test_reconfigure.py` (Erfolg, Fehler, Recovery, doppelte Einträge); `config_flow.py` ist durch das Abdeckungs-Gate (siehe `test-coverage`) abgedeckt |
+| `config-flow-test-coverage` | done | `tests/test_config_flow.py`, `tests/test_options_flow.py`, `tests/test_schedule_options.py`, `tests/test_reconfigure.py` (Erfolg, Fehler, Recovery, doppelte Einträge); `config_flow.py` ist durch das Abdeckungs-Gate (siehe `test-coverage`) abgedeckt |
 | `dependency-transparency` | exempt | `requirements: []` in `manifest.json`, es gibt keine externen Bibliotheken |
-| `docs-actions` | done | README, Abschnitt „Actions“ (`accept`, `reject`, `reset_alarm`, `simulate_alarm`) |
+| `docs-actions` | done | README, Abschnitt „Actions“ (`accept`, `reject`, `reset_alarm`, `reset_scheduled_test`, `simulate_alarm`) |
 | `docs-conditions` | exempt | Die Integration hat keine eigenen Conditions. |
 | `docs-high-level-description` | done | README, Abschnitt „Was die Integration tut und was nicht“ |
 | `docs-installation-instructions` | done | README, Abschnitte „Voraussetzungen“ und „Installation“ |
@@ -44,9 +45,9 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 
 | Regel | Status | Beleg bzw. Begründung |
 |---|---|---|
-| `action-exceptions` | done | Fehler der Rückmeldung werden zu `HomeAssistantError` mit Übersetzung (`reply.py`); Tests `tests/test_reply.py`, `tests/test_button.py`. Den Fehler für einen falschen oder nicht geladenen Eintrag wirft `service.async_get_config_entry` (HA Core), Test `tests/test_services.py`. Probealarm bei echtem Alarm (`alarm.py`) und Rückmeldung während eines Probealarms (`reply.py`) sind übersetzte `ServiceValidationError`; Tests `tests/test_alarm.py`, `tests/test_button.py`, `tests/test_services.py`. |
+| `action-exceptions` | done | Fehler der Rückmeldung werden zu `HomeAssistantError` mit Übersetzung (`reply.py`); Tests `tests/test_reply.py`, `tests/test_button.py`. Den Fehler für einen falschen oder nicht geladenen Eintrag wirft `service.async_get_config_entry` (HA Core), Test `tests/test_services.py`. Ein selbst ausgelöster Test während eines Alarms von FF Agent (`real_alarm_active`, `scheduled_test_active`, `alarm.py`) und eine Rückmeldung während eines solchen Tests (`reply.py`) sind übersetzte `ServiceValidationError`; Tests `tests/test_alarm.py`, `tests/test_button.py`, `tests/test_services.py`, `tests/test_scheduled_tests.py`. |
 | `config-entry-unloading` | done | `async_unload_entry` und `async_remove_entry` in `__init__.py`, Webhook wird über `async_on_unload` abgemeldet; `tests/test_init.py`, `tests/test_webhook.py` (Aufruf nach Unload wirkungslos) |
-| `docs-configuration-parameters` | done | README, Abschnitte „Optionen“ und „Neu konfigurieren“ |
+| `docs-configuration-parameters` | done | README, Abschnitte „Optionen“, „Geplante Probealarme“ und „Neu konfigurieren“ |
 | `docs-installation-parameters` | done | README, Abschnitte „Einrichtung Schritt für Schritt“ und „Optionale Token-Absicherung“ |
 | `entity-unavailable` | exempt | Offiziell gilt die Ausnahme nur für Integrationen ohne Entitäten. Inhaltlich trägt sie trotzdem: Die Daten kommen per Push, es gibt keine Verbindung, deren Abbruch man erkennen könnte. Fehler der Buttons sind Action-Fehler, keine Nichtverfügbarkeit. |
 | `integration-owner` | done | `codeowners` in `manifest.json` |
@@ -71,9 +72,9 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `docs-troubleshooting` | done | README, Abschnitt „Fehlerbehebung“ |
 | `docs-use-cases` | done | README, Abschnitt „Was die Integration tut und was nicht“ und Beispiele |
 | `dynamic-devices` | exempt | Ein festes Gerät je Eintrag |
-| `entity-category` | todo | Button „Probealarm auslösen“ ist `diagnostic` (`button.py`, `tests/test_button.py`). Offen: Prüfen, ob „Letzte Rückmeldung“ als `diagnostic` eingestuft werden soll |
+| `entity-category` | todo | Die Buttons „Einsatz testen“ und „Probealarm testen“ sowie die Sensoren für die Eingänge je Termin sind `diagnostic` (`button.py`, `sensor.py`, `tests/test_button.py`). Offen: Prüfen, ob „Letzte Rückmeldung“ als `diagnostic` eingestuft werden soll |
 | `entity-device-class` | done | `sensor.py`: `TIMESTAMP` und `ENUM` |
-| `entity-disabled-by-default` | exempt | Keine selten gebrauchten Entitäten |
+| `entity-disabled-by-default` | exempt | Keine selten gebrauchten Entitäten. Entitäten zu nicht eingerichteten Probealarm-Terminen sind versteckt statt deaktiviert (`architektur.md`). |
 | `entity-translations` | done | `translation_key` je Entität, `translations/de.json` und `en.json`; `tests/test_metadata.py` (gleiche Schlüssel) |
 | `exception-translations` | done | Abschnitt `exceptions` in den Übersetzungen, genutzt in `reply.py` und `alarm.py` |
 | `icon-translations` | done | `icons.json` |

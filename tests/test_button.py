@@ -124,7 +124,7 @@ async def test_buttons_and_sensor_exist_and_belong_to_the_device(
                 "FF Agent Test Accept",
                 "FF Agent Test Decline",
                 "FF Agent Test Reset alarm",
-                "FF Agent Test Simulate alarm",
+                "FF Agent Test Simulate mission",
             ],
         ),
         (
@@ -133,7 +133,7 @@ async def test_buttons_and_sensor_exist_and_belong_to_the_device(
                 "FF Agent Test Zusagen",
                 "FF Agent Test Absagen",
                 "FF Agent Test Alarm zurücksetzen",
-                "FF Agent Test Probealarm auslösen",
+                "FF Agent Test Einsatz testen",
             ],
         ),
     ],
@@ -509,15 +509,22 @@ async def test_reject_does_not_reset_the_alarm(
 # --- Simulate alarm -------------------------------------------------------------
 
 
-async def test_only_the_simulate_button_is_diagnostic(
+async def test_only_the_simulate_buttons_are_diagnostic(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """It stands apart from "accept" and "decline" on the device page."""
+    """They stand apart from "accept" and "decline" on the device page."""
     await async_setup_entry(hass, mock_config_entry)
 
     registry = er.async_get(hass)
     categories = {}
-    for key in ("accept", "reject", "reset_alarm", "simulate_alarm"):
+    for key in (
+        "accept",
+        "reject",
+        "reset_alarm",
+        "reset_scheduled_test",
+        "simulate_alarm",
+        "simulate_scheduled_test",
+    ):
         entity = registry.async_get(_entity_id(hass, mock_config_entry, "button", key))
         assert entity is not None
         categories[key] = entity.entity_category
@@ -525,7 +532,9 @@ async def test_only_the_simulate_button_is_diagnostic(
         "accept": None,
         "reject": None,
         "reset_alarm": None,
+        "reset_scheduled_test": None,
         "simulate_alarm": EntityCategory.DIAGNOSTIC,
+        "simulate_scheduled_test": EntityCategory.DIAGNOSTIC,
     }
 
 

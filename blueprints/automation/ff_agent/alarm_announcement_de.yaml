@@ -3,7 +3,7 @@ blueprint:
   description: |-
     Spricht bei jedem neuen FF-Agent-Alarm einen Text auf Lautsprechern.
     Eine Automation genügt, auch für mehrere Personen. Werden zwei Personen kurz
-    nacheinander alarmiert, beginnt die Durchsage von vorn. Auch der Probealarm einer
+    nacheinander alarmiert, beginnt die Durchsage von vorn. Auch ein Probealarm einer
     zweiten Person kann eine laufende Durchsage abbrechen.
 
     Inoffizielles Community-Projekt, kein Ersatz für die offizielle Alarmierung.
@@ -43,16 +43,31 @@ blueprint:
         text:
           multiline: true
     simulated_prefix:
-      name: Vorspann beim Probealarm
-      description: Steht beim Probealarm vor dem Text.
-      default: "Probealarm."
+      name: Vorspann bei "Einsatz testen"
+      description: Steht vor dem Text, wenn du den Alarm selbst auslöst.
+      default: "Test."
+      selector:
+        text:
+    scheduled_prefix:
+      name: Vorspann beim geplanten Probealarm
+      description: Steht beim geplanten Probealarm und bei "Probealarm testen" vor dem Text.
+      default: "Geplanter Probealarm."
       selector:
         text:
     run_on_simulated:
-      name: Auch beim Probealarm
+      name: Auch bei "Einsatz testen"
       description: >-
-        Beim Probealarm ebenfalls ansagen. Ein Start über "Ausführen" prüft keine
-        Bedingungen und sagt immer an.
+        Auch ansagen, wenn du den Alarm selbst mit "Einsatz testen" auslöst. Ein Start
+        über "Ausführen" prüft keine Bedingungen und sagt immer an.
+      default: true
+      selector:
+        boolean:
+    run_on_scheduled_test:
+      name: Auch beim geplanten Probealarm
+      description: >-
+        Gilt für deine eingerichteten Probealarm-Zeiten und für "Probealarm testen".
+        **Ist das aus, bleibt es auch bei einem echten Einsatz in diesem Zeitfenster
+        still**, bis die eingestellte Zahl an Eingängen überschritten ist.
       default: true
       selector:
         boolean:
@@ -79,19 +94,27 @@ conditions:
   # Ohne alten oder neuen Zustand wurde die Entität aktiviert, deaktiviert oder
   # umbenannt. Das ist kein Alarm.
   - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
-  - "{{ run_on_simulated or not is_simulated }}"
+  - >-
+    {{ run_on_scheduled_test if is_scheduled_test
+       else (run_on_simulated or not is_simulated) }}
   - condition: and
     conditions: !input extra_conditions
 
 variables:
   run_on_simulated: !input run_on_simulated
+  run_on_scheduled_test: !input run_on_scheduled_test
   message: !input message
   simulated_prefix: !input simulated_prefix
-  # Ein Start von Hand gilt als Probealarm.
+  scheduled_prefix: !input scheduled_prefix
+  # Ein Start von Hand gilt wie "Einsatz testen".
   is_simulated: >-
     {{ trigger.to_state is not defined
        or (trigger.to_state is not none
            and trigger.to_state.attributes.get('simulated', false)) }}
+  # Fehlt das Attribut, gilt der Alarm als echt.
+  is_scheduled_test: >-
+    {{ trigger.to_state is defined and trigger.to_state is not none
+       and trigger.to_state.attributes.get('scheduled_test', false) }}
 
 actions:
   - action: tts.speak
@@ -99,4 +122,6 @@ actions:
       entity_id: !input tts_entity
     data:
       media_player_entity_id: !input media_players
-      message: "{{ simulated_prefix ~ ' ' if is_simulated else '' }}{{ message }}"
+      message: >-
+        {{ scheduled_prefix ~ ' ' if is_scheduled_test
+           else simulated_prefix ~ ' ' if is_simulated else '' }}{{ message }}

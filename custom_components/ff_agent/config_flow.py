@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -22,7 +23,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlowWithReload,
 )
-from homeassistant.const import CONF_NAME, CONF_WEBHOOK_ID
+from homeassistant.const import CONF_NAME, CONF_WEBHOOK_ID, WEEKDAYS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -33,13 +34,16 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
+    TimeSelector,
 )
+from homeassistant.helpers.translation import async_get_translations
 
 from .alarm import clamp_reset_minutes
 from .const import (
@@ -48,7 +52,10 @@ from .const import (
     CONF_CLOUDHOOK,
     CONF_CLOUDHOOK_URL,
     CONF_DEFAULT_TRANSPORT,
+    CONF_DURATION,
+    CONF_FREQUENCY,
     CONF_HEADER_TOKEN,
+    CONF_LIMIT_ENABLED,
     CONF_LOCATION_ENTITY,
     CONF_LOCATION_LATITUDE,
     CONF_LOCATION_LONGITUDE,
@@ -63,10 +70,18 @@ from .const import (
     CONF_REPLY_URL,
     CONF_REQUIRE_TOKEN,
     CONF_RESET_MINUTES,
+    CONF_SCHEDULE,
+    CONF_TEST_CALLS,
+    CONF_TEST_SCHEDULES,
+    CONF_TIME,
+    CONF_WEEKDAY,
+    DEFAULT_DURATION_MINUTES,
     DEFAULT_LOCATION_SOURCE,
     DEFAULT_RESET_MINUTES,
     DEFAULT_TRANSPORT,
     DOMAIN,
+    FREQUENCIES,
+    FREQUENCY_WEEKLY,
     ISSUE_NTFY_ENTITY_MISSING,
     ISSUE_TOKEN_REJECTED,
     LOCATION_OPTION_KEYS,
@@ -74,13 +89,18 @@ from .const import (
     LOCATION_SOURCE_MANUAL,
     LOCATION_SOURCES,
     LOCATION_VALUE_KEYS,
+    MAX_DURATION_MINUTES,
     MAX_RESET_MINUTES,
+    MAX_TEST_CALLS,
     MENU_ALARM_SOURCE,
     MENU_CLOUD_NOT_CONNECTED,
     MENU_CLOUD_SETUP,
     MENU_NO_CLOUD,
     MENU_NTFY,
+    MENU_OPTIONS,
+    MIN_DURATION_MINUTES,
     MIN_RESET_MINUTES,
+    MIN_TEST_CALLS,
     MY_CLOUD_URL,
     MY_NETWORK_URL,
     MY_NTFY_INTEGRATION_URL,
@@ -90,6 +110,7 @@ from .const import (
     NTFY_DEFAULT_SERVER,
     NTFY_DOMAIN,
     NTFY_PUBLISH_URL,
+    SCHEDULE_SLOTS,
     SOURCE_NTFY,
     SOURCE_WEBHOOK,
     TOKEN_HEADER,
@@ -110,6 +131,7 @@ from .reply import (
     valid_longitude,
 )
 from .reply_url import InvalidReplyUrl, parse_reply_input, reply_unique_id
+from .schedule import AlarmSchedule, parse_schedules
 from .webhook_url import (
     CloudhookUnavailable,
     Reachability,
@@ -145,6 +167,58 @@ RESET_MINUTES_VALIDATOR = vol.All(
     ),
     vol.Coerce(int),
     vol.Range(min=MIN_RESET_MINUTES, max=MAX_RESET_MINUTES),
+)
+
+# The fields of a regular test time. Numbers are stored as int as well.
+DURATION_VALIDATOR = vol.All(
+    NumberSelector(
+        NumberSelectorConfig(
+            min=MIN_DURATION_MINUTES,
+            max=MAX_DURATION_MINUTES,
+            step=1,
+            mode=NumberSelectorMode.BOX,
+            unit_of_measurement="min",
+        )
+    ),
+    vol.Coerce(int),
+    vol.Range(min=MIN_DURATION_MINUTES, max=MAX_DURATION_MINUTES),
+)
+
+TEST_CALLS_VALIDATOR = vol.All(
+    NumberSelector(
+        NumberSelectorConfig(
+            min=MIN_TEST_CALLS,
+            max=MAX_TEST_CALLS,
+            step=1,
+            mode=NumberSelectorMode.BOX,
+        )
+    ),
+    vol.Coerce(int),
+    vol.Range(min=MIN_TEST_CALLS, max=MAX_TEST_CALLS),
+)
+
+SCHEDULE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_FREQUENCY): SelectSelector(
+            SelectSelectorConfig(
+                options=list(FREQUENCIES),
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="frequency",
+            )
+        ),
+        vol.Required(CONF_WEEKDAY): SelectSelector(
+            SelectSelectorConfig(
+                options=list(WEEKDAYS),
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="weekday",
+            )
+        ),
+        vol.Required(CONF_TIME): TimeSelector(),
+        vol.Required(CONF_DURATION): DURATION_VALIDATOR,
+        vol.Required(CONF_LIMIT_ENABLED, default=False): BooleanSelector(),
+        # Only needed with the limit; the step checks that.
+        vol.Optional(CONF_TEST_CALLS): TEST_CALLS_VALIDATOR,
+    }
 )
 
 TRANSPORT_SELECTOR = SelectSelector(
@@ -926,8 +1000,17 @@ class FFAgentOptionsFlow(LocationStepsMixin, OptionsFlowWithReload):
         super().__init__()
         # The options of the form, kept while a follow-up step asks for the location.
         self._form_options: dict[str, Any] = {}
+        # The test time to change or delete, and the step that asked for it.
+        self._slot: int | None = None
+        self._schedule_step = "edit_schedule"
 
     async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose between the general settings and the regular test times."""
+        return self.async_show_menu(step_id="init", menu_options=MENU_OPTIONS)
+
+    async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show and save the options. The form also shows the webhook access."""
@@ -941,7 +1024,7 @@ class FFAgentOptionsFlow(LocationStepsMixin, OptionsFlowWithReload):
         # URL and token are secrets. They are shown here on purpose and never logged.
         url, url_kind = async_get_webhook_url(self.hass, entry)
         return self.async_show_form(
-            step_id="init",
+            step_id="settings",
             data_schema=self._schema(with_token=True),
             description_placeholders={
                 "webhook_url": url,
@@ -984,6 +1067,202 @@ class FFAgentOptionsFlow(LocationStepsMixin, OptionsFlowWithReload):
                 NTFY_PUBLISH_URL: publish_url,
             },
         )
+
+    # --- Regular test times ---
+
+    async def async_step_test_schedules(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """List the regular test times and offer what is possible with them."""
+        schedules = parse_schedules(self.config_entry.options)
+        texts = await self._async_schedule_texts(schedules)
+        options = []
+        if len(schedules) < len(SCHEDULE_SLOTS):
+            options.append("add_schedule")
+        if schedules:
+            options += ["edit_schedule", "delete_schedule"]
+        overview = "\n".join(f"- {text}" for text in texts.values())
+        return self.async_show_menu(
+            step_id="test_schedules",
+            menu_options=options,
+            description_placeholders={
+                "schedules": overview or await self._async_overview_text("none")
+            },
+        )
+
+    async def async_step_add_schedule(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Add a test time under the smallest free number."""
+        used = parse_schedules(self.config_entry.options)
+        slot = next((slot for slot in SCHEDULE_SLOTS if slot not in used), None)
+        if slot is None:
+            # Another dialog took the last one meanwhile.
+            return await self.async_step_test_schedules()
+        return await self._async_schedule_form(
+            "add_schedule",
+            slot,
+            {
+                CONF_FREQUENCY: FREQUENCY_WEEKLY,
+                CONF_DURATION: DEFAULT_DURATION_MINUTES,
+            },
+            user_input,
+        )
+
+    async def async_step_edit_schedule(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change a test time; the form starts with its values."""
+        self._schedule_step = "edit_schedule"
+        schedules = parse_schedules(self.config_entry.options)
+        if (slot := self._chosen_slot(schedules)) is None:
+            return await self.async_step_choose_schedule()
+        stored = self.config_entry.options[CONF_TEST_SCHEDULES][str(slot)]
+        return await self._async_schedule_form(
+            "edit_schedule",
+            slot,
+            {**stored, CONF_LIMIT_ENABLED: CONF_TEST_CALLS in stored},
+            user_input,
+        )
+
+    async def async_step_delete_schedule(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Delete a test time after a confirmation."""
+        self._schedule_step = "delete_schedule"
+        schedules = parse_schedules(self.config_entry.options)
+        if (slot := self._chosen_slot(schedules)) is None:
+            return await self.async_step_choose_schedule()
+        if user_input is not None:
+            return self._async_save_schedule(slot, None)
+        texts = await self._async_schedule_texts(schedules)
+        return self.async_show_form(
+            step_id="delete_schedule",
+            data_schema=vol.Schema({}),
+            description_placeholders={"schedule": texts[slot]},
+        )
+
+    async def async_step_choose_schedule(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask which test time to change or delete."""
+        if user_input is not None:
+            self._slot = int(user_input[CONF_SCHEDULE])
+            if self._schedule_step == "delete_schedule":
+                return await self.async_step_delete_schedule()
+            return await self.async_step_edit_schedule()
+
+        schedules = parse_schedules(self.config_entry.options)
+        if not schedules:
+            # Another dialog deleted them meanwhile.
+            return await self.async_step_test_schedules()
+        texts = await self._async_schedule_texts(schedules)
+        selector = SelectSelector(
+            SelectSelectorConfig(
+                options=[
+                    SelectOptionDict(value=str(slot), label=text)
+                    for slot, text in texts.items()
+                ],
+                mode=SelectSelectorMode.LIST,
+            )
+        )
+        return self.async_show_form(
+            step_id="choose_schedule",
+            data_schema=vol.Schema({vol.Required(CONF_SCHEDULE): selector}),
+        )
+
+    @callback
+    def _chosen_slot(self, schedules: Mapping[int, AlarmSchedule]) -> int | None:
+        """Return the chosen test time; the only one needs no choice."""
+        if self._slot is None and len(schedules) == 1:
+            self._slot = next(iter(schedules))
+        if self._slot not in schedules:
+            self._slot = None
+        return self._slot
+
+    async def _async_schedule_form(
+        self,
+        step_id: str,
+        slot: int,
+        current: Mapping[str, Any],
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
+        """Show the form of a test time or save it."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            schedule = dict(user_input)
+            if not schedule.pop(CONF_LIMIT_ENABLED):
+                # A number without the switch would be lost silently. The stored one
+                # is filled in already, so switching off alone is enough to drop it.
+                test_calls = schedule.pop(CONF_TEST_CALLS, None)
+                if test_calls not in (None, current.get(CONF_TEST_CALLS)):
+                    errors[CONF_TEST_CALLS] = "test_calls_without_limit"
+            elif CONF_TEST_CALLS not in schedule:
+                errors[CONF_TEST_CALLS] = "test_calls_required"
+            if not errors:
+                return self._async_save_schedule(slot, schedule)
+
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(
+                SCHEDULE_SCHEMA, user_input or current
+            ),
+            errors=errors,
+        )
+
+    @callback
+    def _async_save_schedule(
+        self, slot: int, schedule: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        """Store or delete (None) one test time; all other options stay."""
+        options = dict(self.config_entry.options)
+        stored = options.pop(CONF_TEST_SCHEDULES, {})
+        # Invalid ones are not shown anywhere, so they are dropped here.
+        valid = parse_schedules(self.config_entry.options)
+        schedules = {str(key): stored[str(key)] for key in valid}
+        schedules.pop(str(slot), None)
+        if schedule is not None:
+            schedules[str(slot)] = schedule
+        if schedules:
+            options[CONF_TEST_SCHEDULES] = dict(sorted(schedules.items()))
+        return self.async_create_entry(data=options)
+
+    async def _async_schedule_texts(
+        self, schedules: Mapping[int, AlarmSchedule]
+    ) -> dict[int, str]:
+        """Describe the test times in the language of Home Assistant."""
+        texts: dict[int, str] = {}
+        for slot, schedule in schedules.items():
+            limited = schedule.test_calls is not None
+            text = await self._async_overview_text("limited" if limited else "all")
+            texts[slot] = text.format(
+                slot=slot,
+                frequency=await self._async_selector_text(
+                    "frequency", schedule.frequency
+                ),
+                weekday=await self._async_selector_text(
+                    "weekday", WEEKDAYS[schedule.weekday]
+                ),
+                time=schedule.start.isoformat(
+                    "seconds" if schedule.start.second else "minutes"
+                ),
+                duration=int(schedule.duration.total_seconds() // 60),
+                test_calls=schedule.test_calls,
+            )
+        return texts
+
+    async def _async_overview_text(self, key: str) -> str:
+        """Return a text of the overview."""
+        return await self._async_selector_text("schedule_overview", key)
+
+    async def _async_selector_text(self, selector: str, option: str) -> str:
+        """Return the translation of a selector option (cached by Home Assistant)."""
+        translations = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", [DOMAIN]
+        )
+        return translations[f"component.{DOMAIN}.selector.{selector}.options.{option}"]
+
+    # --- General settings ---
 
     async def _async_submit(self, user_input: dict[str, Any]) -> ConfigFlowResult:
         """Take the form and go on with the location source.

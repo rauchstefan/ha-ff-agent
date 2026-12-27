@@ -85,7 +85,8 @@ def signals(hass: HomeAssistant) -> Generator[Signals]:
         recorded.states += 1
 
     @callback
-    def _on_simulated() -> None:
+    def _on_simulated(scheduled_test: bool) -> None:
+        assert scheduled_test is False
         recorded.simulated += 1
 
     unsubscribe = [

@@ -9,16 +9,20 @@ import struct
 from pathlib import Path
 
 import pytest
+from homeassistant.const import WEEKDAYS
 from homeassistant.util import yaml as yaml_util
 
 from custom_components.ff_agent.const import (
     DOMAIN,
+    FREQUENCIES,
     LOCATION_SOURCES,
     MENU_ALARM_SOURCE,
     MENU_CLOUD_NOT_CONNECTED,
     MENU_CLOUD_SETUP,
     MENU_NO_CLOUD,
     MENU_NTFY,
+    SCHEDULE_SLOTS,
+    SIMULATE_KINDS,
     TRANSPORT_API_VALUES,
     TRANSPORTS,
 )
@@ -231,8 +235,8 @@ def test_icons_cover_the_entities() -> None:
 @pytest.mark.parametrize(
     ("language", "names"),
     [
-        ("en", ("Alarm active", "Alarm", "Last alarm")),
-        ("de", ("Alarm aktiv", "Alarm", "Letzter Alarm")),
+        ("en", ("Mission active", "Alarm", "Last alarm")),
+        ("de", ("Einsatz aktiv", "Alarm", "Letzter Alarm")),
     ],
 )
 def test_translations_name_the_alarm_entities(
@@ -265,6 +269,7 @@ def test_icons_cover_the_reply_entities_and_actions() -> None:
         "accept": {"service": "mdi:check-circle"},
         "reject": {"service": "mdi:close-circle"},
         "reset_alarm": {"service": "mdi:alarm-light-off"},
+        "reset_scheduled_test": icons["services"]["reset_scheduled_test"],
         "simulate_alarm": {"service": "mdi:alarm-light-outline"},
     }
 
@@ -279,7 +284,11 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
     assert entity["button"]["reset_alarm"]["name"]
     assert entity["button"]["simulate_alarm"]["name"]
     assert entity["event"]["alarm"]["state_attributes"]["simulated"]["name"]
-    for key in ("simulated_alarm_active", "real_alarm_active"):
+    for key in (
+        "simulated_alarm_active",
+        "real_alarm_active",
+        "scheduled_test_active",
+    ):
         assert texts["exceptions"][key]["message"]
     last_reply = entity["sensor"]["last_reply"]
     assert last_reply["name"]
@@ -290,17 +299,90 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
     for label in texts["selector"]["transport"]["options"].values():
         assert label
     assert texts["exceptions"]["reply_connection_error"]["message"]
-    for service in ("accept", "reject", "reset_alarm", "simulate_alarm"):
+    for service in (
+        "accept",
+        "reject",
+        "reset_alarm",
+        "reset_scheduled_test",
+        "simulate_alarm",
+    ):
         assert texts["services"][service]["name"]
         assert texts["services"][service]["description"]
     fields = texts["services"]["accept"]["fields"]
     assert set(fields) == {"config_entry_id", "transport", "latitude", "longitude"}
     assert set(texts["services"]["reject"]["fields"]) == {"config_entry_id"}
     assert set(texts["services"]["reset_alarm"]["fields"]) == {"config_entry_id"}
-    assert set(texts["services"]["simulate_alarm"]["fields"]) == {"config_entry_id"}
+    reset_test = texts["services"]["reset_scheduled_test"]["fields"]
+    assert set(reset_test) == {"config_entry_id"}
+    simulate = texts["services"]["simulate_alarm"]["fields"]
+    assert set(simulate) == {"config_entry_id", "kind"}
+    kinds = texts["selector"]["simulate_kind"]["options"]
+    assert list(kinds) == list(SIMULATE_KINDS)
     for field in fields.values():
         assert field["name"]
         assert field["description"]
+
+
+# The entities of regular tests: platform -> keys.
+SCHEDULED_TEST_ENTITIES = {
+    "binary_sensor": ["scheduled_test"],
+    "sensor": [
+        "last_scheduled_test",
+        *(f"scheduled_test_calls_{slot}" for slot in SCHEDULE_SLOTS),
+    ],
+    "button": ["reset_scheduled_test", "simulate_scheduled_test"],
+}
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_regular_tests_have_names_and_icons(language: str) -> None:
+    """Every new entity has an icon and a name of its own."""
+    icons = _load(INTEGRATION / "icons.json")
+    entities = _load(INTEGRATION / "translations" / f"{language}.json")["entity"]
+    for platform, keys in SCHEDULED_TEST_ENTITIES.items():
+        names = [entities[platform][key]["name"] for key in keys]
+        assert len(set(names)) == len(keys)
+        for key in keys:
+            assert icons["entity"][platform][key]["default"].startswith("mdi:")
+    assert icons["services"]["reset_scheduled_test"]["service"].startswith("mdi:")
+    attributes = entities["event"]["alarm"]["state_attributes"]
+    assert attributes["scheduled_test"]["name"]
+
+
+@pytest.mark.parametrize(
+    ("language", "risk", "groups"),
+    [
+        ("en", "**A real mission in this time window counts as a", "one per group"),
+        ("de", "**Auch ein echter Einsatz in diesem Zeitfenster", "einen je Gruppe"),
+    ],
+)
+def test_the_dialogs_name_both_risks_of_regular_tests(
+    language: str, risk: str, groups: str
+) -> None:
+    """A mission can be taken for a test, and one test can cause several calls."""
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    steps = texts["options"]["step"]
+    for step in ("test_schedules", "add_schedule", "edit_schedule"):
+        assert risk in steps[step]["description"]
+    assert groups in steps["test_schedules"]["description"]
+    assert "{schedules}" in steps["test_schedules"]["description"]
+    assert "{schedule}" in steps["delete_schedule"]["description"]
+    fields = {
+        "frequency",
+        "weekday",
+        "time",
+        "duration",
+        "limit_enabled",
+        "test_calls",
+    }
+    for step in ("add_schedule", "edit_schedule"):
+        assert set(steps[step]["data"]) == fields
+        assert set(steps[step]["data_description"]) == fields
+        assert groups in steps[step]["data_description"]["test_calls"]
+    selector = texts["selector"]
+    assert list(selector["frequency"]["options"]) == list(FREQUENCIES)
+    assert list(selector["weekday"]["options"]) == list(WEEKDAYS)
+    assert set(selector["schedule_overview"]["options"]) == {"all", "limited", "none"}
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
@@ -316,7 +398,13 @@ def test_error_messages_do_not_contain_addresses(language: str) -> None:
 def test_services_yaml_matches_the_translations_and_the_schemas() -> None:
     """Every field of services.yaml is translated and the transport list matches."""
     services = yaml_util.load_yaml(str(INTEGRATION / "services.yaml"))
-    assert set(services) == {"accept", "reject", "reset_alarm", "simulate_alarm"}
+    assert set(services) == {
+        "accept",
+        "reject",
+        "reset_alarm",
+        "reset_scheduled_test",
+        "simulate_alarm",
+    }
     assert set(services["accept"]["fields"]) == {
         "config_entry_id",
         "transport",
@@ -325,7 +413,11 @@ def test_services_yaml_matches_the_translations_and_the_schemas() -> None:
     }
     assert set(services["reject"]["fields"]) == {"config_entry_id"}
     assert set(services["reset_alarm"]["fields"]) == {"config_entry_id"}
-    assert set(services["simulate_alarm"]["fields"]) == {"config_entry_id"}
+    assert set(services["reset_scheduled_test"]["fields"]) == {"config_entry_id"}
+    assert set(services["simulate_alarm"]["fields"]) == {"config_entry_id", "kind"}
+    kind = services["simulate_alarm"]["fields"]["kind"]["selector"]["select"]
+    assert kind["options"] == list(SIMULATE_KINDS)
+    assert kind["translation_key"] == "simulate_kind"
     for service in services.values():
         entry = service["fields"]["config_entry_id"]
         assert entry["required"] is True
@@ -362,6 +454,10 @@ def test_translations_cover_the_options_and_the_reconfigure_flow(
         "config.abort.reconfigure_successful_new_webhook",
         "options.step.init.title",
         "options.step.init.description",
+        "options.step.init.menu_options.settings",
+        "options.step.init.menu_options.test_schedules",
+        "options.step.settings.title",
+        "options.step.settings.description",
     }
     for field in (
         "require_token",
@@ -369,8 +465,8 @@ def test_translations_cover_the_options_and_the_reconfigure_flow(
         "default_transport",
         "location_source",
     ):
-        expected.add(f"options.step.init.data.{field}")
-        expected.add(f"options.step.init.data_description.{field}")
+        expected.add(f"options.step.settings.data.{field}")
+        expected.add(f"options.step.settings.data_description.{field}")
     assert expected <= keys
 
 
@@ -394,7 +490,7 @@ def test_translations_cover_the_location_source(language: str) -> None:
             assert set(steps[step]["data_description"]) == names
         assert texts[flow]["error"]["invalid_latitude"]
         assert texts[flow]["error"]["invalid_longitude"]
-    for step in ("init", "ntfy"):
+    for step in ("settings", "ntfy"):
         data = texts["options"]["step"][step]["data"]
         assert "location_source" in data
         assert "location_entity" not in data
@@ -407,7 +503,7 @@ def test_options_form_shows_the_access_and_warns_about_the_reload(
 ) -> None:
     """The description names URL, header and token and the reset of a running alarm."""
     texts = _load(INTEGRATION / "translations" / f"{language}.json")
-    step = texts["options"]["step"]["init"]
+    step = texts["options"]["step"]["settings"]
     for placeholder in ("webhook_url", "url_kind", "token_header", "token"):
         assert f"{{{placeholder}}}" in step["description"]
     reload_hint = {
@@ -516,7 +612,7 @@ def test_ntfy_texts_show_the_url_for_ff_agent(language: str) -> None:
     cloud_guide = config["step"]["cloud_setup"]["description"]
     assert "{cloud_url}" in cloud_guide
     assert "{network_url}" in cloud_guide
-    assert "{cloud_url}" in texts["options"]["step"]["init"]["description"]
+    assert "{cloud_url}" in texts["options"]["step"]["settings"]["description"]
 
 
 @pytest.mark.parametrize("language", ["en", "de"])

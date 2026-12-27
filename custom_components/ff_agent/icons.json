@@ -6,6 +6,12 @@
         "state": {
           "on": "mdi:alarm-light"
         }
+      },
+      "scheduled_test": {
+        "default": "mdi:calendar-clock-outline",
+        "state": {
+          "on": "mdi:calendar-clock"
+        }
       }
     },
     "button": {
@@ -20,6 +26,12 @@
       },
       "simulate_alarm": {
         "default": "mdi:alarm-light-outline"
+      },
+      "reset_scheduled_test": {
+        "default": "mdi:calendar-remove-outline"
+      },
+      "simulate_scheduled_test": {
+        "default": "mdi:calendar-start"
       }
     },
     "event": {
@@ -33,6 +45,18 @@
       },
       "last_reply": {
         "default": "mdi:message-reply-text"
+      },
+      "last_scheduled_test": {
+        "default": "mdi:calendar-clock-outline"
+      },
+      "scheduled_test_calls_1": {
+        "default": "mdi:counter"
+      },
+      "scheduled_test_calls_2": {
+        "default": "mdi:counter"
+      },
+      "scheduled_test_calls_3": {
+        "default": "mdi:counter"
       }
     }
   },
@@ -48,6 +72,9 @@
     },
     "simulate_alarm": {
       "service": "mdi:alarm-light-outline"
+    },
+    "reset_scheduled_test": {
+      "service": "mdi:calendar-remove-outline"
     }
   }
 }

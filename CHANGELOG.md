@@ -7,14 +7,38 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ### Neu
 
-- **Probealarm nur in Home Assistant:** Ein Button „Probealarm auslösen“ und die neue Action
+- **Einsatz testen und Probealarm testen, nur in Home Assistant:** Die Buttons „Einsatz testen“
+  (vorher „Probealarm auslösen“) und „Probealarm testen“ sowie die Action
   `ff_agent.simulate_alarm` lösen in Home Assistant einen Alarm aus, damit du deine Automationen
   testen kannst. FF Agent erfährt davon nichts. Die Event-Entität „Alarm“ trägt dabei das
-  Attribut `simulated` (`true`). Zusagen und Absagen sind während des Probealarms gesperrt, bis
-  er endet. / **Simulated alarm, only in Home Assistant:** A button "Simulate alarm" and the new
-  action `ff_agent.simulate_alarm` trigger an alarm in Home Assistant only, so you can test your
-  automations. FF Agent is not notified. The "Alarm" event entity carries the attribute
-  `simulated` (`true`). Accepting and declining are blocked while the simulated alarm runs.
+  Attribut `simulated` (`true`), „Probealarm testen“ zusätzlich `scheduled_test` (`true`).
+  Zusagen und Absagen sind während eines Tests gesperrt, bis er endet. / **Simulate mission and
+  simulate scheduled test, only in Home Assistant:** The buttons "Simulate mission" (before
+  "Simulate alarm") and "Simulate scheduled test" and the action `ff_agent.simulate_alarm` trigger
+  an alarm in Home Assistant only, so you can test your automations. FF Agent is not notified. The
+  "Alarm" event entity carries the attribute `simulated` (`true`), "Simulate scheduled test" also
+  `scheduled_test` (`true`). Accepting and declining are blocked while a test runs.
+- **Geplante Probealarme:** Bis zu drei feste Termine, zum Beispiel jeden Mittwoch um 19:00 oder
+  am letzten Samstag im Monat um 11:00, mit einstellbarem Zeitfenster. Ein Alarm von FF Agent in
+  einem Zeitfenster gilt als Probealarm: „Probealarm aktiv“ geht an, „Einsatz aktiv“ nicht.
+  Optional gelten nur die ersten x Eingänge als Probealarm, ab dem nächsten ist es ein echter
+  Einsatz. Neu dazu: „Probealarm aktiv“, „Letzter Probealarm“, „Eingänge beim letzten
+  Probealarm“ (je Termin), „Geplanten Probealarm zurücksetzen“ (Button und Action) und
+  „Probealarm testen“. Die Termine richtest du unter „Konfigurieren“ ein. Ein echter Einsatz im
+  Zeitfenster wird als Probealarm gewertet; das ist eine technische Grenze, weil FF Agent keine
+  Einsatzdaten liefert. Speichern schaltet beide Zustände aus, die Zähler bleiben. Zwei
+  ntfy-Meldungen mit gleichem Zeitstempel zählen als eine. Details unter „Geplante Probealarme“
+  in der README. / **Scheduled test alarms:** Up to three fixed times, for example every
+  Wednesday at 19:00 or on the last Saturday of the month at 11:00, each with an adjustable time
+  window. An alarm from FF Agent in a time window counts as a scheduled test: "Scheduled test
+  active" turns on, "Mission active" does not. Optionally only the first x calls count as a test;
+  from the next one on it is a real mission. New are "Scheduled test active", "Last scheduled
+  test", "Calls during the last test" (per time), "Reset scheduled test" (button and action) and
+  "Simulate scheduled test". You set up the times under "Configure". A real mission in the time
+  window counts as a scheduled test; this is a technical limit, because FF Agent provides no
+  mission data. Saving switches both states off; the counters stay. Two ntfy messages with the
+  same timestamp count as one. Details under "Scheduled tests" in the README.
+
 - **Blueprints für Automationen:** Drei fertige Vorlagen zum Import per Knopf in der README:
   „Licht bei Alarm“, „Durchsage bei Alarm“ und „Handy-Meldung mit Zusagen und Absagen“ (mit den
   Knöpfen Zusagen und Absagen; jede Antwort wird bestätigt). Je Vorlage gibt es eine deutsche
@@ -24,6 +48,32 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   decline" (with the buttons Accept and Decline; every reply is confirmed). Each template has a
   German and an English file. HACS does not deliver them; update with
   "Re-import blueprint".
+
+### Geändert
+
+- **Umbenennung „Alarm aktiv“ → „Einsatz aktiv“:** Der Binary-Sensor heißt jetzt „Einsatz aktiv“
+  (früher „Alarm aktiv“, englisch „Mission active“). Bestehende Einträge behalten die Entity-ID
+  `binary_sensor.ff_agent_alarm_aktiv`, neue Einträge erhalten `binary_sensor.ff_agent_einsatz_aktiv`.
+  Der Button „Alarm zurücksetzen“ behält seinen Namen. Automationen auf „Einsatz aktiv“ starten im
+  Zeitfenster eines eingerichteten Termins nicht, weil dort nur „Probealarm aktiv“ schaltet.
+  / **Renamed "Alarm active" to "Mission active":** The binary sensor is now called "Mission
+  active" (German "Einsatz aktiv", earlier "Alarm aktiv"). Existing entries keep the entity ID
+  `binary_sensor.ff_agent_alarm_aktiv`; new entries get `binary_sensor.ff_agent_einsatz_aktiv`.
+  The button "Reset alarm" keeps its name. Automations on "Mission active" do not start in the time
+  window of a configured time, because only "Scheduled test active" switches there.
+- **Konfigurieren ist ein Menü:** „Allgemeine Einstellungen“ (das bisherige Formular) und
+  „Regelmäßige Probealarme“ (Termine anlegen, ändern, löschen). / **Options are a menu:**
+  "General settings" (the previous form) and "Regular tests" (add, change, delete times).
+- **Blueprints mit zwei Schaltern:** Licht und Durchsage haben „Auch bei „Einsatz testen““ und
+  „Auch beim geplanten Probealarm“ (beide standardmäßig an). Durchsage und Handy-Meldung haben
+  einen eigenen Vorspann für den geplanten Probealarm. Bestehende Automationen behalten den Wert
+  des bisherigen Schalters; er gilt jetzt nur für „Einsatz testen“. Der Standard-Vorspann dafür
+  lautet jetzt „Test“ statt „Probealarm“. Beides wirkt nach „Erneut importieren“. / **Blueprints with two switches:** Light and announcement have
+  "Also for "Simulate mission"" and "Also for a scheduled test" (both on by default). The
+  announcement and the phone notification have their own prefix for a scheduled test. Existing
+  automations keep the value of the previous switch; it now applies to "Simulate mission" only.
+  In the German files the default prefix for it is now "Test" instead of "Probealarm". Both take
+  effect after "Re-import blueprint".
 
 ### Behoben
 
@@ -42,10 +92,12 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 - Alarmsensor, Zusage und Absage sind inzwischen in einer Liveumgebung mit einem echten
   FF Agent getestet. Die README nennt das. / The alarm sensor, accepting and declining have
   now been tested live against a real FF Agent. The README says so.
-- README: Neuer Abschnitt „Automationen testen“ mit Hinweisen zum Probealarm, zum kurzen Aus und
-  Wieder-an bei einem echten Alarm und Beispielen. Entitäten und Actions ergänzt. / README: New
-  section "Testing automations" with notes on the simulated alarm, on the brief off and on again
-  for a real alarm, and examples. Entities and actions added.
+- README: Neuer Abschnitt „Automationen testen“ mit Hinweisen zum Test, zum kurzen Aus und
+  Wieder-an bei einem echten Alarm und Beispielen. Neu: Abschnitt „Geplante Probealarme“ mit
+  Einrichtung, Zahl x und den Grenzen der Erkennung. Entitäten, Actions, Optionen und Blueprints
+  aktualisiert. / README: New section "Testing automations" with notes on the test, on the brief
+  off and on again for a real alarm, and examples. New section "Scheduled tests" with setup, the
+  number x and the limits of recognition. Entities, actions, options and blueprints updated.
 
 ## [1.0.0] – 2026-10-18
 

@@ -92,6 +92,40 @@ LOCATION_VALUE_KEYS: Final = (
 LOCATION_OPTION_KEYS: Final = (CONF_LOCATION_SOURCE, *LOCATION_VALUE_KEYS)
 CONF_REQUIRE_TOKEN: Final = "require_token"  # bool, default False (ADR 0002, 5.)
 
+# Regular test times: options[CONF_TEST_SCHEDULES] maps the number ("1" to "3") to a
+# schedule. The key is missing without a schedule.
+CONF_TEST_SCHEDULES: Final = "test_schedules"
+CONF_FREQUENCY: Final = "frequency"
+CONF_WEEKDAY: Final = "weekday"  # homeassistant.const.WEEKDAYS
+CONF_TIME: Final = "time"  # local time, "HH:MM:SS"
+CONF_DURATION: Final = "duration"  # int, minutes
+# So many calls in a window count as a test, the next one is real. Missing: all.
+CONF_TEST_CALLS: Final = "test_calls"
+CONF_LIMIT_ENABLED: Final = "limit_enabled"  # flow field only, never stored
+CONF_SCHEDULE: Final = "schedule"  # flow field only, never stored
+SCHEDULE_SLOTS: Final = (1, 2, 3)
+FREQUENCY_WEEKLY: Final = "weekly"
+FREQUENCY_LAST: Final = "last"
+MONTHLY_ORDINALS: Final = {"first": 1, "second": 2, "third": 3, "fourth": 4}
+# The order is the display order of the dropdown.
+FREQUENCIES: Final = (FREQUENCY_WEEKLY, *MONTHLY_ORDINALS, FREQUENCY_LAST)
+MIN_DURATION_MINUTES: Final = 1
+MAX_DURATION_MINUTES: Final = 60
+DEFAULT_DURATION_MINUTES: Final = 5
+MIN_TEST_CALLS: Final = 1
+MAX_TEST_CALLS: Final = 50
+# A scheduled test started by the user has no window; it ends after this time.
+SIMULATED_TEST_MINUTES: Final = 5
+
+# Keys of the entities that belong to the regular test times.
+KEY_SCHEDULED_TEST: Final = "scheduled_test"
+KEY_LAST_SCHEDULED_TEST: Final = "last_scheduled_test"
+KEY_SCHEDULED_TEST_CALLS: Final = "scheduled_test_calls_{slot}"
+KEY_SIMULATE_SCHEDULED_TEST: Final = "simulate_scheduled_test"
+
+# Menus of the options flow; the options are step IDs in display order.
+MENU_OPTIONS: Final = ["settings", "test_schedules"]
+
 TOKEN_HEADER: Final = "X-FF-Agent-Token"
 ISSUE_TOKEN_REJECTED: Final = "webhook_token_rejected_{entry_id}"
 
@@ -127,16 +161,26 @@ SERVICE_ACCEPT: Final = "accept"
 SERVICE_REJECT: Final = "reject"
 SERVICE_RESET_ALARM: Final = "reset_alarm"
 SERVICE_SIMULATE_ALARM: Final = "simulate_alarm"
+SERVICE_RESET_SCHEDULED_TEST: Final = "reset_scheduled_test"
+ATTR_KIND: Final = "kind"
+KIND_MISSION: Final = "mission"
+KIND_SCHEDULED_TEST: Final = "scheduled_test"
+SIMULATE_KINDS: Final = (KIND_MISSION, KIND_SCHEDULED_TEST)
 ATTR_TRANSPORT: Final = "transport"
 # Attribute of the event "alarm": True for a simulated alarm (Home Assistant only).
 ATTR_SIMULATED: Final = "simulated"
+# Attribute of the event "alarm": True if the alarm is to be treated as a regular test,
+# whoever started it.
+ATTR_SCHEDULED_TEST: Final = "scheduled_test"
 
 # Dispatcher signals of the alarm manager, one set per config entry.
 SIGNAL_ALARM: Final = "ff_agent_alarm_{entry_id}"  # payload AlarmEvent
 SIGNAL_ALARM_STATE: Final = "ff_agent_alarm_state_{entry_id}"
 # A simulated alarm has its own signal, so that "last alarm" and the counters of the
 # real alarms never see it.
-SIGNAL_SIMULATED_ALARM: Final = "ff_agent_simulated_alarm_{entry_id}"  # no payload
+# Payload: True if a scheduled test is simulated, False for a mission.
+SIGNAL_SIMULATED_ALARM: Final = "ff_agent_simulated_alarm_{entry_id}"
+SIGNAL_TEST_CALLS: Final = "ff_agent_test_calls_{entry_id}"  # no payload
 # Dispatcher signal of the reply client, one per config entry.
 SIGNAL_REPLY: Final = "ff_agent_reply_{entry_id}"  # payload ReplyResult
 

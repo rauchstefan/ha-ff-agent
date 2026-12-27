@@ -20,12 +20,19 @@ class FFAgentEntity(Entity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(self, entry: FFAgentConfigEntry, key: str) -> None:
-        """Initialize the entity; the key is also its translation key."""
+    def __init__(
+        self, entry: FFAgentConfigEntry, key: str, *, visible: bool = True
+    ) -> None:
+        """Initialize the entity; the key is also its translation key.
+
+        An entity of a function that is not set up is created hidden (visible=False).
+        __init__.py follows later changes of the options.
+        """
         self._entry_id = entry.entry_id
         self._manager: AlarmManager = entry.runtime_data.alarm
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
+        self._attr_entity_registry_visible_default = visible
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,

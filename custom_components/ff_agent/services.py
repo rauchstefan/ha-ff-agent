@@ -1,7 +1,7 @@
 """Actions of the FF Agent integration.
 
-ff_agent.accept and ff_agent.reject reply to FF Agent. ff_agent.reset_alarm and
-ff_agent.simulate_alarm only change the state in Home Assistant.
+ff_agent.accept and ff_agent.reject reply to FF Agent. The others (reset_alarm,
+reset_scheduled_test and simulate_alarm) only change the state in Home Assistant.
 """
 
 from __future__ import annotations
@@ -13,12 +13,17 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import service
 
 from .const import (
+    ATTR_KIND,
     ATTR_TRANSPORT,
     DOMAIN,
+    KIND_MISSION,
+    KIND_SCHEDULED_TEST,
     SERVICE_ACCEPT,
     SERVICE_REJECT,
     SERVICE_RESET_ALARM,
+    SERVICE_RESET_SCHEDULED_TEST,
     SERVICE_SIMULATE_ALARM,
+    SIMULATE_KINDS,
     TRANSPORTS,
 )
 from .models import ReplyAction
@@ -37,7 +42,15 @@ ACCEPT_SCHEMA = vol.Schema(
 )
 REJECT_SCHEMA = vol.Schema({vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string})
 RESET_ALARM_SCHEMA = vol.Schema({vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string})
-SIMULATE_ALARM_SCHEMA = vol.Schema({vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string})
+RESET_SCHEDULED_TEST_SCHEMA = vol.Schema(
+    {vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string}
+)
+SIMULATE_ALARM_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Optional(ATTR_KIND, default=KIND_MISSION): vol.In(SIMULATE_KINDS),
+    }
+)
 
 
 async def _async_accept(call: ServiceCall) -> None:
@@ -66,19 +79,29 @@ async def _async_reject(call: ServiceCall) -> None:
 
 
 async def _async_reset_alarm(call: ServiceCall) -> None:
-    """Switch "alarm active" of the given entry off. Nothing is sent to FF Agent."""
+    """Switch "mission active" of the given entry off. Nothing is sent to FF Agent."""
     entry = service.async_get_config_entry(
         call.hass, DOMAIN, call.data[ATTR_CONFIG_ENTRY_ID]
     )
     entry.runtime_data.alarm.async_reset()
 
 
-async def _async_simulate_alarm(call: ServiceCall) -> None:
-    """Start a simulated alarm for the given entry. Nothing is sent to FF Agent."""
+async def _async_reset_scheduled_test(call: ServiceCall) -> None:
+    """Switch "scheduled test active" of the given entry off."""
     entry = service.async_get_config_entry(
         call.hass, DOMAIN, call.data[ATTR_CONFIG_ENTRY_ID]
     )
-    entry.runtime_data.alarm.async_simulate()
+    entry.runtime_data.alarm.async_reset_test()
+
+
+async def _async_simulate_alarm(call: ServiceCall) -> None:
+    """Simulate a mission or a scheduled test. Nothing is sent to FF Agent."""
+    entry = service.async_get_config_entry(
+        call.hass, DOMAIN, call.data[ATTR_CONFIG_ENTRY_ID]
+    )
+    entry.runtime_data.alarm.async_simulate(
+        scheduled_test=call.data[ATTR_KIND] == KIND_SCHEDULED_TEST
+    )
 
 
 @callback
@@ -103,6 +126,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_RESET_ALARM,
         _async_reset_alarm,
         schema=RESET_ALARM_SCHEMA,
+        supports_response=SupportsResponse.NONE,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RESET_SCHEDULED_TEST,
+        _async_reset_scheduled_test,
+        schema=RESET_SCHEDULED_TEST_SCHEMA,
         supports_response=SupportsResponse.NONE,
     )
     hass.services.async_register(
