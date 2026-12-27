@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261226-verbindungssensor – 4/7: Sensor „Alarmweg verbunden“
-- **Status:** offen
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
 - **Priorität:** mittel
 - **Rolle(n):** architekt, entwickler, tester, reviewer, doku
 - **Beschreibung:** Diagnose-Binary-Sensor je Alarmweg (Home Assistant Cloud bzw. eigene
