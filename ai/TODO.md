@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261227-probealarm-zeitfenster – Geplante Probealarme erkennen
-- **Status:** offen (Entscheidungen beim Nutzer angefragt)
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
 - **Priorität:** hoch
 - **Rolle(n):** architekt, entwickler, tester, reviewer, doku
 - **Beschreibung:** Wunsch des Nutzers vom 2026-12-27:
@@ -46,6 +46,7 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
   - Hinweise: Ein echter Einsatz im Fenster wird als Probealarm gewertet; die Zahl der Eingänge hängt von FF-Agent-Konfiguration und Leitstelle ab und muss selbst getestet werden.
   - Sensor: Anzahl der Alarmeingänge beim letzten Probealarm.
   - Technik: Gezählt werden rohe Eingänge vor dem 30-Sekunden-Schutz gegen Wiederholungen; der N-te darf an diesem Schutz nicht scheitern.
+  - **Entscheidungen (Nutzer, 2026-12-27):** Erkennung allein nach Zeitplan und Eingangszahl; Eingänge im Fenster werden als Probealarm gekennzeichnet, der erste über der Schwelle als echter Alarm. Falsch gekennzeichnete echte Einsätze sind eine auszuweisende technische Grenze. Bis zu 3 Termine je Person. Eigener PR vor dem Auslöser (261226-ausloeser). Annahme des Projektleiters: nur kennzeichnen, Zusage/Absage nicht sperren.
 - **Definition of Done:** Zeitplan und Schwelle einstellbar, Grenzen des Fensters und Zählung getestet, Hinweise in Dialog und README (de/en).
 
 ### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
