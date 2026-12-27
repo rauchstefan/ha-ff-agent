@@ -72,6 +72,7 @@ def _alarm(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
             }
             for slot in runtime_data.schedules
         },
+        # Counts since the last start or reload only, unlike the sensor "Total alarms".
         "alarms_total": alarm.alarms_total,
         "deduplicated_total": alarm.deduplicated_total,
         "dedup_seconds": DEDUP_SECONDS,

@@ -49,7 +49,7 @@ custom_components/ff_agent/
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
   alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
   schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
-  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit und gewähltes Verkehrsmittel und Zahl der Alarme in .storage
+  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit, gewähltes Verkehrsmittel und Zahl der Alarme in .storage
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
   transport.py       TransportSelection: gewähltes Verkehrsmittel, sonst Standard der Optionen
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
@@ -153,8 +153,9 @@ echten Alarm meldet, also nach Dedup und nach der Prüfung der Termine. Simulati
 Stelle vorbei. Gezählt wird auch bei deaktivierten Sensoren.
 
 - **Speicher:** unter `alarms` die Gesamtzahl (`total`) und je Zeitraum (`periods`) der erste Tag und
-  die Zahl des letzten Zeitraums mit einem Alarm. Keine Zeitpunkte einzelner Alarme. Ältere Dateien
-  ohne `alarms` ergeben 0; eine ältere Version der Integration verwirft `alarms` beim Speichern.
+  die Zahl des letzten Zeitraums mit einem Alarm. Gespeichert wird nur ein Datum, nie eine Uhrzeit;
+  das Datum des Tageszählers ist der Tag des letzten Alarms. Ältere Dateien ohne `alarms` ergeben
+  0; eine ältere Version der Integration verwirft `alarms` beim Speichern.
 - **Kein Zurücksetzen im Speicher:** Beim Lesen gilt die Zahl nur, wenn der gespeicherte erste Tag
   zum laufenden Zeitraum gehört, sonst 0. Deshalb stimmt der Wert auch, wenn Home Assistant um
   Mitternacht aus war. Ein Timer auf die nächste lokale Mitternacht schreibt nur den Zustand neu;

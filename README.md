@@ -567,7 +567,8 @@ Alarm, der als echter Einsatz gewertet wird.
 - **Tag, Monat und Jahr** richten sich nach der Zeitzone von Home Assistant. Es zählt der Zeitpunkt,
   zu dem der Alarm ankommt. Lief Home Assistant um Mitternacht nicht, stimmt der Wert nach dem Start.
 - **Neustart und Neuladen** ändern die Zahlen nicht. Stürzt Home Assistant in der ersten Sekunde
-  nach einem Alarm ab, kann dieser eine fehlen.
+  nach einem Alarm ab, kann dieser eine fehlen. Eine Wiederholung innerhalb von 30 Sekunden zählt
+  noch einmal, wenn dazwischen ein Neustart oder Neuladen lag.
 - **Zurücksetzen** kannst du die Zähler nicht. Wer den Eintrag löscht, löscht auch die Zähler.
 - **Langzeitstatistik:** Alle vier eignen sich für die Karte „Statistikdiagramm“. Für „Einsätze je
   Monat“ genügt „Alarme gesamt“ mit dem Zeitraum *Monat* und dem Wert *Änderung*.
@@ -997,6 +998,12 @@ Header-Namen, Schlüssel, Typen, Längen), nie Werte. Kein Geheimnis erscheint i
 Entitätsattributen, Entity-Unique-IDs oder den Logs der Integration. Die Diagnose ist
 redigiert.
 
+Eine eigene Datei unter `.storage` enthält zusätzlich die Zähler, damit sie einen Neustart
+überstehen: die Zahl der Alarme insgesamt sowie für Tag, Monat und Jahr, jeweils mit dem Datum des
+Periodenbeginns. Beim Tageszähler ist das der Tag des letzten Alarms. Uhrzeiten einzelner Alarme
+stehen dort nicht. Dazu kommen je Probealarm-Termin der Beginn des letzten Zeitfensters mit einem
+Eingang und die Zahl der Eingänge sowie das gewählte Verkehrsmittel.
+
 **Home-Assistant-Logs.**
 
 > [!WARNING]
@@ -1026,9 +1033,9 @@ Die Integration FF Agent selbst nennt Thema und Entität nie in Logs, Entitätsa
 der Diagnose.
 
 **Recorder.** Der Recorder speichert Alarmzeitpunkte, die Zahl der Alarme (auch in der
-Langzeitstatistik), Rückmeldungen und die Auswahl des Verkehrsmittels, aus deren Verlauf sich Gewohnheiten ablesen lassen. Auch das sind
-personenbezogene Daten. Willst du sie nicht in der Datenbank haben, schließe die Entitäten
-aus. Beispiel für `configuration.yaml`:
+Langzeitstatistik), Rückmeldungen und die Auswahl des Verkehrsmittels, aus deren Verlauf sich
+Gewohnheiten ablesen lassen. Auch das sind personenbezogene Daten. Willst du sie nicht in der
+Datenbank haben, schließe die Entitäten aus. Beispiel für `configuration.yaml`:
 
 ```yaml
 recorder:
@@ -1740,7 +1747,8 @@ counts as a real mission.
 - **Day, month and year** follow the time zone of Home Assistant. What counts is the time at which the
   alarm arrives. If Home Assistant was not running at midnight, the value is right after the start.
 - **A restart or reload** does not change the numbers. If Home Assistant crashes in the first second
-  after an alarm, that one can be missing.
+  after an alarm, that one can be missing. A repetition within 30 seconds counts once more if there
+  was a restart or reload in between.
 - **You cannot reset** the counters. Deleting the entry deletes them as well.
 - **Long-term statistics:** all four work with the "Statistics graph" card. For "missions per month",
   "Total alarms" with the period *Month* and the value *Change* is enough.
@@ -2164,6 +2172,12 @@ the config entry. Of incoming calls only the **shape** is recorded (method, head
 keys, types, lengths), never values. No secret appears in entity attributes, entity unique
 IDs or the logs of the integration. The diagnostics are redacted.
 
+A separate file under `.storage` also holds the counters, so that they survive a restart: the
+number of alarms in total and for the day, month and year, each with the date on which the period
+started. For the daily counter that is the day of the last alarm. Times of individual alarms are not
+in it. For each scheduled test time it also holds the start of the last time window with a call and
+the number of calls, and in addition the chosen mode of transport.
+
 **Home Assistant logs.**
 
 > [!WARNING]
@@ -2192,8 +2206,9 @@ recorder:
 The FF Agent integration itself never names the topic or the entity in logs, entity
 attributes or the diagnostics.
 
-**Recorder.** The recorder stores alarm times, replies and the choice of the mode of transport,
-whose history can reveal habits. These are personal data as well.
+**Recorder.** The recorder stores alarm times, the number of alarms (also in the long-term
+statistics), replies and the choice of the mode of transport, whose history can reveal habits. These
+are personal data as well.
 If you do not want them in the database, exclude the entities. Example for
 `configuration.yaml`:
 

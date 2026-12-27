@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components import webhook
@@ -203,6 +204,38 @@ async def test_the_event_comes_after_the_new_count(
     await _alarm(hass, mock_config_entry)
 
     assert seen == [(1, 1, 1, 1)]
+
+
+async def test_a_failing_count_never_swallows_the_alarm(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The alarm arrives with state and event; the log names the type only."""
+    await async_setup_entry(hass, mock_config_entry)
+    registry = er.async_get(hass)
+    event_id = registry.async_get_entity_id(
+        "event", DOMAIN, f"{mock_config_entry.entry_id}_alarm"
+    )
+    assert event_id is not None
+    before = hass.states.get(event_id)
+    assert before is not None
+    assert before.state == "unknown"
+
+    with patch.object(
+        mock_config_entry.runtime_data.store,
+        "async_count_alarm",
+        side_effect=ValueError("secret detail"),
+    ):
+        assert await _alarm(hass, mock_config_entry)
+
+    assert mock_config_entry.runtime_data.alarm.active
+    after = hass.states.get(event_id)
+    assert after is not None
+    assert after.state != "unknown"
+    assert _counts(hass, mock_config_entry) == (0, 0, 0, 0)
+    assert "Counting the alarm failed (ValueError)" in caplog.text
+    assert "secret detail" not in caplog.text
 
 
 async def test_a_disabled_sensor_does_not_stop_the_counting(

@@ -182,8 +182,15 @@ class AlarmManager:
         else:
             self.last_alarm = received_at
             self.alarms_total += 1
-            self._store.async_count_alarm()
-            async_dispatcher_send(self._hass, self._signal_count)
+            try:
+                self._store.async_count_alarm()
+                async_dispatcher_send(self._hass, self._signal_count)
+            except Exception as err:
+                # An alarm must never get lost because of the counters.
+                _LOGGER.error(
+                    "Counting the alarm failed (%s), the alarm itself is not affected",
+                    type(err).__name__,
+                )
             self._async_activate(simulated=False)
             _LOGGER.debug("Alarm recognized, active for %s minutes", self.reset_minutes)
 
