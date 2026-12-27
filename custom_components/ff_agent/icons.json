@@ -76,5 +76,10 @@
     "reset_scheduled_test": {
       "service": "mdi:calendar-remove-outline"
     }
+  },
+  "triggers": {
+    "alarm_received": {
+      "trigger": "mdi:alarm-light"
+    }
   }
 }

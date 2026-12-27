@@ -388,6 +388,13 @@
     }
   },
   "selector": {
+    "alarm_type": {
+      "options": {
+        "all": "Einsatz und Probealarm",
+        "mission": "Nur Einsatz",
+        "scheduled_test": "Nur Probealarm"
+      }
+    },
     "alarm_source": {
       "options": {
         "webhook": "Über Home Assistant Cloud oder eine eigene Internetadresse (empfohlen). Voraussetzung: ein Abo für Home Assistant Cloud oder eine aus dem Internet erreichbare Adresse deines Home Assistant (IP-Adresse oder Domain).",
@@ -508,6 +515,18 @@
         "config_entry_id": {
           "name": "Eintrag",
           "description": "Der FF-Agent-Eintrag der Person, deren Probealarm zurückgesetzt wird."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "alarm_received": {
+      "name": "Alarm eingegangen",
+      "description": "Startet bei jedem neuen Alarm, auch bei einem Test aus Home Assistant. Neuladen und Neustart lösen ihn nicht aus.",
+      "fields": {
+        "alarm_type": {
+          "name": "Art des Alarms",
+          "description": "Im Zeitfenster eines geplanten Probealarms gilt auch ein echter Einsatz als Probealarm. „Nur Einsatz“ bleibt dann still, bis die eingestellte Zahl an Eingängen überschritten ist."
         }
       }
     }

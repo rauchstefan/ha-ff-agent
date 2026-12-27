@@ -388,6 +388,13 @@
     }
   },
   "selector": {
+    "alarm_type": {
+      "options": {
+        "all": "Missions and scheduled tests",
+        "mission": "Missions only",
+        "scheduled_test": "Scheduled tests only"
+      }
+    },
     "alarm_source": {
       "options": {
         "webhook": "Through Home Assistant Cloud or your own internet address (recommended). Requires a Home Assistant Cloud subscription or an address of your Home Assistant that is reachable from the internet (IP address or domain).",
@@ -508,6 +515,18 @@
         "config_entry_id": {
           "name": "Entry",
           "description": "The FF Agent entry of the person whose scheduled test is reset."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "alarm_received": {
+      "name": "Alarm received",
+      "description": "Triggers on every new alarm, including a test from Home Assistant. A reload or restart does not trigger it.",
+      "fields": {
+        "alarm_type": {
+          "name": "Kind of alarm",
+          "description": "In the time window of a scheduled test, a real mission counts as a test as well. \"Missions only\" then stays silent until the set number of calls is exceeded."
         }
       }
     }

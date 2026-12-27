@@ -148,6 +148,19 @@ def test_blueprint_metadata(name: str) -> None:
     assert data["mode"] == "restart"
 
 
+@pytest.mark.parametrize("name", FILES)
+def test_blueprint_does_not_use_the_trigger_of_the_integration(name: str) -> None:
+    """The files come from the branch main, also for users of an older release.
+
+    Version 1.0.0 does not know the trigger ff_agent.alarm_received. The automation
+    would be invalid there and stay silent on an alarm; there is no fallback in YAML.
+    """
+    triggers = _load(name)["triggers"]
+    assert triggers
+    for trigger in triggers:
+        assert not trigger["trigger"].startswith(f"{DOMAIN}.")
+
+
 def _logic(value: Any) -> Any:
     """Return the file without its texts: what is left must not depend on the language.
 
