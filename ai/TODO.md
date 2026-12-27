@@ -36,13 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261227-zusagezaehler – Zähler für zugesagte Einsätze
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
-- **Priorität:** mittel (vor 261226-dashboard)
-- **Rolle(n):** entwickler, tester, reviewer
-- **Beschreibung:** Nutzer am 2026-12-27: wie viele der gezählten Alarme zugesagt wurden (gesamt, Jahr, Monat, Tag). Zählt, wenn während „Einsatz aktiv“ über Home Assistant zugesagt wurde; eine spätere Absage in diesem Zeitraum nimmt die Zählung zurück.
-- **Definition of Done:** Höchstens eine Zählung je Alarm, Neustartfestigkeit, Grenzen dokumentiert, getestet.
-
 ### 261226-dashboard – 7/7: Beispiel-Dashboard
 - **Status:** offen
 - **Priorität:** niedrig
@@ -53,7 +46,7 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261226-wiederholschutz-neuer-alarm – Wiederholschutz bei neuem Alarm zurücksetzen
 - **Status:** offen
-- **Priorität:** niedrig
+- **Priorität:** hoch
 - **Rolle(n):** entwickler, tester, reviewer
 - **Beschreibung:** Gleiche Rückmeldungen innerhalb von 10 s werden übersprungen und als Erfolg gemeldet, auch wenn dazwischen ein neuer Alarm kam (Review zu #31). Außerdem: README-Verweis auf `<ENTRY_ID>` ohne Beispiel entfernen.
 - **Definition of Done:** Nach neuem Alarm wird gesendet (Test).
@@ -201,6 +194,12 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261227-zusagezaehler – Zähler für zugesagte Einsätze
+- **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#37); nicht in echter HA-Instanz geprüft (Nutzer)
+- **Priorität:** mittel
+- **Rolle(n):** entwickler, tester, reviewer
+- **Ergebnis:** Sensoren gesamt, Tag, Monat, Jahr; nur Zusagen über Home Assistant während „Einsatz aktiv“. Zusagestatus ist nicht offiziell abfragbar; Nutzer will keinen inoffiziellen Weg.
 
 ### 261226-alarmzaehler – 6/7: Alarmzähler
 - **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#36); Langzeitstatistik nicht in echter HA-Instanz geprüft (Nutzer)

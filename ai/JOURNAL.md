@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Zusagezähler
+- **Nutzer-Auftrag:** Zähler zugesagter Einsätze (vor dem Dashboard); Absage nimmt zurück; kein inoffizieller Weg zum Zusagestatus.
+- **Delegiert:** entwickler, tester, reviewer (Standardmodelle).
+- **Erledigt:** rauchstefan/ha-ff-agent#37 gemergt.
+- **Offen / Übergabe:** 261226-dashboard. 261226-wiederholschutz-neuer-alarm auf hoch gesetzt: Zusage zu neuem Alarm kann innerhalb von 10 s still übersprungen werden.
+
 ## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Alarmzähler
 - **Nutzer-Auftrag:** PR 6/7. Zähler auch je Jahr, Monat, Tag; nur echte Einsätze.
 - **Delegiert:** entwickler, tester, reviewer (Standardmodelle). Kein architekt (klein, klar beschrieben), kein doku-Lauf.
