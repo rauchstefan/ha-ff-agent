@@ -42,8 +42,8 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 
 from custom_components.ff_agent.const import DOMAIN
 
-from .common import async_setup_entry
-from .const import ACCEPT_URL, OTHER_ACCEPT_URL, REJECT_URL
+from .common import async_setup_entry, entry_with_schedules
+from .const import ACCEPT_URL, OTHER_ACCEPT_URL, REJECT_URL, WEEKLY
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -64,8 +64,10 @@ TEXTS = {
     "de": {
         "announcement": "Achtung, Alarm!",
         "announcement_simulated": "Probealarm. Achtung, Alarm!",
+        "announcement_scheduled": "Geplanter Probealarm. Achtung, Alarm!",
         "title": "Alarm",
         "title_simulated": "Probealarm: Alarm",
+        "title_scheduled": "Geplanter Probealarm: Alarm",
         "message": "Du wurdest über FF Agent alarmiert.",
         "accept": "Zusagen",
         "reject": "Absagen",
@@ -82,8 +84,10 @@ TEXTS = {
     "en": {
         "announcement": "Attention, alarm!",
         "announcement_simulated": "Simulated alarm. Attention, alarm!",
+        "announcement_scheduled": "Scheduled test. Attention, alarm!",
         "title": "Alarm",
         "title_simulated": "Simulated alarm: Alarm",
+        "title_scheduled": "Scheduled test: Alarm",
         "message": "You have been alerted through FF Agent.",
         "accept": "Accept",
         "reject": "Decline",
@@ -344,6 +348,11 @@ async def _simulate(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await _spin()
 
 
+async def _simulate_test(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    entry.runtime_data.alarm.async_simulate(scheduled_test=True)
+    await _spin()
+
+
 async def _run_by_hand(hass: HomeAssistant) -> None:
     """Start the first automation like "Run actions" in the interface does."""
     await hass.services.async_call(
@@ -550,13 +559,15 @@ async def test_one_automation_for_two_persons(
     assert len(calls) == 2
 
 
-async def test_alarm_without_the_simulated_attribute_is_real(
+async def test_alarm_without_the_attributes_is_real(
     hass: HomeAssistant,
 ) -> None:
-    """Version 1.0.0 has no attribute "simulated": such an alarm counts as real."""
+    """Earlier versions lack the attributes: such an alarm counts as real."""
     hass.states.async_set("event.old_alarm", "unknown")
     calls = async_mock_service(hass, "light", "turn_on")
-    inputs = _light_inputs("event.old_alarm", run_on_simulated=False)
+    inputs = _light_inputs(
+        "event.old_alarm", run_on_simulated=False, run_on_scheduled_test=False
+    )
     await _automate(hass, ("alarm_light_de.yaml", inputs))
 
     hass.states.async_set(
@@ -565,6 +576,81 @@ async def test_alarm_without_the_simulated_attribute_is_real(
     await _spin()
 
     assert len(calls) == 1
+
+
+# --- Behaviour: regular tests ------------------------------------------------------
+
+
+@pytest.fixture
+def scheduled_entry(
+    berlin: None, mock_config_entry: MockConfigEntry
+) -> MockConfigEntry:
+    """Return an entry in a running window in which only the first call is a test."""
+    return entry_with_schedules(mock_config_entry, {"1": {**WEEKLY, "test_calls": 1}})
+
+
+@pytest.mark.parametrize("kind", ["alarm_light", "alarm_announcement"])
+@pytest.mark.parametrize("on_simulated", [True, False])
+@pytest.mark.parametrize("on_scheduled", [True, False])
+async def test_the_two_switches_are_independent(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    scheduled_entry: MockConfigEntry,
+    phones: dict[str, str],
+    kind: str,
+    on_simulated: bool,
+    on_scheduled: bool,
+) -> None:
+    """Each switch has its kind of alarm; the call over the limit always runs."""
+    entity_id = await _person(hass, scheduled_entry)
+    inputs, calls = _inputs_and_calls(hass, phones, kind, entity_id)
+    inputs["run_on_simulated"] = on_simulated
+    inputs["run_on_scheduled_test"] = on_scheduled
+    await _automate(hass, (f"{kind}_en.yaml", inputs))
+
+    await _simulate(hass, scheduled_entry)
+    assert len(calls) == on_simulated
+    calls.clear()
+
+    freezer.tick(timedelta(seconds=1))
+    await _simulate_test(hass, scheduled_entry)
+    assert len(calls) == on_scheduled
+    calls.clear()
+
+    freezer.tick(timedelta(seconds=1))
+    await _alarm(hass, scheduled_entry)
+    assert len(calls) == on_scheduled
+    calls.clear()
+
+    freezer.tick(timedelta(seconds=1))
+    await _alarm(hass, scheduled_entry)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+async def test_announcement_names_the_scheduled_test(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    scheduled_entry: MockConfigEntry,
+    language: str,
+) -> None:
+    """Simulated or not, a scheduled test has its own prefix."""
+    entity_id = await _person(hass, scheduled_entry)
+    calls = async_mock_service(hass, "tts", "speak")
+    name = f"alarm_announcement_{language}.yaml"
+    await _automate(hass, (name, _announcement_inputs(entity_id)))
+
+    await _simulate_test(hass, scheduled_entry)
+    for _ in range(2):
+        freezer.tick(timedelta(seconds=1))
+        await _alarm(hass, scheduled_entry)
+
+    texts = TEXTS[language]
+    assert [call.data["message"] for call in calls] == [
+        texts["announcement_scheduled"],
+        texts["announcement_scheduled"],
+        texts["announcement"],
+    ]
 
 
 # --- Behaviour: notification -----------------------------------------------------
@@ -777,6 +863,45 @@ async def test_simulated_alarm_never_sends(
 
     assert aioclient_mock.call_count == 0
     assert len(notifications) == 2
+    assert notifications[1].data["message"] == TEXTS[language]["simulated"]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+async def test_buttons_really_send_for_a_scheduled_test(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    scheduled_entry: MockConfigEntry,
+    phones: dict[str, str],
+    language: str,
+) -> None:
+    """It may be a real mission, so the answer goes to FF Agent."""
+    aioclient_mock.get(ACCEPT_URL)
+    notifications = await _setup_notification(hass, scheduled_entry, phones, language)
+    await _alarm(hass, scheduled_entry)
+    assert notifications[0].data["title"] == TEXTS[language]["title_scheduled"]
+
+    await _tap(hass, _action_ids(notifications[0])[0])
+
+    assert aioclient_mock.call_count == 1
+    assert notifications[1].data["message"] == TEXTS[language]["accepted"]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+async def test_simulated_scheduled_test_never_sends(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    phones: dict[str, str],
+    language: str,
+) -> None:
+    """It looks like a scheduled test, but nothing leaves Home Assistant."""
+    notifications = await _setup_notification(hass, mock_config_entry, phones, language)
+    await _simulate_test(hass, mock_config_entry)
+    assert notifications[0].data["title"] == TEXTS[language]["title_scheduled"]
+
+    await _tap(hass, _action_ids(notifications[0])[0])
+
+    assert aioclient_mock.call_count == 0
     assert notifications[1].data["message"] == TEXTS[language]["simulated"]
 
 

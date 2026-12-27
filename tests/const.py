@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Final
+from datetime import UTC, datetime
+from typing import Any, Final
 
 REPLY_ID: Final = "00000000-0000-4000-8000-000000000000"
 OTHER_REPLY_ID: Final = "00000000-0000-4000-8000-000000000001"
@@ -46,3 +47,14 @@ OTHER_NTFY_SUBENTRY_ID: Final = "ntfy-subentry-placeholder-other"
 NTFY_SERVER: Final = "https://ntfy.sh/"
 NTFY_PUBLISH_URL: Final = f"https://ntfy.sh/{NTFY_TOPIC}/trigger"
 OWN_NTFY_SERVER: Final = "https://ntfy.example.com/"
+
+# A regular test time: 4 of the calls count as a test. TEST_START is the start of one
+# of its windows, 19:00 in Berlin.
+WEEKLY: Final[dict[str, Any]] = {
+    "frequency": "weekly",
+    "weekday": "wed",
+    "time": "19:00:00",
+    "duration": 5,
+    "test_calls": 4,
+}
+TEST_START: Final = datetime(2026, 10, 14, 17, 0, tzinfo=UTC)

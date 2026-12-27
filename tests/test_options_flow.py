@@ -41,7 +41,7 @@ from custom_components.ff_agent.models import ReplyAction
 from custom_components.ff_agent.reply import async_send_reply
 from custom_components.ff_agent.webhook_url import UrlKind
 
-from .common import async_setup_entry, patch_cloud
+from .common import async_setup_entry, open_options, patch_cloud
 from .const import (
     ACCEPT_URL,
     CLOUDHOOK_URL,
@@ -70,9 +70,9 @@ POSITION = {"latitude": LATITUDE, "longitude": LONGITUDE}
 
 
 async def _open(hass: HomeAssistant, entry: MockConfigEntry) -> FlowResult:
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await open_options(hass, entry, "settings")
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "settings"
     return result
 
 
@@ -202,7 +202,7 @@ async def test_the_schema_keys_are_translated(
     }
     for language in ("en", "de"):
         texts = json.loads((TRANSLATIONS / f"{language}.json").read_text("utf-8"))
-        step = texts["options"]["step"]["init"]
+        step = texts["options"]["step"]["settings"]
         assert set(step["data"]) == keys
         assert set(step["data_description"]) == keys
 
@@ -929,7 +929,7 @@ async def test_options_flow_of_an_entry_that_is_not_loaded(
 
 
 async def _open_ntfy(hass: HomeAssistant, entry: MockConfigEntry) -> FlowResult:
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await open_options(hass, entry, "settings")
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "ntfy"
     return result

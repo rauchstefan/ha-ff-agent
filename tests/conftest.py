@@ -6,6 +6,7 @@ from collections.abc import Generator
 from typing import Any
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import async_process_ha_core_config
@@ -55,6 +56,7 @@ from .const import (
     OTHER_REPLY_ID,
     OTHER_WEBHOOK_ID,
     REPLY_ID,
+    TEST_START,
     WEBHOOK_ID,
 )
 
@@ -65,6 +67,19 @@ def auto_enable_custom_integrations(
 ) -> Generator[None]:
     """Enable loading of custom integrations in every test."""
     yield
+
+
+@pytest.fixture(autouse=True)
+def storage(hass_storage: dict[str, Any]) -> dict[str, Any]:
+    """Keep the stored test calls in memory, so that no test writes a file."""
+    return hass_storage
+
+
+@pytest.fixture
+async def berlin(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Go to the start of WEEKLY, a Wednesday, 19:00 in Berlin."""
+    freezer.move_to(TEST_START)
+    await hass.config.async_set_time_zone("Europe/Berlin")
 
 
 @pytest.fixture

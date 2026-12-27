@@ -125,12 +125,12 @@ async def test_entities_exist_before_the_first_alarm(
 
 NAMES = {
     "en": [
-        "FF Agent Test Alarm active",
+        "FF Agent Test Mission active",
         "FF Agent Test Alarm",
         "FF Agent Test Last alarm",
     ],
     "de": [
-        "FF Agent Test Alarm aktiv",
+        "FF Agent Test Einsatz aktiv",
         "FF Agent Test Alarm",
         "FF Agent Test Letzter Alarm",
     ],
@@ -216,9 +216,16 @@ async def test_unique_ids_contain_the_entry_id_but_no_secret(
         f"{mock_config_entry.entry_id}_reset_alarm",
         f"{mock_config_entry.entry_id}_simulate_alarm",
         f"{mock_config_entry.entry_id}_last_reply",
+        f"{mock_config_entry.entry_id}_scheduled_test",
+        f"{mock_config_entry.entry_id}_last_scheduled_test",
+        f"{mock_config_entry.entry_id}_reset_scheduled_test",
+        f"{mock_config_entry.entry_id}_simulate_scheduled_test",
+        f"{mock_config_entry.entry_id}_scheduled_test_calls_1",
+        f"{mock_config_entry.entry_id}_scheduled_test_calls_2",
+        f"{mock_config_entry.entry_id}_scheduled_test_calls_3",
     }
     # Binary sensor and event share the key "alarm".
-    assert len(entries) == 8
+    assert len(entries) == 15
     for entry in entries:
         for secret in (REPLY_ID, WEBHOOK_ID, HEADER_TOKEN):
             assert secret not in entry.unique_id
@@ -273,6 +280,7 @@ async def test_entities_have_no_content_attributes(
         "event_type",
         "event_types",
         "simulated",
+        "scheduled_test",
     }
     assert _state(hass, ids["event"]).attributes["event_types"] == [EVENT_TYPE_ALARM]
     assert set(_state(hass, ids["sensor"]).attributes) == {
@@ -763,7 +771,7 @@ async def test_binary_sensor_automation_runs_for_both(
         "automation",
         {
             "automation": {
-                "alias": "Alarm active: light on",
+                "alias": "Mission active: light on",
                 "triggers": [
                     {
                         "trigger": "state",

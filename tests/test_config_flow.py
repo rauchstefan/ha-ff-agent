@@ -51,7 +51,7 @@ from custom_components.ff_agent.const import (
 from custom_components.ff_agent.reply_url import reply_unique_id
 from custom_components.ff_agent.webhook_url import UrlKind
 
-from .common import add_ntfy_entity, add_ntfy_entry, patch_cloud
+from .common import add_ntfy_entity, add_ntfy_entry, open_options, patch_cloud
 from .const import (
     ACCEPT_URL,
     CLOUDHOOK_URL,
@@ -415,7 +415,7 @@ async def test_reply_settings_can_be_changed_afterwards(hass: HomeAssistant) -> 
     result = await _create_via(hass, "external", SETTINGS)
     entry: ConfigEntry = result["result"]
 
-    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await open_options(hass, entry, "settings")
     assert flow["type"] is FlowResultType.FORM
     saved = await hass.config_entries.options.async_configure(
         flow["flow_id"],

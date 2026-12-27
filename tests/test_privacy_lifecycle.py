@@ -62,7 +62,13 @@ from custom_components.ff_agent.const import (
 )
 from custom_components.ff_agent.diagnostics import async_get_config_entry_diagnostics
 
-from .common import add_ntfy_entity, add_ntfy_entry, fire_ntfy, patch_cloud
+from .common import (
+    add_ntfy_entity,
+    add_ntfy_entry,
+    fire_ntfy,
+    open_options,
+    patch_cloud,
+)
 from .const import (
     ACCEPT_URL,
     CLOUDHOOK_URL,
@@ -243,7 +249,7 @@ async def test_whole_life_cycle_leaks_no_secret(
         await snapshot()
 
         # 3. Require the token through the options flow, with a location for replies.
-        options = await hass.config_entries.options.async_init(entry.entry_id)
+        options = await open_options(hass, entry, "settings")
         assert options["type"] is FlowResultType.FORM
         options = await hass.config_entries.options.async_configure(
             options["flow_id"],
@@ -501,7 +507,7 @@ async def test_ntfy_life_cycle_leaks_no_topic(
     await snapshot()
 
     # 3. Options: saving reloads the entry; the listener starts again.
-    options = await hass.config_entries.options.async_init(entry.entry_id)
+    options = await open_options(hass, entry, "settings")
     assert options["step_id"] == "ntfy"
     await hass.config_entries.options.async_configure(
         options["flow_id"], {CONF_RESET_MINUTES: 10}
