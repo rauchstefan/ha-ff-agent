@@ -149,6 +149,11 @@ eingestellte Zahl überschritten ist, ohne eingestellte Zahl im ganzen Zeitfenst
   Bis zur Zahl `test_calls` ist er ein geplanter Probealarm, ab dem nächsten ein echter
   Alarm. Ohne `test_calls` sind alle Eingänge im Zeitfenster Probealarme. Abgelehnte
   Aufrufe (Token) und wiederhergestellte ntfy-Werte zählen nicht.
+- **Fehler bei der Einordnung:** Der Eingang gilt dann als echter Alarm; geloggt wird nur der
+  Fehlertyp.
+- **Grenze bei ntfy:** Zwei Meldungen mit demselben Zeitstempel zählen als eine, weil
+  `ntfy_source.py` gleiche Zeitstempel ignoriert. Die Zahl kann dann zu niedrig sein, und ein
+  echter Einsatz würde einen Eingang später erkannt.
 - **Dedup je Art:** Ein echter Alarm ist nie die Wiederholung eines Probealarms. Folgt auf
   einen Probealarm ein echter Alarm, wird er immer gemeldet. Ein Probealarm in einem
   Zeitfenster, das später endet, ist neu.

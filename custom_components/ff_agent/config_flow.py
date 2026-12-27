@@ -1192,7 +1192,11 @@ class FFAgentOptionsFlow(LocationStepsMixin, OptionsFlowWithReload):
         if user_input is not None:
             schedule = dict(user_input)
             if not schedule.pop(CONF_LIMIT_ENABLED):
-                schedule.pop(CONF_TEST_CALLS, None)
+                # A number without the switch would be lost silently. The stored one
+                # is filled in already, so switching off alone is enough to drop it.
+                test_calls = schedule.pop(CONF_TEST_CALLS, None)
+                if test_calls not in (None, current.get(CONF_TEST_CALLS)):
+                    errors[CONF_TEST_CALLS] = "test_calls_without_limit"
             elif CONF_TEST_CALLS not in schedule:
                 errors[CONF_TEST_CALLS] = "test_calls_required"
             if not errors:

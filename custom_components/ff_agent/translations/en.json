@@ -290,7 +290,8 @@
     "error": {
       "invalid_latitude": "The latitude must be between -90 and 90.",
       "invalid_longitude": "The longitude must be between -180 and 180.",
-      "test_calls_required": "Enter how many calls count as a test, or turn off \"Treat further alarms in the time window as a real mission\"."
+      "test_calls_required": "Enter how many calls count as a test, or turn off \"Treat further alarms in the time window as a real mission\".",
+      "test_calls_without_limit": "This number only works with the switch \"Treat further alarms in the time window as a real mission\". Turn it on or delete the number."
     }
   },
   "entity": {
@@ -383,7 +384,7 @@
       "message": "The mode of transport \"{transport}\" is not supported. Supported are car, feet (on foot) and bicycle."
     },
     "scheduled_test_active": {
-      "message": "A scheduled test from FF Agent is running. Reset it first or wait for the end of the time window."
+      "message": "A scheduled test from FF Agent is running. Wait for the end of the time window."
     }
   },
   "selector": {

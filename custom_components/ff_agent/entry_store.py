@@ -70,7 +70,9 @@ class EntryStore:
                 continue
             start = dt_util.parse_datetime(str(window.get("start")))
             calls = window.get("calls")
-            if start is None or start.tzinfo is None or type(calls) is not int:
+            if start is None or start.tzinfo is None:
+                continue
+            if type(calls) is not int or calls < 1:
                 continue
             self._windows[slot] = (dt_util.as_utc(start), calls)
 

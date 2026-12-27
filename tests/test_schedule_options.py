@@ -76,7 +76,7 @@ async def test_add_the_first_one(hass: HomeAssistant, entry: MockConfigEntry) ->
 async def test_a_limit_needs_a_number(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """The switch without a number is an error, the number without it is dropped."""
+    """The switch without a number is an error, and so is a number without it."""
     await async_setup_entry(hass, mock_config_entry)
     menu = await open_options(hass, mock_config_entry, "test_schedules")
     form = await _choose(hass, menu, "add_schedule")
@@ -84,6 +84,10 @@ async def test_a_limit_needs_a_number(
     form = await _submit(hass, form, {**FORM, "limit_enabled": True})
     assert form["errors"] == {"test_calls": "test_calls_required"}
     assert _suggested(form)["weekday"] == "sat"
+    form = await _submit(hass, form, {**FORM, "test_calls": 4})
+    assert form["errors"] == {"test_calls": "test_calls_without_limit"}
+    assert _suggested(form)["test_calls"] == 4
+    assert "test_schedules" not in mock_config_entry.options
     await _submit(hass, form, {**FORM, "limit_enabled": True, "test_calls": 4})
     stored = mock_config_entry.options["test_schedules"]
     assert stored == {"1": {**SATURDAY, "test_calls": 4}}
@@ -91,6 +95,9 @@ async def test_a_limit_needs_a_number(
     menu = await open_options(hass, mock_config_entry, "test_schedules")
     form = await _choose(hass, menu, "edit_schedule")
     assert _suggested(form) == {**SATURDAY, "limit_enabled": True, "test_calls": 4}
+    # A changed number is a new one; the number that was filled in is just dropped.
+    form = await _submit(hass, form, {**FORM, "test_calls": 6})
+    assert form["errors"] == {"test_calls": "test_calls_without_limit"}
     await _submit(hass, form, {**FORM, "test_calls": 4})
     assert mock_config_entry.options["test_schedules"] == {"1": SATURDAY}
 

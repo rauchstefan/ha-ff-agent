@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable, Generator
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 from unittest.mock import MagicMock
 
 import pytest
@@ -33,7 +34,7 @@ from custom_components.ff_agent.const import (
 from custom_components.ff_agent.diagnostics import async_get_config_entry_diagnostics
 from custom_components.ff_agent.entry_store import DATA_STORES, EntryStore
 from custom_components.ff_agent.models import AlarmEvent
-from custom_components.ff_agent.schedule import parse_schedules
+from custom_components.ff_agent.schedule import AlarmSchedule, parse_schedules
 from custom_components.ff_agent.sensor import LastTimeSensor
 
 from .common import async_setup_entry, entry_with_schedules, fire_ntfy
@@ -310,6 +311,19 @@ async def test_only_one_simulation_at_a_time(create: Callable[..., Manager]) -> 
     assert manager.alarm.simulated is True
     assert manager.alarm.last_alarm is None
     assert manager.alarm.last_scheduled_test is None
+
+
+async def test_a_failing_check_never_loses_the_alarm(
+    create: Callable[..., Manager], caplog: pytest.LogCaptureFixture
+) -> None:
+    """The alarm counts as real, and the log names only the type of the error."""
+    manager = create(time1=WEEKLY)
+    with patch.object(AlarmSchedule, "window", side_effect=ValueError("secret")):
+        manager.call(0)
+    assert manager.events == [False]
+    assert manager.states == (True, False)
+    assert "ValueError" in caplog.text
+    assert "secret" not in caplog.text
 
 
 async def test_nothing_happens_after_the_shutdown(
@@ -762,6 +776,10 @@ async def test_an_update_keeps_the_entity_id(
         {"key": "x"},
         {"version": 1, "data": "text"},
         {"version": 1, "data": {"configured": "1", "windows": []}},
+        {
+            "version": 1,
+            "data": {"windows": {"1": {"start": TEST_START.isoformat(), "calls": -3}}},
+        },
         {
             "version": 1,
             "data": {

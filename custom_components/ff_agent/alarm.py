@@ -151,7 +151,15 @@ class AlarmManager:
             return False
 
         # Counts the call, even if it turns out to be a repetition.
-        test_end = self._async_classify(received_at)
+        try:
+            test_end = self._async_classify(received_at)
+        except Exception as err:
+            # An alarm must never get lost because of the test times.
+            _LOGGER.error(
+                "Checking the test times failed (%s), the alarm counts as real",
+                type(err).__name__,
+            )
+            test_end = None
         if self.simulated:
             # A call of FF Agent always wins, so there is no check for a repetition: a
             # reply to a running mission must never stay blocked. Off and on again, so
