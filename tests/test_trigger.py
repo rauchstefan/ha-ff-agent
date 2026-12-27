@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import pytest
+from homeassistant import config_entries
 from homeassistant.core import CoreState, HomeAssistant, ServiceCall, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -264,6 +265,58 @@ async def test_disabling_enabling_and_renaming_do_not_fire(
     assert len(calls) == 1
 
     freezer.tick(NEXT_ALARM)
+    await _alarm(hass, mock_config_entry)
+    assert len(calls) == 2
+
+
+async def test_changing_the_entity_id_does_not_fire(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A renamed entity comes back with the last alarm; the device target follows it."""
+    await async_setup_entry(hass, mock_config_entry)
+    entity_id = _entity_id(hass, mock_config_entry)
+    device_id = er.async_get(hass).async_get(entity_id).device_id
+    calls = await _automate(hass, {"device_id": device_id})
+    await _alarm(hass, mock_config_entry)
+    assert len(calls) == 1
+    restored = _state(hass, entity_id).state
+
+    renamed = "event.renamed_alarm"
+    er.async_get(hass).async_update_entity(entity_id, new_entity_id=renamed)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id) is None
+    assert _state(hass, renamed).state == restored
+    assert len(calls) == 1
+
+    freezer.tick(NEXT_ALARM)
+    await _alarm(hass, mock_config_entry)
+    assert [call.data["source"] for call in calls] == [entity_id, renamed]
+
+
+async def test_disabling_the_entry_does_not_fire(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Disabling and enabling the whole entry is no alarm."""
+    await async_setup_entry(hass, mock_config_entry)
+    entity_id = _entity_id(hass, mock_config_entry)
+    calls = await _automate(hass, {"entity_id": entity_id})
+    await _alarm(hass, mock_config_entry)
+    assert len(calls) == 1
+    restored = _state(hass, entity_id).state
+
+    for disabled_by in (config_entries.ConfigEntryDisabler.USER, None):
+        freezer.tick(NEXT_ALARM)
+        assert await hass.config_entries.async_set_disabled_by(
+            mock_config_entry.entry_id, disabled_by
+        )
+        await hass.async_block_till_done()
+    assert _state(hass, entity_id).state == restored
+    assert len(calls) == 1
+
     await _alarm(hass, mock_config_entry)
     assert len(calls) == 2
 
