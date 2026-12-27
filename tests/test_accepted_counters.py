@@ -805,3 +805,26 @@ async def test_a_simulation_keeps_the_repeat_guard_and_a_real_alarm_ends_it(
     await _reply(hass, mock_config_entry, ACCEPT)
     assert replies.call_count == 2
     assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+
+
+async def test_a_second_alarm_during_a_reply_is_counted_on_its_own(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+) -> None:
+    """The late answer counts for the first alarm, the next reply for the second."""
+    await async_setup_entry(hass, mock_config_entry)
+    await _alarm(hass, mock_config_entry)
+    async with _in_flight(hass, mock_config_entry, ACCEPT):
+        freezer.tick(timedelta(seconds=31))
+        manager = mock_config_entry.runtime_data.alarm
+        assert manager.async_handle_alarm(dt_util.utcnow())
+
+    await _reply(hass, mock_config_entry, ACCEPT)
+    assert replies.call_count == 2
+    assert _accepted(hass, mock_config_entry) == (2, 2, 2, 2)
+
+    # A rejection takes back the acceptance of the second alarm only.
+    await _reply(hass, mock_config_entry, REJECT)
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
