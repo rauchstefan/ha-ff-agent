@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Alarmzähler
+- **Nutzer-Auftrag:** PR 6/7. Zähler auch je Jahr, Monat, Tag; nur echte Einsätze.
+- **Delegiert:** entwickler, tester, reviewer (Standardmodelle). Kein architekt (klein, klar beschrieben), kein doku-Lauf.
+- **Erledigt:** rauchstefan/ha-ff-agent#36 gemergt.
+- **Offen / Übergabe:** Als Nächstes 261226-dashboard (7/7).
+
 ## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Auswahl „Verkehrsmittel“
 - **Nutzer-Auftrag:** PR 5/7. Entscheidungen: Auswahl fällt nie zurück, gilt überall.
 - **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle). Kein doku-Lauf.

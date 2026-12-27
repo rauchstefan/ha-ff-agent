@@ -36,15 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261226-alarmzaehler – 6/7: Alarmzähler
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
-- **Priorität:** mittel
-- **Rolle(n):** entwickler, tester, reviewer, doku
-- **Beschreibung:** Sensor `total_increasing` für Statistiken, über Neustarts erhalten.
-  Probealarme zählen nicht. Testalarme aus FF Agent zählen mit (nicht unterscheidbar).
-- **Definition of Done:** Zählt je neuem Alarm (nach Dedup), übersteht Neustart und
-  Reload (Test).
-
 ### 261226-dashboard – 7/7: Beispiel-Dashboard
 - **Status:** offen
 - **Priorität:** niedrig
@@ -203,6 +194,12 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261226-alarmzaehler – 6/7: Alarmzähler
+- **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#36); Langzeitstatistik nicht in echter HA-Instanz geprüft (Nutzer)
+- **Priorität:** mittel
+- **Rolle(n):** entwickler, tester, reviewer
+- **Ergebnis:** Sensoren gesamt, Tag, Monat, Jahr (Nutzer: alle vier); nur echte Einsätze. Design in `docs/architektur.md`, „Alarme zählen“.
 
 ### 261017-zusage-standort-transport – 5/7: Verkehrsmittel beim Zusagen wählen
 - **Status:** erledigt (2026-12-27; Standort rauchstefan/ha-ff-agent#11, Auswahl rauchstefan/ha-ff-agent#35, 2ecf229); nicht in echter HA-Instanz geprüft (Nutzer)
