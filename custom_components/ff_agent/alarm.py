@@ -178,7 +178,7 @@ class AlarmManager:
             _LOGGER.debug("Alarm counted as a repetition of the last alarm")
             return False
 
-        # Before any signal: an automation may reply right away.
+        # Before the state and event signals: an automation may reply right away.
         self.alarm_number += 1
         if self.simulated:
             # Off and on again, so that automations on the binary sensor start as well.

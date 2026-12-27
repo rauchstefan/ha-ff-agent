@@ -89,8 +89,8 @@ class ReplyClient:
     """Sends the replies of one config entry (one person).
 
     One request at a time: the lock makes a double click wait for the first request,
-    and the repeat guard then skips the second one if the first one succeeded and no new
-    alarm arrived since it was sent.
+    and the repeat guard then skips the second one if the first one succeeded. A new
+    alarm before the second click ends the guard, one while it waits does not.
     """
 
     def __init__(
@@ -154,7 +154,9 @@ class ReplyClient:
         reply right after the last successful one is skipped without a request; a
         different reply in between (accept, reject, accept) makes it a new reply, even
         if that one failed. An acceptance with another transport is a different reply,
-        one with only another location is not. After a new alarm every reply is sent.
+        one with only another location is not. A reply that was requested after a
+        new alarm is always sent; an alarm that arrives while a reply waits for its turn
+        does not turn a double click into a reply to that alarm.
 
         Raises ReplyConnectionError if there was no response and ReplyHttpError if the
         status is not 2xx. The result is stored in both cases. Raises
@@ -164,6 +166,10 @@ class ReplyClient:
         if action is ReplyAction.REJECT:
             transport = location = None
 
+        # Before the lock: a reply refers to the alarms that were there when it was
+        # requested, not to one that arrives while it waits.
+        requested_number = self._alarm_number()
+
         async with self._lock:
             # A simulated alarm may have started while this reply waited for the lock.
             # There must be no await between this check and the request.
@@ -172,13 +178,13 @@ class ReplyClient:
 
             started = dt_util.utcnow()
             last = self._last_success
-            alarm_number = self._alarm_number()
-            # A repetition is the same action and transport as the last success, without
-            # a new alarm in between and within the window.
+            # A repetition is the same action and transport as the last success, within
+            # the window and requested without a new alarm since that one was sent.
             # A negative difference means the clock jumped back: not a repetition.
             if (
                 last is not None
-                and last[:3] == (action, transport, alarm_number)
+                and last[:2] == (action, transport)
+                and requested_number <= last[2]
                 and ZERO <= started - last[3] < REPEAT_GUARD
             ):
                 self.skipped_total += 1
@@ -198,6 +204,7 @@ class ReplyClient:
             self._last_success = None
             # The answer may arrive after the end of the alarm or after the next one.
             alarm = self._current_alarm()
+            alarm_number = self._alarm_number()
 
             _LOGGER.debug("Sending reply %s", action.value)
             status: int | None = None

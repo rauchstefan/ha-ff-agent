@@ -782,6 +782,37 @@ async def test_a_reply_that_waits_during_an_alarm_is_sent(
     assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
 
 
+async def test_a_double_click_before_an_alarm_is_no_reply_to_it(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    replies: AiohttpClientMocker,
+) -> None:
+    """The second click waits when the alarm arrives, so it does not mean that alarm."""
+    await async_setup_entry(hass, mock_config_entry)
+    await _alarm(hass, mock_config_entry)
+    manager = mock_config_entry.runtime_data.alarm
+    async with _in_flight(hass, mock_config_entry, ACCEPT):
+        waiting = hass.async_create_task(
+            async_send_reply(hass, mock_config_entry, ACCEPT)
+        )
+        await asyncio.sleep(0)
+        freezer.tick(timedelta(seconds=31))
+        assert manager.async_handle_alarm(dt_util.utcnow())
+    result = await waiting
+
+    assert result.skipped
+    assert replies.call_count == 1
+    assert manager.counted_alarm is not None
+    assert not manager.counted_alarm.accepted
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+
+    # A click after the alarm is a reply to it.
+    await _reply(hass, mock_config_entry, ACCEPT)
+    assert replies.call_count == 2
+    assert _accepted(hass, mock_config_entry) == (2, 2, 2, 2)
+
+
 async def test_a_simulation_keeps_the_repeat_guard_and_a_real_alarm_ends_it(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
