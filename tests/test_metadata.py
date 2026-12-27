@@ -13,6 +13,8 @@ from homeassistant.const import WEEKDAYS
 from homeassistant.util import yaml as yaml_util
 
 from custom_components.ff_agent.const import (
+    ALARM_TYPES,
+    CONF_ALARM_TYPE,
     DOMAIN,
     FREQUENCIES,
     LOCATION_SOURCES,
@@ -25,6 +27,7 @@ from custom_components.ff_agent.const import (
     SIMULATE_KINDS,
     TRANSPORT_API_VALUES,
     TRANSPORTS,
+    TRIGGER_ALARM_RECEIVED,
 )
 
 ROOT = Path(__file__).parent.parent
@@ -433,6 +436,40 @@ def test_services_yaml_matches_the_translations_and_the_schemas() -> None:
     }
     for key in ("latitude", "longitude"):
         assert services["accept"]["fields"][key]["selector"]["number"]["step"] == "any"
+
+
+def test_triggers_yaml_describes_the_trigger() -> None:
+    """The editor offers the alarm entities only and every kind of alarm."""
+    triggers = yaml_util.load_yaml(str(INTEGRATION / "triggers.yaml"))
+    assert set(triggers) == {TRIGGER_ALARM_RECEIVED}
+    trigger = triggers[TRIGGER_ALARM_RECEIVED]
+    assert trigger["target"] == {"entity": {"integration": DOMAIN, "domain": "event"}}
+    assert set(trigger["fields"]) == {CONF_ALARM_TYPE}
+    field = trigger["fields"][CONF_ALARM_TYPE]
+    assert field["default"] == ALARM_TYPES[0] == "all"
+    select = field["selector"]["select"]
+    assert select["options"] == list(ALARM_TYPES)
+    assert select["translation_key"] == CONF_ALARM_TYPE
+    # Only known from Home Assistant 2027.1 on.
+    assert "visible" not in field
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_trigger_has_texts_and_an_icon(language: str) -> None:
+    """Name, description, field and options are translated."""
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    assert set(texts["triggers"]) == {TRIGGER_ALARM_RECEIVED}
+    trigger = texts["triggers"][TRIGGER_ALARM_RECEIVED]
+    assert trigger["name"]
+    assert trigger["description"]
+    assert set(trigger["fields"]) == {CONF_ALARM_TYPE}
+    assert trigger["fields"][CONF_ALARM_TYPE]["name"]
+    options = texts["selector"][CONF_ALARM_TYPE]["options"]
+    assert list(options) == list(ALARM_TYPES)
+    # The description of the field quotes the option.
+    assert options["mission"] in trigger["fields"][CONF_ALARM_TYPE]["description"]
+    icons = _load(INTEGRATION / "icons.json")
+    assert icons["triggers"] == {TRIGGER_ALARM_RECEIVED: {"trigger": "mdi:alarm-light"}}
 
 
 @pytest.mark.parametrize("language", ["en", "de"])

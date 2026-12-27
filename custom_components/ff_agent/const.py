@@ -166,6 +166,14 @@ ATTR_KIND: Final = "kind"
 KIND_MISSION: Final = "mission"
 KIND_SCHEDULED_TEST: Final = "scheduled_test"
 SIMULATE_KINDS: Final = (KIND_MISSION, KIND_SCHEDULED_TEST)
+
+# The automation trigger "ff_agent.alarm_received" and its option.
+TRIGGER_ALARM_RECEIVED: Final = "alarm_received"
+CONF_ALARM_TYPE: Final = "alarm_type"
+ALARM_TYPE_ALL: Final = "all"
+# The order is the display order of the dropdown.
+ALARM_TYPES: Final = (ALARM_TYPE_ALL, KIND_MISSION, KIND_SCHEDULED_TEST)
+
 ATTR_TRANSPORT: Final = "transport"
 # Attribute of the event "alarm": True for a simulated alarm (Home Assistant only).
 ATTR_SIMULATED: Final = "simulated"
