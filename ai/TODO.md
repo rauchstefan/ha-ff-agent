@@ -36,6 +36,13 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
+### 261227-zusagezaehler – Zähler für zugesagte Einsätze
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
+- **Priorität:** mittel (vor 261226-dashboard)
+- **Rolle(n):** entwickler, tester, reviewer
+- **Beschreibung:** Nutzer am 2026-12-27: wie viele der gezählten Alarme zugesagt wurden (gesamt, Jahr, Monat, Tag). Zählt, wenn während „Einsatz aktiv“ über Home Assistant zugesagt wurde; eine spätere Absage in diesem Zeitraum nimmt die Zählung zurück.
+- **Definition of Done:** Höchstens eine Zählung je Alarm, Neustartfestigkeit, Grenzen dokumentiert, getestet.
+
 ### 261226-dashboard – 7/7: Beispiel-Dashboard
 - **Status:** offen
 - **Priorität:** niedrig
