@@ -22,8 +22,9 @@ from .entity import FFAgentEntity
 from .models import FFAgentConfigEntry, ReplyAction
 from .reply import async_send_reply
 
-# One reply at a time: a second press waits for the first one (and is then skipped by
-# the repeat guard of the reply client).
+# One reply at a time: a second press waits for the first one. The repeat guard of the
+# reply client then skips it if the first one succeeded with the same action and
+# mode of transport.
 PARALLEL_UPDATES = 1
 
 

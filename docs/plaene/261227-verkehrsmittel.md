@@ -52,6 +52,8 @@ Heute wird jede zweite Zusage innerhalb von 10 s übersprungen und als Erfolg ge
 zusagt, sofort auf „Fahrrad“ wechselt und erneut drückt, bekäme eine Erfolgsmeldung, obwohl nichts
 gesendet wurde. Neu: Als Wiederholung gilt nur **gleiche Aktion und gleiches Verkehrsmittel**. Ein
 anderer Standort allein bleibt eine Wiederholung. Bei der Absage zählt das Verkehrsmittel nicht.
+Ein Fehlschlag oder Abbruch beendet den Schutz: FF Agent kann die Anfrage trotzdem verarbeitet haben,
+deshalb wird die nächste Rückmeldung immer gesendet.
 
 **Annahme (unbelegt):** FF Agent übernimmt bei einer zweiten Zusage das neue Verkehrsmittel. Die Doku
 sagt deshalb nur, dass erneut gesendet wird, und verweist auf die Kontrolle in FF Agent. Die Prüfung
@@ -89,8 +91,10 @@ Pfade unter `custom_components/ff_agent/`, soweit nicht anders genannt.
    `async_select_option` ruft `async_select` und schreibt den Zustand. `PARALLEL_UPDATES = 0`,
    keine Attribute. Ungültige Werte weist Home Assistant selbst ab.
 7. **`reply.py`:** In `async_send_reply` ohne Angabe `entry.runtime_data.transport.current` verwenden.
-   Der Wert steht beim Drücken fest, nicht erst nach dem Lock. `_last_success` um das gesendete
-   Verkehrsmittel erweitern und wie oben vergleichen. Docstrings hier und in `button.py` anpassen.
+   Der Wert steht fest, bevor die Zusage auf den Lock des Clients wartet. Wartet ein Knopfdruck
+   schon vorher auf einen anderen Button (`PARALLEL_UPDATES = 1`), gilt der Wert, wenn er an der
+   Reihe ist. `_last_success` um das gesendete Verkehrsmittel erweitern, wie oben vergleichen und
+   direkt vor jeder Anfrage löschen; nur ein Erfolg setzt es wieder. Docstrings hier und in `button.py` anpassen.
 8. **`diagnostics.py`:** im Block `reply` nur `transport_selected` (bool: weicht eine Auswahl vom
    Standard ab), nicht den Wert.
 9. **`icons.json`:** `select.transport`: `mdi:car`; `state`: `feet` `mdi:walk`, `bicycle` `mdi:bicycle`.

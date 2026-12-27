@@ -97,8 +97,11 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   notification. Without a choice this is the default transport as before. To always send the same
   one, set `transport` in the action.
 - **Schutz vor Doppelklick:** Eine Zusage mit einem anderen Verkehrsmittel wird auch innerhalb von
-  10 Sekunden nach der letzten gesendet. / **Protection against double clicks:** An acceptance with
-  another mode of transport is sent even within 10 seconds after the last one.
+  10 Sekunden nach der letzten gesendet. Schlägt eine Rückmeldung fehl, wird die nächste immer
+  gesendet und nicht mehr als Wiederholung einer früheren übersprungen. / **Protection against
+  double clicks:** An acceptance with another mode of transport is sent even within 10 seconds
+  after the last one. If a reply fails, the next one is always sent and no longer skipped as a
+  repetition of an earlier one.
 - **Umbenennung „Alarm aktiv“ → „Einsatz aktiv“:** Der Binary-Sensor heißt jetzt „Einsatz aktiv“
   (früher „Alarm aktiv“, englisch „Mission active“). Bestehende Einträge behalten die Entity-ID
   `binary_sensor.ff_agent_alarm_aktiv`, neue Einträge erhalten `binary_sensor.ff_agent_einsatz_aktiv`.

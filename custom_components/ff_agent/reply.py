@@ -89,7 +89,7 @@ class ReplyClient:
     """Sends the replies of one config entry (one person).
 
     One request at a time: the lock makes a double click wait for the first request,
-    and the repeat guard then skips the second one.
+    and the repeat guard then skips the second one if the first one succeeded.
     """
 
     def __init__(
@@ -110,8 +110,9 @@ class ReplyClient:
         self._host = host
         self._reply_id = reply_id
         self._lock = asyncio.Lock()
-        # Only the last success counts: after accept, reject, accept the third reply
-        # is not a repetition, because FF Agent holds the rejection by then.
+        # Set only while the last request was a success: after accept, reject, accept
+        # the third reply is not a repetition, because FF Agent holds the rejection by
+        # then, or may hold it if that request failed.
         # The transport counts as well, so that a corrected one is sent.
         self._last_success: tuple[ReplyAction, str | None, datetime] | None = None
 
@@ -139,9 +140,9 @@ class ReplyClient:
 
         The transport and the location are only sent with an acceptance. The same
         reply right after the last successful one is skipped without a request; a
-        different reply in between (accept, reject, accept) makes it a new reply. An
-        acceptance with another transport is a different reply, one with only another
-        location is not.
+        different reply in between (accept, reject, accept) makes it a new reply, even
+        if that one failed. An acceptance with another transport is a different reply,
+        one with only another location is not.
 
         Raises ReplyConnectionError if there was no response and ReplyHttpError if the
         status is not 2xx. The result is stored in both cases. Raises
@@ -177,6 +178,11 @@ class ReplyClient:
             if location is not None:
                 params["lat"] = f"{location[0]:.6f}"
                 params["lng"] = f"{location[1]:.6f}"
+
+            # From here on it is unknown what FF Agent holds: a request without a
+            # response may have been processed. _record sets it again after a success,
+            # so a failed or cancelled request leaves nothing to repeat.
+            self._last_success = None
 
             _LOGGER.debug("Sending reply %s", action.value)
             status: int | None = None

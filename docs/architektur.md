@@ -157,7 +157,9 @@ Das gilt auch bei deaktivierter Entität, deshalb liegt der Wert im `EntryStore`
   Auswahl. Weicht der heutige Standard davon ab, ist die Auswahl ungültig und wird beim Laden
   gelöscht. Die Wahl des Standardwerts löscht sie ebenfalls.
 - **Wiederholschutz:** Als gleiche Rückmeldung gilt nur gleiche Aktion mit gleichem
-  Verkehrsmittel. Ein anderer Standort allein bleibt eine Wiederholung.
+  Verkehrsmittel. Ein anderer Standort allein bleibt eine Wiederholung. Übersprungen wird nur,
+  wenn die letzte Anfrage erfolgreich war: Nach einem Fehlschlag oder Abbruch ist offen, was FF
+  Agent gespeichert hat, deshalb wird die nächste Rückmeldung immer gesendet.
 - **Diagnose** nennt nur `transport_selected` (ja/nein), das Log nichts.
 
 ## Zustand des Alarmwegs

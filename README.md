@@ -728,7 +728,8 @@ FF-Agent-App). Schlägt sie fehl, melden die Buttons und Actions einen Fehler (�
 war nicht erreichbar …“ bzw. „FF Agent hat mit dem HTTP-Status … geantwortet“). Die
 Wartezeit auf FF Agent beträgt 10 Sekunden. Eine gleiche Rückmeldung innerhalb von
 10 Sekunden nach einem Erfolg wird ohne zweiten Aufruf übersprungen. Eine Zusage mit einem
-anderen Verkehrsmittel ist keine gleiche Rückmeldung und wird gesendet.
+anderen Verkehrsmittel ist keine gleiche Rückmeldung und wird gesendet. Ist seit dem Erfolg
+eine andere Rückmeldung fehlgeschlagen, wird ebenfalls neu gesendet.
 
 **Eine Antwort 2xx von FF Agent heißt nur „gesendet“, nicht sicher „verbucht“.** Wie FF
 Agent auf eine ungültige UUID oder einen fehlenden Einsatz antwortet, ist ungeprüft.
@@ -1844,7 +1845,8 @@ through the "Entry" selector.
   - `config_entry_id` (required): the entry of the person who accepts
   - `transport` (optional): mode of transport `car`, `feet` (on foot) or `bicycle`. Without
     it the choice of the entity "Mode of transport" applies. A given value takes precedence
-    and does not change the entity. Home Assistant stores the values in lower case; `CAR`, `FEET` and `BICYCLE` are sent to FF Agent.
+    and does not change the entity. Home Assistant stores the values in lower case; `CAR`,
+    `FEET` and `BICYCLE` are sent to FF Agent.
   - `latitude` and `longitude` (optional): location, only both together. It takes precedence
     over the location source from the options. Without them the location source from the
     options applies; if none is set, no location is sent.
@@ -1871,7 +1873,8 @@ person was alerted for this mission (as in the FF Agent app). If it fails, the b
 actions report an error ("FF Agent could not be reached …" or "FF Agent answered with HTTP
 status …"). The wait for FF Agent is 10 seconds. The same reply within 10 seconds after a
 success is skipped without a second call. An acceptance with another mode of transport is not the
-same reply and is sent.
+same reply and is sent. If a different reply has failed since that success, the reply is sent
+again as well.
 
 **A 2xx answer from FF Agent only means "sent", not necessarily "recorded".** How FF Agent
 answers an invalid UUID or a missing mission is unverified. Check important replies in FF

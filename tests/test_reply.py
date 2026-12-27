@@ -475,13 +475,13 @@ async def test_only_the_last_success_counts_for_the_guard(
     assert client.skipped_total == 1
 
 
-async def test_success_then_failed_other_reply_then_the_same_reply_is_skipped(
+async def test_success_then_failed_other_reply_then_the_same_reply_is_sent(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Accept works, reject fails, a second accept within 10 s is not sent.
+    """Accept works, reject fails, a second accept within 10 s is sent.
 
-    The failed rejection does not replace the last success: FF Agent still holds the
-    acceptance, so pressing "accept" again is a repetition (261017-reply-test-k5).
+    FF Agent may have processed the failed rejection, so it is unknown whether it
+    still holds the acceptance.
     """
     aioclient_mock.get(ACCEPT_URL)
     aioclient_mock.get(REJECT_URL, status=500)
@@ -493,14 +493,69 @@ async def test_success_then_failed_other_reply_then_the_same_reply_is_skipped(
     repeated = await client.async_send(ReplyAction.ACCEPT)
 
     assert (accepted.success, accepted.skipped) == (True, False)
-    assert (repeated.success, repeated.skipped) == (True, True)
-    # Only the acceptance and the failed rejection made a request.
-    assert aioclient_mock.call_count == 2
-    paths = [_request(aioclient_mock, i).path.rsplit("/", 1)[1] for i in range(2)]
-    assert paths == ["accept", "reject"]
-    assert client.attempts_total == 2
-    assert (client.succeeded_total, client.failed_total) == (1, 1)
-    assert client.skipped_total == 1
+    assert (repeated.success, repeated.skipped) == (True, False)
+    assert aioclient_mock.call_count == 3
+    paths = [_request(aioclient_mock, i).path.rsplit("/", 1)[1] for i in range(3)]
+    assert paths == ["accept", "reject", "accept"]
+    assert client.attempts_total == 3
+    assert (client.succeeded_total, client.failed_total) == (2, 1)
+    assert client.skipped_total == 0
+
+
+@pytest.mark.parametrize(
+    ("failure", "error"),
+    [
+        ({"status": 500}, ReplyHttpError),
+        ({"exc": TimeoutError()}, ReplyConnectionError),
+    ],
+)
+async def test_a_failed_other_transport_ends_the_guard(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    failure: dict[str, Any],
+    error: type[Exception],
+) -> None:
+    """Car works, bicycle fails, car again is sent; the next car is skipped."""
+    aioclient_mock.get(f"{ACCEPT_URL}?transport=BICYCLE", **failure)
+    aioclient_mock.get(ACCEPT_URL)
+    client = _client(hass)
+
+    await client.async_send(ReplyAction.ACCEPT, transport="CAR")
+    with pytest.raises(error):
+        await client.async_send(ReplyAction.ACCEPT, transport="BICYCLE")
+    again = await client.async_send(ReplyAction.ACCEPT, transport="CAR")
+    repeated = await client.async_send(ReplyAction.ACCEPT, transport="CAR")
+
+    assert (again.skipped, repeated.skipped) == (False, True)
+    assert aioclient_mock.call_count == 3
+    sent = [_request(aioclient_mock, i).query["transport"] for i in range(3)]
+    assert sent == ["CAR", "BICYCLE", "CAR"]
+
+
+async def test_a_cancelled_reply_ends_the_guard(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A request that was cancelled on its way may have reached FF Agent."""
+    started = asyncio.Event()
+
+    async def _hang(method: str, url: Any, data: Any) -> None:
+        started.set()
+        await asyncio.Event().wait()
+
+    aioclient_mock.get(ACCEPT_URL)
+    aioclient_mock.get(REJECT_URL, side_effect=_hang)
+    client = _client(hass)
+
+    await client.async_send(ReplyAction.ACCEPT)
+    rejection = asyncio.create_task(client.async_send(ReplyAction.REJECT))
+    await started.wait()
+    rejection.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await rejection
+    again = await client.async_send(ReplyAction.ACCEPT)
+
+    assert again.skipped is False
+    assert aioclient_mock.call_count == 3
 
 
 async def test_the_guard_expires_after_eleven_seconds(
