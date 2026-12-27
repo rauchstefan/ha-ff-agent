@@ -9,8 +9,10 @@ blueprint:
       whether it arrived: check in FF Agent and answer there.**
     - The buttons only work within the time you set. After a new alarm, a restart or a
       reload of the automations old buttons have no effect.
-    - A simulated alarm never sends anything to FF Agent.
-    - A simulated alarm can replace a notification that still waits; then answer in FF Agent.
+    - "Simulate mission" and "Simulate scheduled test" never send anything to FF Agent.
+    - **For a scheduled test from FF Agent the buttons really send**, as with every alarm.
+    - Every new alarm and every simulation replaces a notification that still waits; then
+      answer in FF Agent.
     - The notification does not break through silent mode. On iOS it is marked as time
       sensitive and may show up in a Focus if you allow that.
 
@@ -71,8 +73,14 @@ blueprint:
             text:
               multiline: true
         simulated_title_prefix:
-          name: Title prefix for a simulated alarm
+          name: Title prefix for "Simulate mission"
           default: "Simulated alarm:"
+          selector:
+            text:
+        scheduled_title_prefix:
+          name: Title prefix for a scheduled test
+          description: Also applies to "Simulate scheduled test".
+          default: "Scheduled test:"
           selector:
             text:
         accept_title:
@@ -102,7 +110,7 @@ blueprint:
             text:
               multiline: true
         simulated_message:
-          name: Answer for a simulated alarm
+          name: Answer for a simulated mission or test
           default: "Simulated alarm: the button works. Nothing was sent to FF Agent."
           selector:
             text:
@@ -129,14 +137,19 @@ variables:
   alarm_entity: !input alarm_entity
   # The entry follows from the entity, so the reply always matches the alerted person.
   entry_id: "{{ config_entry_id(alarm_entity) }}"
-  # A manual start counts as a simulated alarm.
+  # A manual start counts like "Simulate mission".
   is_simulated: >-
     {{ trigger.to_state is not defined
        or (trigger.to_state is not none
            and trigger.to_state.attributes.get('simulated', false)) }}
+  # Without the attribute the alarm counts as real.
+  is_scheduled_test: >-
+    {{ trigger.to_state is defined and trigger.to_state is not none
+       and trigger.to_state.attributes.get('scheduled_test', false) }}
   valid_minutes: !input valid_minutes
   alarm_title: !input alarm_title
   simulated_title_prefix: !input simulated_title_prefix
+  scheduled_title_prefix: !input scheduled_title_prefix
   accepted_message: !input accepted_message
   rejected_message: !input rejected_message
   failed_message: !input failed_message
@@ -149,7 +162,9 @@ actions:
       # IDs of this run only: buttons of older notifications do nothing.
       accept_id: "FF_AGENT_ACCEPT_{{ context.id }}"
       reject_id: "FF_AGENT_REJECT_{{ context.id }}"
-      title: "{{ simulated_title_prefix ~ ' ' if is_simulated else '' }}{{ alarm_title }}"
+      title: >-
+        {{ scheduled_title_prefix ~ ' ' if is_scheduled_test
+           else simulated_title_prefix ~ ' ' if is_simulated else '' }}{{ alarm_title }}
       reply_sent: false
   - domain: mobile_app
     type: notify
