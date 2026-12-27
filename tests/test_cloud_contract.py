@@ -38,6 +38,12 @@ def _parameters(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
         ("async_is_connected", False, ["hass"]),
         ("async_get_or_create_cloudhook", True, ["hass", "webhook_id"]),
         ("async_delete_cloudhook", True, ["hass", "webhook_id"]),
+        ("async_listen_connection_change", False, ["hass", "target"]),
+        (
+            "async_listen_cloudhook_change",
+            False,
+            ["hass", "webhook_id", "on_change"],
+        ),
     ],
 )
 def test_cloud_functions_match_the_stand_in(
@@ -48,6 +54,21 @@ def test_cloud_functions_match_the_stand_in(
 
     assert isinstance(node, ast.AsyncFunctionDef if is_async else ast.FunctionDef)
     assert _parameters(node) == parameters
+
+
+def test_cloud_connection_states_match_the_stand_in() -> None:
+    """The connection signal still has exactly the two known states."""
+    node = _definitions("components/cloud/__init__.py")["CloudConnectionState"]
+
+    assert isinstance(node, ast.ClassDef)
+    names = {
+        target.id
+        for item in node.body
+        if isinstance(item, ast.Assign)
+        for target in item.targets
+        if isinstance(target, ast.Name)
+    }
+    assert names == {"CLOUD_CONNECTED", "CLOUD_DISCONNECTED"}
 
 
 def test_cloud_exceptions_match_the_stand_in() -> None:

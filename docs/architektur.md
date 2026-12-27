@@ -45,6 +45,7 @@ custom_components/ff_agent/
   reply_url.py       Rückmelde-URL prüfen, UUID und Host extrahieren
   webhook_url.py     Webhook-URL: Cloudhook > extern > intern > Pfad; Erreichbarkeit prüfen
   ntfy_source.py     ntfy-Abo suchen (Subentry/Registry), Listener mit Filterregel
+  alarm_path.py      AlarmPathMonitor: Zustand des Alarmwegs, nur über Ereignisse, ohne Netzwerkaufruf
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
   alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
   schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
@@ -55,7 +56,7 @@ custom_components/ff_agent/
   trigger.py         Automations-Auslöser ff_agent.alarm_received
   triggers.yaml      Ziel, Feld und Selektor des Auslösers
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
-  binary_sensor.py   alarm, scheduled_test
+  binary_sensor.py   alarm, scheduled_test, alarm_path_connected
   event.py           alarm
   sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3
   button.py          accept, reject, reset_alarm, simulate_alarm, reset_scheduled_test, simulate_scheduled_test
@@ -128,15 +129,38 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Sensoren „Eingänge beim letzten Probealarm (Termin 1..3)“ (V) | `scheduled_test_calls_<n>` | alle Eingänge im letzten Zeitfenster des Termins, auch Wiederholungen und echte; `DIAGNOSTIC`; Wert aus dem Store | Zahl |
 | Button „Geplanten Probealarm zurücksetzen“ (V) | `reset_scheduled_test` | schaltet „Probealarm aktiv“ aus; Zähler und „Einsatz aktiv“ bleiben | Zeitstempel |
 | Button „Probealarm testen“ (V) | `simulate_scheduled_test` | simuliert einen geplanten Probealarm für 5 Minuten; `DIAGNOSTIC`; sonst wie „Einsatz testen“ | Zeitstempel |
+| Binary-Sensor „Alarmweg verbunden“ (W) | `alarm_path_connected` | Seite von Home Assistant empfangsbereit; `CONNECTIVITY`, `DIAGNOSTIC`; bei eigener Adresse nie an, sondern unbekannt; Attribute `alarm_path` und `reason`; siehe „Zustand des Alarmwegs“ | Zustand, `alarm_path`, `reason` |
 
-(V): versteckt, solange der zugehörige Termin fehlt, siehe „Entitäten zu nicht
-Konfiguriertem sind versteckt“. Insgesamt sind es 15 Entitäten.
+(V): versteckt, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
+eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem sind versteckt“. Insgesamt sind es
+16 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
 `latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
 `ff_agent.reset_scheduled_test` (je `config_entry_id`) sowie `ff_agent.simulate_alarm`
 (`config_entry_id`, `kind`: `mission` als Standard oder `scheduled_test`). Ein eigenes
 Bus-Event gibt es nicht. Eine Absage setzt „Einsatz aktiv“ nicht zurück.
+
+## Zustand des Alarmwegs
+
+Plan: `docs/plaene/261227-verbindungssensor.md`. `AlarmPathMonitor` (`alarm_path.py`) läuft je
+geladenem Eintrag, auch bei deaktivierter Entität, und kennt nur den Weg, der beim Laden galt.
+Ein Wechsel des Wegs lädt den Eintrag neu.
+
+- **Nur die Seite von Home Assistant.** Ob FF Agent richtig eingerichtet ist, prüft der Sensor
+  nicht. Es gibt keinen Netzwerkaufruf und kein Polling. Ein eingegangener Alarm ändert nichts.
+- **Cloud:** an, wenn verbunden; `cloud_disconnected`, `cloudhook_missing` (hat Vorrang, denn nur
+  dort muss der Nutzer handeln).
+- **Eigene Adresse:** nie an. Mit externer Adresse unbekannt (`not_verifiable`), sonst aus
+  (`no_external_address`).
+- **ntfy:** spiegelt die Verfügbarkeit der ntfy-Entität, `unknown` zählt als an;
+  `ntfy_disconnected`, `ntfy_entity_missing`.
+- **Cloud-Adresse verloren:** Im Eintrag bleibt `cloudhook` wahr, `cloudhook_url` wird `None`.
+  Diese Kombination übersteht einen Neustart; „Neu konfigurieren“ legt dann eine neue Adresse an.
+  Geschrieben wird nur, wenn Webhook-ID, `cloudhook` und eine gespeicherte URL noch zum Stand des
+  Monitors passen, weil „Neu konfigurieren“ die alte Adresse löscht, während er noch läuft. Ein
+  Verlust bei nicht geladenem Eintrag bleibt unerkannt.
+- **Kein Repair-Issue** bei einem Ausfall. Das bestehende `ntfy_entity_missing` bleibt.
 
 ## Geplante Probealarme
 
@@ -186,6 +210,10 @@ angelegt, aber versteckt (`hidden_by: integration`), nicht deaktiviert.
 - Danach ändert `_async_follow_schedules` (`__init__.py`) die Sichtbarkeit nur, wenn sich
   die eingerichteten Termine seit dem letzten Laden geändert haben. Einrichten blendet ein,
   Löschen versteckt.
+- „Alarmweg verbunden“ ist beim Anlegen versteckt, wenn kein Alarmweg eingerichtet ist
+  (`no_external_address`). Sobald es einen gibt, blendet `AlarmPathMonitor` ihn ein und die
+  Integration versteckt ihn **nie wieder**: Fällt die externe Adresse weg, ist das ein Ausfall
+  und muss sichtbar bleiben.
 - Was der Nutzer selbst versteckt hat (`hidden_by: user`), bleibt unverändert. Was er
   eingeblendet hat, bleibt bis zur nächsten Änderung der Termine sichtbar.
 
@@ -437,6 +465,10 @@ Nutzer importieren sie über Home Assistant.
   Nabu-Casa-Server eigene Header vorher durchlässt, ist nicht einsehbar (A12).
 - `webhook.async_generate_url` ignoriert die Cloud (`allow_cloud=False`). Den Cloudhook
   erzeugt `cloud.async_get_or_create_cloudhook`. `get_url` wirft `NoURLAvailableError`.
+- **Falle beim Trennen der Cloud:** Das Signal von `cloud.async_listen_connection_change` kommt,
+  bevor die Bibliothek ihren Zustand ändert. `cloud.async_is_connected` liefert dann noch `True`;
+  es zählt der übergebene Wert. `async_listen_cloudhook_change` meldet nur Änderungen, nie den
+  Anfangsstand. Aufrufe an unbekannte Cloud-Adressen beantwortet HA mit 200 und verwirft sie.
 - `cloud` nur lazy importieren und vorher `"cloud" in hass.config.components` prüfen.
 - `service.async_get_config_entry` verlangt in 2026.3 eine `entry_id`; einen Fallback auf
   einen einzelnen Eintrag gibt es dort noch nicht.

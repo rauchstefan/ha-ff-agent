@@ -59,6 +59,25 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   "Scheduled tests only". `trigger.simulated` and `trigger.scheduled_test` are available in
   templates. Existing automations and the blueprints keep working unchanged. After a downgrade to
   1.0.0, automations with this trigger are invalid.
+- **Diagnose-Sensor „Alarmweg verbunden“:** Er zeigt, ob Home Assistant auf dem eingerichteten
+  Alarmweg (Home Assistant Cloud oder ntfy) gerade empfangen kann, und nennt im Attribut `reason`
+  den Grund für einen Ausfall. Bei einer eigenen Adresse steht er auf „Unbekannt“, weil Home
+  Assistant die Erreichbarkeit aus dem Internet nicht prüfen kann. **Die Einrichtung in FF Agent
+  prüft er nicht**; das kann nur ein Testalarm von FF Agent. Auch nicht erkennbar: eine
+  Cloud-Adresse, die verloren ging, während FF Agent nicht geladen war, ein falsches ntfy-Thema
+  und ein ntfy-Ausfall in den ersten rund 70 Sekunden. Für Automationen `for:` verwenden, zum
+  Beispiel 10 Minuten. Ohne Alarmweg ist der Sensor versteckt. / **Diagnostic sensor "Alarm path
+  connected":** It shows whether Home Assistant can currently receive on the alarm path that is
+  set up (Home Assistant Cloud or ntfy) and names the reason for an outage in the attribute
+  `reason`. With an own address it is "Unknown", because Home Assistant cannot check whether it
+  can be reached from the internet. **It does not check the setup in FF Agent**; only a test alarm
+  from FF Agent can. Also not detectable: a cloud address that was lost while FF Agent was not
+  loaded, a wrong ntfy topic and an ntfy outage in the first 70 seconds or so. Use `for:` in
+  automations, for example 10 minutes. Without an alarm path the sensor is hidden.
+- **Gelöschte Cloud-Adresse reparieren:** Wurde die Adresse von Home Assistant Cloud gelöscht oder
+  ersetzt, legt „Neu konfigurieren“ jetzt eine neue an und zeigt sie. Trage sie danach in FF Agent
+  ein. / **Repair a deleted cloud address:** If the Home Assistant Cloud address was deleted or
+  replaced, "Reconfigure" now creates a new one and shows it. Enter it in FF Agent afterwards.
 
 ### Geändert
 

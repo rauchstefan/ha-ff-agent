@@ -123,6 +123,11 @@ KEY_LAST_SCHEDULED_TEST: Final = "last_scheduled_test"
 KEY_SCHEDULED_TEST_CALLS: Final = "scheduled_test_calls_{slot}"
 KEY_SIMULATE_SCHEDULED_TEST: Final = "simulate_scheduled_test"
 
+# The binary sensor "alarm path connected" and its attributes.
+KEY_ALARM_PATH_CONNECTED: Final = "alarm_path_connected"
+ATTR_ALARM_PATH: Final = "alarm_path"
+ATTR_REASON: Final = "reason"
+
 # Menus of the options flow; the options are step IDs in display order.
 MENU_OPTIONS: Final = ["settings", "test_schedules"]
 
@@ -191,6 +196,9 @@ SIGNAL_SIMULATED_ALARM: Final = "ff_agent_simulated_alarm_{entry_id}"
 SIGNAL_TEST_CALLS: Final = "ff_agent_test_calls_{entry_id}"  # no payload
 # Dispatcher signal of the reply client, one per config entry.
 SIGNAL_REPLY: Final = "ff_agent_reply_{entry_id}"  # payload ReplyResult
+
+# Dispatcher signal of the alarm path monitor, one per config entry, no payload.
+SIGNAL_ALARM_PATH: Final = "ff_agent_alarm_path_{entry_id}"
 
 # The event type of the event entity "alarm".
 EVENT_TYPE_ALARM: Final = "alarm"

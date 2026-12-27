@@ -301,6 +301,30 @@
       },
       "scheduled_test": {
         "name": "Scheduled test active"
+      },
+      "alarm_path_connected": {
+        "name": "Alarm path connected",
+        "state_attributes": {
+          "alarm_path": {
+            "name": "Alarm path",
+            "state": {
+              "home_assistant_cloud": "Home Assistant Cloud",
+              "own_address": "Own internet address",
+              "ntfy": "ntfy"
+            }
+          },
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "cloud_disconnected": "Home Assistant Cloud is not connected",
+              "cloudhook_missing": "Cloud address deleted, please reconfigure",
+              "no_external_address": "No internet address set",
+              "not_verifiable": "Cannot be checked from Home Assistant",
+              "ntfy_disconnected": "ntfy is not connected",
+              "ntfy_entity_missing": "ntfy entity is missing or disabled"
+            }
+          }
+        }
       }
     },
     "button": {

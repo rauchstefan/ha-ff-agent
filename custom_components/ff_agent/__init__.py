@@ -15,6 +15,7 @@ from homeassistant.helpers.event import async_track_entity_registry_updated_even
 from homeassistant.helpers.typing import ConfigType
 
 from .alarm import AlarmManager
+from .alarm_path import AlarmPathMonitor
 from .const import (
     CONF_ALARM_SOURCE,
     CONF_CLOUDHOOK,
@@ -218,6 +219,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
         )
         entry.async_on_unload(lambda: ha_webhook.async_unregister(hass, webhook_id))
 
+    # After the source, whose entity it follows, and before the platforms. It also
+    # runs while its entity is disabled, so that a lost cloudhook is noticed.
+    path = AlarmPathMonitor(hass, entry)
+    path.async_start()
+    entry.async_on_unload(path.async_stop)
+    entry.runtime_data.path = path
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -324,6 +332,8 @@ def _async_setup_ntfy(
                 _async_create_ntfy_issue(hass, entry)
                 if entry.runtime_data.source is not None:
                     entry.runtime_data.source.async_stop()
+                if entry.runtime_data.path is not None:
+                    entry.runtime_data.path.async_refresh()
                 _async_watch_for_subscription(hass, entry)
             elif data["action"] == "update":
                 if NTFY_RELOAD_CHANGES.intersection(data["changes"]):

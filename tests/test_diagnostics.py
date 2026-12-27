@@ -130,6 +130,11 @@ async def test_diagnostics_show_the_shape_of_the_last_call(
         "allowed_methods": ["GET", "POST"],
         "require_token": False,
     }
+    assert result["alarm_path"] == {
+        "connected": False,
+        "path": "home_assistant_cloud",
+        "reason": "cloud_disconnected",
+    }
     stats = result["stats"]
     assert (stats["calls_total"], stats["rejected_total"]) == (1, 0)
     last_call = stats["last_call"]
@@ -240,6 +245,7 @@ async def test_diagnostics_of_an_unloaded_entry(
     result = await async_get_config_entry_diagnostics(hass, cloudhook_entry)
 
     assert result["stats"] is None
+    assert result["alarm_path"] is None
     assert result["alarm"] is None
     assert result["reply"] is None
     assert result["webhook"]["url_kind"] == "cloud"
@@ -437,6 +443,11 @@ async def test_diagnostics_of_the_ntfy_mode(
 
     assert result["alarm_source"] == "ntfy"
     assert result["webhook"] is None
+    assert result["alarm_path"] == {
+        "connected": True,
+        "path": "ntfy",
+        "reason": None,
+    }
     assert result["ntfy"] == {
         "entity_found": True,
         "entity_platform_ok": True,

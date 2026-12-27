@@ -180,6 +180,11 @@ class NtfyAlarmSource:
         self.last_event: NtfyEventShape | None = None
 
     @property
+    def entity_id(self) -> str:
+        """Return the entity ID of the ntfy entity. It is a secret: never log it."""
+        return self._entity_id
+
+    @property
     def running(self) -> bool:
         """Return whether the listener is active."""
         return self._unsub is not None

@@ -80,6 +80,13 @@ def _alarm(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
     }
 
 
+def _alarm_path(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
+    """Return the state of the alarm path, never an address or an identifier."""
+    if runtime_data is None or runtime_data.path is None:
+        return None
+    return runtime_data.path.status.as_diagnostics()
+
+
 def _reply(reply: ReplyClient | None) -> dict[str, Any] | None:
     """Return the counters and the last result of the replies, never an address."""
     if reply is None:
@@ -150,6 +157,7 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
         "alarm_source": source,
+        "alarm_path": _alarm_path(runtime_data),
         "webhook": _webhook(hass, entry) if source == SOURCE_WEBHOOK else None,
         "ntfy": _ntfy(hass, entry, runtime_data) if source == SOURCE_NTFY else None,
         "stats": _stats(alarm),

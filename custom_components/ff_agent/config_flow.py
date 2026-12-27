@@ -136,6 +136,7 @@ from .webhook_url import (
     CloudhookUnavailable,
     Reachability,
     UrlKind,
+    async_cloudhook_lost,
     async_create_webhook_url,
     async_delete_cloudhook,
     async_get_webhook_url,
@@ -979,6 +980,8 @@ class FFAgentConfigFlow(LocationStepsMixin, ConfigFlow, domain=DOMAIN):
         elif (
             current_source == SOURCE_NTFY
             or regenerate
+            # FF Agent only knows the old address: create a new one.
+            or async_cloudhook_lost(entry)
             or async_get_webhook_url(self.hass, entry)[1] in UNREACHABLE_KINDS
         ):
             return await self.async_step_cloud()
