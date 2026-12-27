@@ -1,23 +1,36 @@
 """Sensors of the FF Agent integration.
 
-"last alarm", "last scheduled test", "last reply" and the calls during the last test.
+"last alarm", "last scheduled test", "last reply", the calls during the last test and
+the numbers of alarms.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from homeassistant.components.sensor import (
     RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
+    SensorStateClass,
 )
-from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, EntityCategory
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    HassJob,
+    HomeAssistant,
+    callback,
+)
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_point_in_time
+from homeassistant.util import dt as dt_util
 
 from .const import (
+    ALARM_PERIODS,
+    KEY_ALARMS_PERIOD,
+    KEY_ALARMS_TOTAL,
     KEY_LAST_SCHEDULED_TEST,
     KEY_SCHEDULED_TEST_CALLS,
     REPLY_OPTIONS,
@@ -26,14 +39,16 @@ from .const import (
     REPLY_STATE_REJECTED,
     SCHEDULE_SLOTS,
     SIGNAL_ALARM,
+    SIGNAL_ALARM_COUNT,
     SIGNAL_REPLY,
     SIGNAL_TEST_CALLS,
 )
 from .entity import FFAgentEntity
+from .entry_store import period_start
 from .models import AlarmEvent, FFAgentConfigEntry, ReplyAction, ReplyResult
 
-# The value only changes through a dispatcher signal, so nothing is ever updated in
-# parallel.
+# The values only change through dispatcher signals and at midnight, so nothing is ever
+# updated in parallel.
 PARALLEL_UPDATES = 0
 
 
@@ -49,6 +64,8 @@ async def async_setup_entry(
             LastScheduledTestSensor(entry),
             LastReplySensor(entry),
             *(ScheduledTestCallsSensor(entry, slot) for slot in SCHEDULE_SLOTS),
+            AlarmsTotalSensor(entry),
+            *(AlarmsPeriodSensor(entry, period) for period in ALARM_PERIODS),
         ]
     )
 
@@ -174,6 +191,114 @@ class ScheduledTestCallsSensor(FFAgentEntity, SensorEntity):
                 self.async_write_ha_state,
             )
         )
+
+
+class AlarmCountSensor(FFAgentEntity, SensorEntity):
+    """A number of real alarms, without repetitions, simulations and scheduled tests.
+
+    The value comes from the entry store, which counts even if this entity is disabled.
+    """
+
+    def __init__(self, entry: FFAgentConfigEntry, key: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(entry, key)
+        self._store = entry.runtime_data.store
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the counter."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_ALARM_COUNT.format(entry_id=self._entry_id),
+                self.async_write_ha_state,
+            )
+        )
+
+
+class AlarmsTotalSensor(AlarmCountSensor):
+    """All real alarms since the entry exists; it never goes back."""
+
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    def __init__(self, entry: FFAgentConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(entry, KEY_ALARMS_TOTAL)
+
+    @property
+    def native_value(self) -> int:
+        """Return the number of alarms."""
+        return self._store.alarms_total
+
+
+class AlarmsPeriodSensor(AlarmCountSensor):
+    """The real alarms of the current day, month or year.
+
+    It starts at 0 with every period. last_reset tells the statistics so, instead of
+    letting them guess from a falling value; it is only allowed with TOTAL.
+    """
+
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(self, entry: FFAgentConfigEntry, period: str) -> None:
+        """Initialize the sensor of one kind of period."""
+        super().__init__(entry, KEY_ALARMS_PERIOD.format(period=period))
+        self._period = period
+        self._cancel_midnight: CALLBACK_TYPE | None = None
+        self._midnight_job = HassJob(
+            self._async_midnight, "ff_agent alarm period", cancel_on_shutdown=True
+        )
+
+    @property
+    def native_value(self) -> int:
+        """Return the number of alarms in the current period."""
+        return self._store.alarms_in(self._period)
+
+    @property
+    def last_reset(self) -> datetime:
+        """Return the start of the current period."""
+        return dt_util.start_of_local_day(period_start(self._period))
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the calendar as well."""
+        await super().async_added_to_hass()
+        self._async_schedule_midnight()
+        self.async_on_remove(self._async_cancel_midnight)
+        # Another time zone moves the limits of the periods.
+        self.async_on_remove(
+            self.hass.bus.async_listen(
+                EVENT_CORE_CONFIG_UPDATE, self._async_config_updated
+            )
+        )
+
+    @callback
+    def _async_schedule_midnight(self) -> None:
+        """Wait for the next local midnight; a day can have 23 or 25 hours."""
+        self._async_cancel_midnight()
+        tomorrow = dt_util.now().date() + timedelta(days=1)
+        self._cancel_midnight = async_track_point_in_time(
+            self.hass, self._midnight_job, dt_util.start_of_local_day(tomorrow)
+        )
+
+    @callback
+    def _async_cancel_midnight(self) -> None:
+        """Stop waiting."""
+        if self._cancel_midnight is not None:
+            self._cancel_midnight()
+            self._cancel_midnight = None
+
+    @callback
+    def _async_midnight(self, _now: datetime) -> None:
+        """Show the new period, without an alarm as well."""
+        self._cancel_midnight = None
+        self._async_schedule_midnight()
+        self.async_write_ha_state()
+
+    @callback
+    def _async_config_updated(self, _event: Event) -> None:
+        """Follow a new time zone."""
+        self._async_schedule_midnight()
+        self.async_write_ha_state()
 
 
 class LastReplySensor(FFAgentEntity, SensorEntity):

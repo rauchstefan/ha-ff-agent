@@ -49,7 +49,7 @@ custom_components/ff_agent/
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
   alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
   schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
-  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit und gewähltes Verkehrsmittel in .storage
+  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit, gewähltes Verkehrsmittel und Zahl der Alarme in .storage
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
   transport.py       TransportSelection: gewähltes Verkehrsmittel, sonst Standard der Optionen
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
@@ -121,6 +121,8 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Binary-Sensor „Einsatz aktiv“ (bis 1.0.0 „Alarm aktiv“, Key unverändert) | `alarm` | an beim echten Alarm; aus nach der Rücksetzzeit (Option, Standard 30 min); nach einem Neustart **oder Reload** aus (der AlarmManager startet leer, auch das Dedup-Fenster) | Zustand |
 | Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem Alarm und je Probealarm; Attribute `simulated` (selbst ausgelöst) und `scheduled_test` (geplanter Probealarm, auch simuliert); primärer Trigger | Zeitstempel, `event_type`, `simulated`, `scheduled_test` |
 | Sensor „Letzter Alarm“ | `last_alarm` | nur echte Alarme; `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
+| Sensor „Alarme gesamt“ | `alarms_total` | Zahl der echten Alarme; `TOTAL_INCREASING`; Wert aus dem Store; siehe „Alarme zählen“ | Zahl |
+| Sensoren „Alarme heute / diesen Monat / dieses Jahr“ | `alarms_day`, `alarms_month`, `alarms_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset`; ab Mitternacht 0 | Zahl, `last_reset` |
 | Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed` | Zustand |
 | Select „Verkehrsmittel“ | `transport` | `car`, `feet` oder `bicycle`: was eine Zusage ohne eigene Angabe sendet; Ausgangswert ist `default_transport`; bleibt bis zur nächsten Änderung; sendet selbst nichts; siehe „Gewähltes Verkehrsmittel“ | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit gewähltem Verkehrsmittel und optional Standort | Zeitstempel |
@@ -136,13 +138,43 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 
 (V): versteckt, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
 eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem sind versteckt“. Insgesamt sind es
-17 Entitäten.
+21 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
 `latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
 `ff_agent.reset_scheduled_test` (je `config_entry_id`) sowie `ff_agent.simulate_alarm`
 (`config_entry_id`, `kind`: `mission` als Standard oder `scheduled_test`). Ein eigenes
 Bus-Event gibt es nicht. Eine Absage setzt „Einsatz aktiv“ nicht zurück.
+
+## Alarme zählen
+
+Aufgabe `261226-alarmzaehler`. Der `AlarmManager` zählt im `EntryStore` genau dort, wo er einen
+echten Alarm meldet, also nach Dedup und nach der Prüfung der Termine. Simulationen laufen an der
+Stelle vorbei. Gezählt wird auch bei deaktivierten Sensoren.
+
+- **Speicher:** unter `alarms` die Gesamtzahl (`total`) und je Zeitraum (`periods`) der erste Tag und
+  die Zahl des letzten Zeitraums mit einem Alarm. Gespeichert wird nur ein Datum, nie eine Uhrzeit;
+  das Datum des Tageszählers ist der Tag des letzten Alarms. Ältere Dateien ohne `alarms` ergeben
+  0; eine ältere Version der Integration verwirft `alarms` beim Speichern.
+- **Kein Zurücksetzen im Speicher:** Beim Lesen gilt die Zahl nur, wenn der gespeicherte erste Tag
+  zum laufenden Zeitraum gehört, sonst 0. Deshalb stimmt der Wert auch, wenn Home Assistant um
+  Mitternacht aus war. Ein Timer auf die nächste lokale Mitternacht schreibt nur den Zustand neu;
+  er rechnet mit dem Kalendertag, nicht mit 24 Stunden (Zeitumstellung), und folgt einer geänderten
+  Zeitzone.
+- **Zeitpunkt:** Es zählt die Ankunft in Home Assistant, nicht der Zeitstempel der ntfy-Meldung.
+  Ein Alarm wenige Sekunden um Mitternacht kann so in den neuen Tag fallen.
+- **`state_class`:** „gesamt“ ist `TOTAL_INCREASING`, denn der Wert steigt nur. Die Zeiträume sind
+  `TOTAL` mit `last_reset` (Beginn des Zeitraums): So kennt die Statistik den Neubeginn, statt ihn
+  aus einem fallenden Wert zu schließen. Bei `TOTAL_INCREASING` ist `last_reset` nicht erlaubt.
+  `MEASUREMENT` ergäbe nur Mittelwerte statt Summen.
+- **Reihenfolge:** `SIGNAL_ALARM_COUNT` geht vor `SIGNAL_ALARM` hinaus, damit eine Automation auf das
+  Event schon den neuen Stand liest.
+- **Absturz:** Gespeichert wird mit 1 s Verzögerung und beim Beenden. Nur ein Absturz in dieser
+  Sekunde verliert den Alarm in der Zählung; dafür wartet der Alarm nie auf die Platte.
+- **Neuladen:** Das Dedup-Fenster ist flüchtig. Eine Wiederholung direkt nach einem Neustart ist wie
+  bisher ein neuer Alarm und zählt noch einmal.
+- **Sichtbar** immer, wie „Letzter Alarm“ und die Event-Entität, auch ohne Alarmweg: Den Webhook hat
+  jeder Eintrag, und ein Versteckt-Zustand wäre bei diesen Entitäten uneinheitlich.
 
 ## Gewähltes Verkehrsmittel
 
@@ -216,7 +248,7 @@ eingestellte Zahl überschritten ist, ohne eingestellte Zahl im ganzen Zeitfenst
 - **Speicher:** `.storage/ff_agent.<entry_id>` hält je Termin den Start des Zeitfensters und
   die Zahl der Eingänge, dazu die zuletzt eingerichteten Termine. Geschrieben wird mit 1 s
   Verzögerung. Eine unlesbare Datei verhindert den Alarm nicht, die Zählung beginnt neu.
-  Ohne Termine und ohne gewähltes Verkehrsmittel entsteht keine Datei; mit dem Eintrag wird sie gelöscht.
+  Ohne Termine, ohne gewähltes Verkehrsmittel und vor dem ersten echten Alarm entsteht keine Datei; mit dem Eintrag wird sie gelöscht.
 - **Änderungen im laufenden Zeitfenster** laden den Eintrag neu, beide Zustände gehen aus.
   Andere Dauer oder Zahl: Die Zählung läuft weiter. Anderer Start: Sie beginnt neu. Termin
   gelöscht: Eingänge gelten sofort als echt, der Zähler ist weg.

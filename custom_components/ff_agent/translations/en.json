@@ -376,6 +376,18 @@
       }
     },
     "sensor": {
+      "alarms_total": {
+        "name": "Total alarms"
+      },
+      "alarms_day": {
+        "name": "Alarms today"
+      },
+      "alarms_month": {
+        "name": "Alarms this month"
+      },
+      "alarms_year": {
+        "name": "Alarms this year"
+      },
       "last_alarm": {
         "name": "Last alarm"
       },

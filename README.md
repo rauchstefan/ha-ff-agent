@@ -522,6 +522,8 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Einsatz aktiv (früher „Alarm aktiv“) | Binary-Sensor | An beim echten Einsatz und bei „Einsatz testen“. Aus nach der Rücksetzzeit, mit „Alarm zurücksetzen“, nach Neustart oder Reload. Ein geplanter Probealarm schaltet sie nicht ein, erst der Eingang nach der Zahl x. Bei neuen Installationen heißt die Entität `binary_sensor.ff_agent_einsatz_aktiv`; bestehende behalten `binary_sensor.ff_agent_alarm_aktiv`. |
 | Probealarm aktiv | Binary-Sensor | An beim geplanten Probealarm und bei „Probealarm testen“. Aus am Ende des Zeitfensters, bei „Probealarm testen“ nach 5 Minuten, mit „Geplanten Probealarm zurücksetzen“, nach Neustart oder Reload. Versteckt, solange kein Termin eingerichtet ist. |
 | Letzter Alarm | Sensor (Zeitstempel) | Zeitpunkt des letzten als echt gewerteten Alarms. Geplante Probealarme und Tests zählen nicht. Bleibt nach einem Neustart erhalten. |
+| Alarme gesamt | Sensor (Zähler) | Zahl aller als echt gewerteten Alarme, beginnend bei 0. Siehe [Alarme zählen](#alarme-zählen). |
+| Alarme heute, Alarme diesen Monat, Alarme dieses Jahr | Sensor (Zähler) | Dieselbe Zählung für den laufenden Tag, Monat und das laufende Jahr. Springt um Mitternacht zum Beginn des nächsten Zeitraums auf 0. |
 | Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Versteckt, solange kein Termin eingerichtet ist. |
 | Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin versteckt, solange der Termin fehlt. |
 | Letzte Rückmeldung | Sensor | `Zugesagt`, `Abgesagt` oder `Fehlgeschlagen` |
@@ -534,7 +536,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Probealarm testen | Button | Löst einen Probealarm nur in Home Assistant aus, 5 Minuten lang. Sonst wie „Einsatz testen“. Kategorie Diagnose. Versteckt, solange kein Termin eingerichtet ist. |
 | Alarmweg verbunden | Binary-Sensor | An, wenn Home Assistant auf dem eingerichteten Alarmweg empfangen kann, aus bei einem Ausfall, unbekannt bei einer eigenen Adresse. Prüft nicht die Einrichtung in FF Agent. Kategorie Diagnose. Versteckt, solange kein Alarmweg eingerichtet ist. Siehe [Alarmweg verbunden](#alarmweg-verbunden). |
 
-Das sind 17 Entitäten. Ohne Probealarm-Termin sind sieben davon **versteckt**, nicht
+Das sind 21 Entitäten. Ohne Probealarm-Termin sind sieben davon **versteckt**, nicht
 deaktiviert: „Probealarm aktiv“, „Letzter Probealarm“, die drei Eingangs-Sensoren, „Geplanten
 Probealarm zurücksetzen“ und „Probealarm testen“. Den Filter für versteckte Entitäten findest du
 unter *Einstellungen → Geräte & Dienste → Entitäten*. Mit dem ersten Termin erscheinen die
@@ -547,6 +549,29 @@ Die Entity-IDs beginnen mit dem Namen des Eintrags, zum Beispiel
 bleibt `binary_sensor.ff_agent_alarm_aktiv`). Der Rest hängt von Name
 und Sprache ab. Suche sie unter *Einstellungen → Geräte & Dienste → FF Agent → Gerät* und
 wähle Entitäten in Automationen über die Oberfläche aus, statt IDs abzutippen.
+
+### Alarme zählen
+
+„Alarme gesamt“, „Alarme heute“, „Alarme diesen Monat“ und „Alarme dieses Jahr“ zählen jeden neuen
+Alarm, der als echter Einsatz gewertet wird.
+
+| Eingang | Zählt? |
+|---|---|
+| Alarm von FF Agent | Ja |
+| **Testalarm von FF Agent** und stiller Einsatz | **Ja.** Home Assistant kann sie nicht von einem echten Alarm unterscheiden |
+| Wiederholung innerhalb von 30 Sekunden | Nein |
+| Geplanter Probealarm | Nein, erst der Eingang nach der Zahl x |
+| „Einsatz testen“, „Probealarm testen“ und `ff_agent.simulate_alarm` | Nein |
+
+- **Start bei 0:** Gezählt wird ab der Installation dieser Funktion. Frühere Alarme fehlen.
+- **Tag, Monat und Jahr** richten sich nach der Zeitzone von Home Assistant. Es zählt der Zeitpunkt,
+  zu dem der Alarm ankommt. Lief Home Assistant um Mitternacht nicht, stimmt der Wert nach dem Start.
+- **Neustart und Neuladen** ändern die Zahlen nicht. Stürzt Home Assistant in der ersten Sekunde
+  nach einem Alarm ab, kann dieser eine fehlen. Eine Wiederholung innerhalb von 30 Sekunden zählt
+  noch einmal, wenn dazwischen ein Neustart oder Neuladen lag.
+- **Zurücksetzen** kannst du die Zähler nicht. Wer den Eintrag löscht, löscht auch die Zähler.
+- **Langzeitstatistik:** Alle vier eignen sich für die Karte „Statistikdiagramm“. Für „Einsätze je
+  Monat“ genügt „Alarme gesamt“ mit dem Zeitraum *Monat* und dem Wert *Änderung*.
 
 ### Verkehrsmittel wählen
 
@@ -973,6 +998,12 @@ Header-Namen, Schlüssel, Typen, Längen), nie Werte. Kein Geheimnis erscheint i
 Entitätsattributen, Entity-Unique-IDs oder den Logs der Integration. Die Diagnose ist
 redigiert.
 
+Eine eigene Datei unter `.storage` enthält zusätzlich die Zähler, damit sie einen Neustart
+überstehen: die Zahl der Alarme insgesamt sowie für Tag, Monat und Jahr, jeweils mit dem Datum des
+Periodenbeginns. Beim Tageszähler ist das der Tag des letzten Alarms. Uhrzeiten einzelner Alarme
+stehen dort nicht. Dazu kommen je Probealarm-Termin der Beginn des letzten Zeitfensters mit einem
+Eingang und die Zahl der Eingänge sowie das gewählte Verkehrsmittel.
+
 **Home-Assistant-Logs.**
 
 > [!WARNING]
@@ -1001,10 +1032,10 @@ recorder:
 Die Integration FF Agent selbst nennt Thema und Entität nie in Logs, Entitätsattributen oder
 der Diagnose.
 
-**Recorder.** Der Recorder speichert Alarmzeitpunkte, Rückmeldungen und die Auswahl des
-Verkehrsmittels, aus deren Verlauf sich Gewohnheiten ablesen lassen. Auch das sind
-personenbezogene Daten. Willst du sie nicht in der Datenbank haben, schließe die Entitäten
-aus. Beispiel für `configuration.yaml`:
+**Recorder.** Der Recorder speichert Alarmzeitpunkte, die Zahl der Alarme (auch in der
+Langzeitstatistik), Rückmeldungen und die Auswahl des Verkehrsmittels, aus deren Verlauf sich
+Gewohnheiten ablesen lassen. Auch das sind personenbezogene Daten. Willst du sie nicht in der
+Datenbank haben, schließe die Entitäten aus. Beispiel für `configuration.yaml`:
 
 ```yaml
 recorder:
@@ -1018,8 +1049,8 @@ Entity-IDs beginnen mit dem Namen des Eintrags in Kleinbuchstaben und mit Unters
 Beim Standardnamen „FF Agent“ ist das `*ff_agent*`; heißt dein Eintrag anders, setze den
 passenden Namen ein oder liste die IDs einzeln unter `entities:` auf. So findest du sie:
 *Einstellungen → Geräte & Dienste → FF Agent → Gerät → Entitäten*, oder *Einstellungen →
-Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 17 Entitäten
-(drei Binary-Sensoren, ein Event, ein Select, sechs Sensoren, sechs Buttons; sieben davon sind ohne
+Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 21 Entitäten
+(drei Binary-Sensoren, ein Event, ein Select, zehn Sensoren, sechs Buttons; sieben davon sind ohne
 Probealarm-Termin versteckt).
 
 ## Bekannte Einschränkungen
@@ -1672,6 +1703,8 @@ All entities belong to one device per entry (type service).
 | Mission active (earlier "Alarm active") | Binary sensor | On at a real mission and at "Simulate mission". Off after the reset time, with "Reset alarm", after a restart or reload. A scheduled test does not switch it on; only the call after the number x does. With the German interface the entity is `binary_sensor.ff_agent_einsatz_aktiv`; existing entries keep `binary_sensor.ff_agent_alarm_aktiv`. |
 | Scheduled test active | Binary sensor | On at a scheduled test and at "Simulate scheduled test". Off at the end of the time window, after 5 minutes for "Simulate scheduled test", with "Reset scheduled test", after a restart or reload. Hidden while no time is set up. |
 | Last alarm | Sensor (timestamp) | Time of the last alarm counted as real. Scheduled tests and simulations do not count. Survives a restart. |
+| Total alarms | Sensor (counter) | Number of all alarms counted as real, starting at 0. See [Counting alarms](#counting-alarms). |
+| Alarms today, Alarms this month, Alarms this year | Sensor (counter) | The same count for the current day, month and year. Goes to 0 at midnight when the next period starts. |
 | Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Hidden while no time is set up. |
 | Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Hidden while its time is missing. |
 | Last reply | Sensor | `Accepted`, `Declined` or `Failed` |
@@ -1684,7 +1717,7 @@ All entities belong to one device per entry (type service).
 | Simulate scheduled test | Button | Triggers a scheduled test in Home Assistant only, for 5 minutes. Otherwise like "Simulate mission". Category diagnostic. Hidden while no time is set up. |
 | Alarm path connected | Binary sensor | On if Home Assistant can receive on the alarm path that is set up, off during an outage, unknown with an own address. Does not check the setup in FF Agent. Category diagnostic. Hidden while no alarm path is set up. See [Alarm path connected](#alarm-path-connected). |
 
-There are 17 entities. Without a scheduled test time, seven of them are **hidden**, not disabled:
+There are 21 entities. Without a scheduled test time, seven of them are **hidden**, not disabled:
 "Scheduled test active", "Last scheduled test", the three calls sensors, "Reset scheduled test" and
 "Simulate scheduled test". The filter for hidden entities is under *Settings → Devices & services →
 Entities*. The first time brings in the other scheduled-test entities, and each time brings its
@@ -1696,6 +1729,29 @@ depends on the name and the language (with the German interface, for example,
 `binary_sensor.ff_agent_einsatz_aktiv`; existing entries keep `binary_sensor.ff_agent_alarm_aktiv`). Find them under *Settings → Devices & services → FF
 Agent → device* and choose entities in automations through the interface instead of typing
 IDs.
+
+### Counting alarms
+
+"Total alarms", "Alarms today", "Alarms this month" and "Alarms this year" count every new alarm that
+counts as a real mission.
+
+| Call | Counted? |
+|---|---|
+| Alarm from FF Agent | Yes |
+| **Test alarm from FF Agent** and silent mission | **Yes.** Home Assistant cannot tell them apart from a real alarm |
+| Repetition within 30 seconds | No |
+| Scheduled test | No, only the call after the number x |
+| "Simulate mission", "Simulate scheduled test" and `ff_agent.simulate_alarm` | No |
+
+- **Start at 0:** counting starts with the installation of this function. Earlier alarms are missing.
+- **Day, month and year** follow the time zone of Home Assistant. What counts is the time at which the
+  alarm arrives. If Home Assistant was not running at midnight, the value is right after the start.
+- **A restart or reload** does not change the numbers. If Home Assistant crashes in the first second
+  after an alarm, that one can be missing. A repetition within 30 seconds counts once more if there
+  was a restart or reload in between.
+- **You cannot reset** the counters. Deleting the entry deletes them as well.
+- **Long-term statistics:** all four work with the "Statistics graph" card. For "missions per month",
+  "Total alarms" with the period *Month* and the value *Change* is enough.
 
 ### Choosing the mode of transport
 
@@ -2116,6 +2172,12 @@ the config entry. Of incoming calls only the **shape** is recorded (method, head
 keys, types, lengths), never values. No secret appears in entity attributes, entity unique
 IDs or the logs of the integration. The diagnostics are redacted.
 
+A separate file under `.storage` also holds the counters, so that they survive a restart: the
+number of alarms in total and for the day, month and year, each with the date on which the period
+started. For the daily counter that is the day of the last alarm. Times of individual alarms are not
+in it. For each scheduled test time it also holds the start of the last time window with a call and
+the number of calls, and in addition the chosen mode of transport.
+
 **Home Assistant logs.**
 
 > [!WARNING]
@@ -2144,8 +2206,9 @@ recorder:
 The FF Agent integration itself never names the topic or the entity in logs, entity
 attributes or the diagnostics.
 
-**Recorder.** The recorder stores alarm times, replies and the choice of the mode of transport,
-whose history can reveal habits. These are personal data as well.
+**Recorder.** The recorder stores alarm times, the number of alarms (also in the long-term
+statistics), replies and the choice of the mode of transport, whose history can reveal habits. These
+are personal data as well.
 If you do not want them in the database, exclude the entities. Example for
 `configuration.yaml`:
 
@@ -2161,7 +2224,7 @@ start with the name of the entry in lower case and with underscores. With the de
 "FF Agent" that is `*ff_agent*`; if your entry has another name, insert the matching name or
 list the IDs individually under `entities:`. This is how you find them: *Settings → Devices
 & services → FF Agent → device → entities*, or *Settings → Entities* with a search for the
-name of the entry. There are 17 entities (three binary sensors, one event, one select, six
+name of the entry. There are 21 entities (three binary sensors, one event, one select, ten
 sensors, six buttons; seven of them are hidden without a scheduled test time).
 
 ## Known limitations
