@@ -1,6 +1,6 @@
 """Buttons of the FF Agent integration.
 
-"accept", "decline", "reset alarm" and "simulate alarm".
+"accept" and "decline", a reset and a simulation for each of the two kinds of alarm.
 """
 
 from __future__ import annotations
@@ -11,9 +11,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    KEY_SIMULATE_SCHEDULED_TEST,
     SERVICE_ACCEPT,
     SERVICE_REJECT,
     SERVICE_RESET_ALARM,
+    SERVICE_RESET_SCHEDULED_TEST,
     SERVICE_SIMULATE_ALARM,
 )
 from .entity import FFAgentEntity
@@ -36,7 +38,9 @@ async def async_setup_entry(
             ReplyButton(entry, SERVICE_ACCEPT, ReplyAction.ACCEPT),
             ReplyButton(entry, SERVICE_REJECT, ReplyAction.REJECT),
             ResetAlarmButton(entry, SERVICE_RESET_ALARM),
+            ResetScheduledTestButton(entry),
             SimulateAlarmButton(entry, SERVICE_SIMULATE_ALARM),
+            SimulateScheduledTestButton(entry),
         ]
     )
 
@@ -63,18 +67,34 @@ class ReplyButton(FFAgentEntity, ButtonEntity):
 
 
 class ResetAlarmButton(FFAgentEntity, ButtonEntity):
-    """Switches "alarm active" off by hand.
+    """Switches "mission active" off by hand.
 
     Nothing is sent to FF Agent. Without an active alarm a press does nothing.
     """
 
     async def async_press(self) -> None:
-        """Switch "alarm active" off, if it is on."""
+        """Switch "mission active" off, if it is on."""
         self._manager.async_reset()
 
 
+class ResetScheduledTestButton(FFAgentEntity, ButtonEntity):
+    """Switches "scheduled test active" off by hand, before its window ends."""
+
+    def __init__(self, entry: FFAgentConfigEntry) -> None:
+        """Initialize the button."""
+        super().__init__(
+            entry,
+            SERVICE_RESET_SCHEDULED_TEST,
+            visible=bool(entry.runtime_data.schedules),
+        )
+
+    async def async_press(self) -> None:
+        """Switch "scheduled test active" off, if it is on."""
+        self._manager.async_reset_test()
+
+
 class SimulateAlarmButton(FFAgentEntity, ButtonEntity):
-    """Starts a simulated alarm to test automations.
+    """Simulates a mission to test automations.
 
     Nothing is sent to FF Agent. It is a diagnostic entity, so that it stands apart
     from "accept" and "decline" and does not show up in generated dashboards.
@@ -83,5 +103,23 @@ class SimulateAlarmButton(FFAgentEntity, ButtonEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     async def async_press(self) -> None:
-        """Start a simulated alarm; refused while a real alarm is active."""
+        """Simulate a mission; refused while an alarm of FF Agent is active."""
         self._manager.async_simulate()
+
+
+class SimulateScheduledTestButton(FFAgentEntity, ButtonEntity):
+    """Simulates a scheduled test to test automations. Nothing is sent to FF Agent."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, entry: FFAgentConfigEntry) -> None:
+        """Initialize the button."""
+        super().__init__(
+            entry,
+            KEY_SIMULATE_SCHEDULED_TEST,
+            visible=bool(entry.runtime_data.schedules),
+        )
+
+    async def async_press(self) -> None:
+        """Simulate a test; refused while an alarm of FF Agent is active."""
+        self._manager.async_simulate(scheduled_test=True)

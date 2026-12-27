@@ -152,29 +152,37 @@
       "reconfigure_successful_ntfy_other_address": "The alarm now comes through ntfy. **Note: The address differs from the previous dialog**, because the chosen entity uses another topic or another ntfy server. Enter this address in FF Agent (web UI > Automation > Personal webhooks): method GET, URL `{ntfy_publish_url}`, basic authentication, headers, content and query parameters empty.\n\nDelete a previous webhook with an older address (directly to Home Assistant or an old ntfy topic) in FF Agent; it no longer works.\n\nThe URL contains your secret topic. Enter it only in FF Agent.\n\nThe integration is reloaded; an alarm that is active at that moment is reset."
     },
     "create_entry": {
-      "cloud": "Done: Home Assistant is reachable through Home Assistant Cloud. Now just set up FF Agent:\n\n1. Open FF Agent in the browser: web UI > Automation > Personal webhooks > Add webhook.\n2. Type: Alarm, Webhook type: Generic webhook.\n3. Method: POST.\n4. URL: `{webhook_url}`\n5. Active: on; also for test alarms: on (for testing; automations then also run for test alarms); also for info alarms: off; schedule enabled: off.\n6. Leave basic authentication, content and query parameters empty, save.\n7. Check with a test alarm: \"Alarm active\" turns on in Home Assistant.\n\nThe URL is a secret. Enter it only in FF Agent.",
-      "external": "Done: Home Assistant is reachable through your own internet address. Now just set up FF Agent:\n\n1. Open FF Agent in the browser: web UI > Automation > Personal webhooks > Add webhook.\n2. Type: Alarm, Webhook type: Generic webhook.\n3. Method: POST.\n4. URL: `{webhook_url}`\n5. Active: on; also for test alarms: on (for testing; automations then also run for test alarms); also for info alarms: off; schedule enabled: off.\n6. Leave basic authentication, content and query parameters empty, save.\n7. Check with a test alarm: \"Alarm active\" turns on in Home Assistant.\n\nThe URL is a secret. Enter it only in FF Agent.",
+      "cloud": "Done: Home Assistant is reachable through Home Assistant Cloud. Now just set up FF Agent:\n\n1. Open FF Agent in the browser: web UI > Automation > Personal webhooks > Add webhook.\n2. Type: Alarm, Webhook type: Generic webhook.\n3. Method: POST.\n4. URL: `{webhook_url}`\n5. Active: on; also for test alarms: on (for testing; automations then also run for test alarms); also for info alarms: off; schedule enabled: off.\n6. Leave basic authentication, content and query parameters empty, save.\n7. Check with a test alarm: \"Mission active\" turns on in Home Assistant.\n\nThe URL is a secret. Enter it only in FF Agent.",
+      "external": "Done: Home Assistant is reachable through your own internet address. Now just set up FF Agent:\n\n1. Open FF Agent in the browser: web UI > Automation > Personal webhooks > Add webhook.\n2. Type: Alarm, Webhook type: Generic webhook.\n3. Method: POST.\n4. URL: `{webhook_url}`\n5. Active: on; also for test alarms: on (for testing; automations then also run for test alarms); also for info alarms: off; schedule enabled: off.\n6. Leave basic authentication, content and query parameters empty, save.\n7. Check with a test alarm: \"Mission active\" turns on in Home Assistant.\n\nThe URL is a secret. Enter it only in FF Agent.",
       "internal": "**Saved. Accepting and declining work, but alarms do not arrive yet.** Your Home Assistant is only reachable in your home network (`{webhook_url}`), and FF Agent is on the internet.\n\nThis is how you add the alarm later:\n\n1. Set up [Home Assistant Cloud]({cloud_url}) (called Home Assistant Link from December 2026) or enter your own internet address.\n2. Open \"Reconfigure\" of this entry and save. You then get the address and the settings for FF Agent.\n\nOr choose the free way through ntfy under \"Reconfigure\".\n\nOnly create the webhook in FF Agent once you have the new address.",
       "path_only": "**Saved. Accepting and declining work, but alarms do not arrive yet.** Home Assistant does not know an address of its own yet, only the path `{webhook_url}`, and FF Agent is on the internet.\n\nThis is how you add the alarm later:\n\n1. Set up [Home Assistant Cloud]({cloud_url}) (called Home Assistant Link from December 2026) or enter your own internet address.\n2. Open \"Reconfigure\" of this entry and save. You then get the address and the settings for FF Agent.\n\nOr choose the free way through ntfy under \"Reconfigure\".\n\nOnly create the webhook in FF Agent once you have the new address.",
       "ntfy_topic_unknown": "Done: The ntfy entity has been chosen, the setup is complete.\n\nThe integration cannot read the topic of this ntfy entity, so it shows no address. Create a webhook in FF Agent (web UI > Automation > Personal webhooks):\n\n- Type: Alarm\n- Webhook type: Generic webhook\n- Method: GET\n- URL: the service URL of your ntfy subscription followed by /TOPIC/trigger (TOPIC is the subscribed topic)\n- Active: on; schedule enabled: off\n- Basic authentication, headers, content and query parameters: empty\n\nThe topic is a secret. Enter the URL only in FF Agent.",
-      "ntfy": "Done: The ntfy entity has been found, the setup is complete.\n\nIf you created the webhook in FF Agent as shown in the guide (step 3), there is nothing left to do. Check the chain with a test alarm: \"Alarm active\" turns on in Home Assistant. You can look up the values for FF Agent at any time under \"Configure\".\n\n**Good to know:** The ntfy service sees when you are alerted, but no mission data. If Home Assistant or the internet connection is down when an alarm comes in, the alarm is lost, because ntfy does not deliver it later.",
-      "ntfy_other_address": "Done: The ntfy entity has been chosen, the setup is complete.\n\n**Note: The address for FF Agent differs from the previous dialog**, because the chosen entity uses another topic or another ntfy server. Create or correct the webhook in FF Agent (web UI > Automation > Personal webhooks) with these values:\n\n- Type: Alarm\n- Webhook type: Generic webhook\n- Method: GET\n- URL: `{ntfy_publish_url}`\n- Active: on\n- Also for test alarms: on (for testing; automations then also run for test alarms)\n- Also for info alarms: off\n- Schedule enabled: off\n- Basic authentication, headers, content and query parameters: empty\n\nThe URL contains your secret topic. Enter it only in FF Agent.\n\nThen check with a test alarm that \"Alarm active\" turns on.\n\n**Good to know:** The ntfy service sees when you are alerted, but no mission data. If Home Assistant or the internet connection is down when an alarm comes in, the alarm is lost, because ntfy does not deliver it later."
+      "ntfy": "Done: The ntfy entity has been found, the setup is complete.\n\nIf you created the webhook in FF Agent as shown in the guide (step 3), there is nothing left to do. Check the chain with a test alarm: \"Mission active\" turns on in Home Assistant. You can look up the values for FF Agent at any time under \"Configure\".\n\n**Good to know:** The ntfy service sees when you are alerted, but no mission data. If Home Assistant or the internet connection is down when an alarm comes in, the alarm is lost, because ntfy does not deliver it later.",
+      "ntfy_other_address": "Done: The ntfy entity has been chosen, the setup is complete.\n\n**Note: The address for FF Agent differs from the previous dialog**, because the chosen entity uses another topic or another ntfy server. Create or correct the webhook in FF Agent (web UI > Automation > Personal webhooks) with these values:\n\n- Type: Alarm\n- Webhook type: Generic webhook\n- Method: GET\n- URL: `{ntfy_publish_url}`\n- Active: on\n- Also for test alarms: on (for testing; automations then also run for test alarms)\n- Also for info alarms: off\n- Schedule enabled: off\n- Basic authentication, headers, content and query parameters: empty\n\nThe URL contains your secret topic. Enter it only in FF Agent.\n\nThen check with a test alarm that \"Mission active\" turns on.\n\n**Good to know:** The ntfy service sees when you are alerted, but no mission data. If Home Assistant or the internet connection is down when an alarm comes in, the alarm is lost, because ntfy does not deliver it later."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "FF Agent: Options",
+        "description": "What do you want to set up?",
+        "menu_options": {
+          "settings": "General settings",
+          "test_schedules": "Regular tests"
+        }
+      },
+      "settings": {
+        "title": "FF Agent: Options",
         "description": "**Webhook access for FF Agent**\n\n- URL: `{webhook_url}`\n- Kind of address: `{url_kind}` (cloud = Home Assistant Cloud, external = own internet address, internal = internal only, path_only = path only)\n- Header name: `{token_header}`\n- Token: `{token}`\n\nIn FF Agent (web UI > Automation > Personal webhooks) use these values: Type Alarm, Webhook type Generic webhook, Method POST, the URL from above, Active on, Schedule off, Basic authentication, content and query parameters empty. You only need the header with the token if \"Require additional token\" below is on.\n\nIf the kind above is `internal` or `path_only`, FF Agent cannot reach the address. Set up [Home Assistant Cloud]({cloud_url}) and then open \"Reconfigure\", or switch to the free way through ntfy there.\n\nThe URL and the token are secrets. Do not share them or screenshots of this page.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
         "data": {
           "require_token": "Require additional token",
-          "reset_minutes": "Reset time of \"Alarm active\"",
+          "reset_minutes": "Reset time of \"Mission active\"",
           "default_transport": "Default transport",
           "location_source": "Location source"
         },
         "data_description": {
           "require_token": "Only turn this on once the header is entered in FF Agent and a test alarm shows `x-ff-agent-token` under `header_names` in the diagnostics. Recommended if automations control gates or doors. Calls without a valid token are rejected then.",
-          "reset_minutes": "Minutes without a new alarm after which \"Alarm active\" turns off again (1 to 1440).",
+          "reset_minutes": "Minutes without a new alarm after which \"Mission active\" turns off again (1 to 1440).",
           "default_transport": "Sent with an acceptance if the action does not name a transport.",
           "location_source": "Where the location comes from that is sent with an acceptance. For \"Enter coordinates manually\" and \"Person or device tracker\" the next step asks for the values. Changing the source deletes the values of the old source."
         }
@@ -183,12 +191,12 @@
         "title": "FF Agent: Options",
         "description": "**Alarm through ntfy**\n\n- Entity: `{ntfy_entity}`\n- Address for FF Agent: `{ntfy_publish_url}` (method GET)\n\nIn FF Agent (web UI > Automation > Personal webhooks) use these values: Type Alarm, Webhook type Generic webhook, Method GET, the address from above, Active on, Schedule off, basic authentication, headers, content and query parameters empty.\n\nThere is no additional token with ntfy. The topic in the address is the only protection: do not share it or screenshots of this page. You change the way, the entity or the topic under \"Reconfigure\".\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
         "data": {
-          "reset_minutes": "Reset time of \"Alarm active\"",
+          "reset_minutes": "Reset time of \"Mission active\"",
           "default_transport": "Default transport",
           "location_source": "Location source"
         },
         "data_description": {
-          "reset_minutes": "Minutes without a new alarm after which \"Alarm active\" turns off again (1 to 1440).",
+          "reset_minutes": "Minutes without a new alarm after which \"Mission active\" turns off again (1 to 1440).",
           "default_transport": "Sent with an acceptance if the action does not name a transport.",
           "location_source": "Where the location comes from that is sent with an acceptance. For \"Enter coordinates manually\" and \"Person or device tracker\" the next step asks for the values. Changing the source deletes the values of the old source."
         }
@@ -214,17 +222,84 @@
         "data_description": {
           "location_entity": "A person or a device tracker, for example your phone."
         }
+      },
+      "test_schedules": {
+        "title": "FF Agent: Regular tests",
+        "description": "{schedules}\n\nAlarms from FF Agent at these times turn on \"Scheduled test active\" instead of \"Mission active\". You can add up to three times.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\nOne test can cause several calls, for example one per group. How many depends on FF Agent and your dispatch centre. For each time you can set how many calls count as a test; every further one then counts as a real mission.",
+        "menu_options": {
+          "add_schedule": "Add a time",
+          "edit_schedule": "Change a time",
+          "delete_schedule": "Delete a time"
+        }
+      },
+      "add_schedule": {
+        "title": "FF Agent: Add a time",
+        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "data": {
+          "frequency": "Frequency",
+          "weekday": "Weekday",
+          "time": "Start",
+          "duration": "Length of the time window",
+          "limit_enabled": "Treat further alarms in the time window as a real mission",
+          "test_calls": "Calls that count as a test"
+        },
+        "data_description": {
+          "frequency": "Every week or once a month, for example on the last Saturday.",
+          "weekday": "The day on which the time window starts.",
+          "time": "Time of day in the time zone of Home Assistant.",
+          "duration": "1 to 60 minutes from the start.",
+          "limit_enabled": "If this is off, all alarms in the time window count as a scheduled test.",
+          "test_calls": "Only needed if the switch above is on (1 to 50). One test can cause several calls, for example one per group. How many depends on FF Agent and your dispatch centre. Try it out: the sensor \"Calls during the last test\" shows the number to enter here. With 4, the 5th call counts as a real mission."
+        }
+      },
+      "edit_schedule": {
+        "title": "FF Agent: Change a time",
+        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "data": {
+          "frequency": "Frequency",
+          "weekday": "Weekday",
+          "time": "Start",
+          "duration": "Length of the time window",
+          "limit_enabled": "Treat further alarms in the time window as a real mission",
+          "test_calls": "Calls that count as a test"
+        },
+        "data_description": {
+          "frequency": "Every week or once a month, for example on the last Saturday.",
+          "weekday": "The day on which the time window starts.",
+          "time": "Time of day in the time zone of Home Assistant.",
+          "duration": "1 to 60 minutes from the start.",
+          "limit_enabled": "If this is off, all alarms in the time window count as a scheduled test.",
+          "test_calls": "Only needed if the switch above is on (1 to 50). One test can cause several calls, for example one per group. How many depends on FF Agent and your dispatch centre. Try it out: the sensor \"Calls during the last test\" shows the number to enter here. With 4, the 5th call counts as a real mission."
+        }
+      },
+      "choose_schedule": {
+        "title": "FF Agent: Choose a time",
+        "description": "Which time do you mean?",
+        "data": {
+          "schedule": "Time"
+        },
+        "data_description": {
+          "schedule": "The time you want to change or delete."
+        }
+      },
+      "delete_schedule": {
+        "title": "FF Agent: Delete a time",
+        "description": "Delete **{schedule}**? Alarms at this time then count as a real mission.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**"
       }
     },
     "error": {
       "invalid_latitude": "The latitude must be between -90 and 90.",
-      "invalid_longitude": "The longitude must be between -180 and 180."
+      "invalid_longitude": "The longitude must be between -180 and 180.",
+      "test_calls_required": "Enter how many calls count as a test, or turn off \"Treat further alarms in the time window as a real mission\"."
     }
   },
   "entity": {
     "binary_sensor": {
       "alarm": {
-        "name": "Alarm active"
+        "name": "Mission active"
+      },
+      "scheduled_test": {
+        "name": "Scheduled test active"
       }
     },
     "button": {
@@ -238,7 +313,13 @@
         "name": "Reset alarm"
       },
       "simulate_alarm": {
-        "name": "Simulate alarm"
+        "name": "Simulate mission"
+      },
+      "reset_scheduled_test": {
+        "name": "Reset scheduled test"
+      },
+      "simulate_scheduled_test": {
+        "name": "Simulate scheduled test"
       }
     },
     "event": {
@@ -252,6 +333,9 @@
           },
           "simulated": {
             "name": "Simulated alarm"
+          },
+          "scheduled_test": {
+            "name": "Scheduled test"
           }
         }
       }
@@ -267,6 +351,18 @@
           "rejected": "Declined",
           "failed": "Failed"
         }
+      },
+      "last_scheduled_test": {
+        "name": "Last scheduled test"
+      },
+      "scheduled_test_calls_1": {
+        "name": "Calls during the last test (time 1)"
+      },
+      "scheduled_test_calls_2": {
+        "name": "Calls during the last test (time 2)"
+      },
+      "scheduled_test_calls_3": {
+        "name": "Calls during the last test (time 3)"
       }
     }
   },
@@ -278,13 +374,16 @@
       "message": "FF Agent answered with HTTP status {status}. The reply was probably not recorded. Check in FF Agent whether a reply is possible for the current mission."
     },
     "simulated_alarm_active": {
-      "message": "A simulated alarm is running, so nothing was sent to FF Agent. End it with \"Reset alarm\" to accept or decline again."
+      "message": "A test from Home Assistant is running, so nothing was sent to FF Agent. End it with \"Reset alarm\" or \"Reset scheduled test\" to accept or decline again."
     },
     "real_alarm_active": {
-      "message": "A real alarm is active. You can simulate an alarm once \"Alarm active\" is off."
+      "message": "A real alarm is active. You can start your own test once \"Mission active\" is off."
     },
     "invalid_transport": {
       "message": "The mode of transport \"{transport}\" is not supported. Supported are car, feet (on foot) and bicycle."
+    },
+    "scheduled_test_active": {
+      "message": "A scheduled test from FF Agent is running. Reset it first or wait for the end of the time window."
     }
   },
   "selector": {
@@ -307,6 +406,40 @@
         "car": "Car",
         "feet": "On foot",
         "bicycle": "Bicycle"
+      }
+    },
+    "frequency": {
+      "options": {
+        "weekly": "every week",
+        "first": "first of the month",
+        "second": "second of the month",
+        "third": "third of the month",
+        "fourth": "fourth of the month",
+        "last": "last of the month"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "schedule_overview": {
+      "options": {
+        "all": "Time {slot}: {frequency}, {weekday}, {time}, {duration} min",
+        "limited": "Time {slot}: {frequency}, {weekday}, {time}, {duration} min, up to {test_calls} calls",
+        "none": "No time set up yet"
+      }
+    },
+    "simulate_kind": {
+      "options": {
+        "mission": "Mission",
+        "scheduled_test": "Scheduled test"
       }
     }
   },
@@ -345,7 +478,7 @@
     },
     "reset_alarm": {
       "name": "Reset alarm",
-      "description": "Turns \"Alarm active\" of one person off right away and stops the reset time. \"Last alarm\" stays. Nothing happens without an active alarm. Nothing is sent to FF Agent.",
+      "description": "Turns \"Mission active\" of one person off right away and stops the reset time. \"Last alarm\" stays. Nothing happens without an active alarm. Nothing is sent to FF Agent.",
       "fields": {
         "config_entry_id": {
           "name": "Entry",
@@ -355,11 +488,25 @@
     },
     "simulate_alarm": {
       "name": "Simulate alarm",
-      "description": "Triggers an alarm in Home Assistant only, so you can test your automations. They really run. Nothing is sent to FF Agent. Accepting and declining are blocked until the simulated alarm ends.",
+      "description": "Triggers a simulated mission or scheduled test in Home Assistant only, so you can test your automations. They really run. Nothing is sent to FF Agent. Accepting and declining are blocked until the simulation ends.",
       "fields": {
         "config_entry_id": {
           "name": "Entry",
           "description": "The FF Agent entry of the person the simulated alarm is for."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "Mission turns on \"Mission active\", Scheduled test turns on \"Scheduled test active\" for 5 minutes. Mission is the default."
+        }
+      }
+    },
+    "reset_scheduled_test": {
+      "name": "Reset scheduled test",
+      "description": "Turns \"Scheduled test active\" of one person off right away, before the time window ends. Further calls are still counted. Nothing happens without an active test. Nothing is sent to FF Agent.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The FF Agent entry of the person whose scheduled test is reset."
         }
       }
     }

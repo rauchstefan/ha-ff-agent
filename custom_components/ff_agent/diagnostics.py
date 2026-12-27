@@ -9,6 +9,7 @@ the outcome: no address, no coordinates.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -46,15 +47,32 @@ def _stats(alarm: AlarmManager | None) -> dict[str, Any] | None:
     }
 
 
-def _alarm(alarm: AlarmManager | None) -> dict[str, Any] | None:
+def _isoformat(value: datetime | None) -> str | None:
+    """Return a time as JSON-serializable data."""
+    return value.isoformat() if value else None
+
+
+def _alarm(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
     """Return the state and the counters of the alarm logic."""
-    if alarm is None:
+    if runtime_data is None:
         return None
+    alarm = runtime_data.alarm
+    store = runtime_data.store
     return {
         "active": alarm.active,
         "simulated": alarm.simulated,
-        "last_alarm": alarm.last_alarm.isoformat() if alarm.last_alarm else None,
-        "active_until": alarm.active_until.isoformat() if alarm.active_until else None,
+        "last_alarm": _isoformat(alarm.last_alarm),
+        "active_until": _isoformat(alarm.active_until),
+        "scheduled_test_active": alarm.test_active,
+        "last_scheduled_test": _isoformat(alarm.last_scheduled_test),
+        # The schedules themselves are part of the entry options.
+        "schedules": {
+            str(slot): {
+                "window_start": _isoformat(store.window_start(slot)),
+                "calls": store.count(slot),
+            }
+            for slot in runtime_data.schedules
+        },
         "alarms_total": alarm.alarms_total,
         "deduplicated_total": alarm.deduplicated_total,
         "dedup_seconds": DEDUP_SECONDS,
@@ -135,6 +153,6 @@ async def async_get_config_entry_diagnostics(
         "webhook": _webhook(hass, entry) if source == SOURCE_WEBHOOK else None,
         "ntfy": _ntfy(hass, entry, runtime_data) if source == SOURCE_NTFY else None,
         "stats": _stats(alarm),
-        "alarm": _alarm(alarm),
+        "alarm": _alarm(runtime_data),
         "reply": _reply(reply),
     }

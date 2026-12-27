@@ -47,6 +47,13 @@ reset_alarm:
       selector:
         config_entry:
           integration: ff_agent
+reset_scheduled_test:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: ff_agent
 simulate_alarm:
   fields:
     config_entry_id:
@@ -54,3 +61,13 @@ simulate_alarm:
       selector:
         config_entry:
           integration: ff_agent
+    kind:
+      required: false
+      default: mission
+      example: scheduled_test
+      selector:
+        select:
+          options:
+            - mission
+            - scheduled_test
+          translation_key: simulate_kind

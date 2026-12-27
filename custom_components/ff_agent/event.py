@@ -8,6 +8,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    ATTR_SCHEDULED_TEST,
     ATTR_SIMULATED,
     EVENT_TYPE_ALARM,
     SIGNAL_ALARM,
@@ -32,9 +33,10 @@ async def async_setup_entry(
 class AlarmEventEntity(FFAgentEntity, EventEntity):
     """Triggers once for every new alarm, after the deduplication, or a simulated one.
 
-    This is the primary trigger for automations. The only attribute of the event is
-    "simulated". There is no mission data: it would be stored in core.restore_state,
-    and there is none anyway.
+    This is the primary trigger for automations. The event has two independent
+    attributes: "simulated" (started by the user, nothing goes to FF Agent) and
+    "scheduled_test" (to be treated as a regular test). There is no mission data: it
+    would be stored in core.restore_state, and there is none anyway.
     """
 
     _attr_event_types = [EVENT_TYPE_ALARM]
@@ -62,17 +64,20 @@ class AlarmEventEntity(FFAgentEntity, EventEntity):
         )
 
     @callback
-    def _handle_alarm(self, _alarm: AlarmEvent) -> None:
-        """Trigger the event for a real alarm."""
-        self._async_trigger(simulated=False)
+    def _handle_alarm(self, alarm: AlarmEvent) -> None:
+        """Trigger the event for an alarm of FF Agent."""
+        self._async_trigger(simulated=False, scheduled_test=alarm.scheduled_test)
 
     @callback
-    def _handle_simulated_alarm(self) -> None:
+    def _handle_simulated_alarm(self, scheduled_test: bool) -> None:
         """Trigger the event for a simulated alarm."""
-        self._async_trigger(simulated=True)
+        self._async_trigger(simulated=True, scheduled_test=scheduled_test)
 
     @callback
-    def _async_trigger(self, *, simulated: bool) -> None:
+    def _async_trigger(self, *, simulated: bool, scheduled_test: bool) -> None:
         """Trigger the event. The state is not written by the trigger itself."""
-        self._trigger_event(EVENT_TYPE_ALARM, {ATTR_SIMULATED: simulated})
+        self._trigger_event(
+            EVENT_TYPE_ALARM,
+            {ATTR_SIMULATED: simulated, ATTR_SCHEDULED_TEST: scheduled_test},
+        )
         self.async_write_ha_state()

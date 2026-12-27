@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Literal
@@ -11,8 +11,10 @@ from homeassistant.config_entries import ConfigEntry
 
 if TYPE_CHECKING:
     from .alarm import AlarmManager
+    from .entry_store import EntryStore
     from .ntfy_source import NtfyAlarmSource
     from .reply import ReplyClient
+    from .schedule import AlarmSchedule
 
 type BodyKind = Literal["empty", "json", "form", "text", "binary"]
 
@@ -54,13 +56,16 @@ class WebhookCall:
 
 @dataclass(frozen=True, slots=True)
 class AlarmEvent:
-    """A recognized alarm: a webhook call that was not a duplicate.
+    """A recognized alarm: a call that was not a duplicate.
+
+    ``scheduled_test`` is True if it counts as a regular test (see schedule.py).
 
     It carries no mission data. A later ``details`` field is the extension point for
     mission details (see docs/architektur.md).
     """
 
     received_at: datetime
+    scheduled_test: bool = False
 
 
 class ReplyAction(StrEnum):
@@ -140,6 +145,8 @@ class FFAgentData:
 
     alarm: AlarmManager
     reply: ReplyClient
+    store: EntryStore
+    schedules: dict[int, AlarmSchedule] = field(default_factory=dict)
     # The listener on the ntfy entity; None in webhook mode or without a valid entity.
     source: NtfyAlarmSource | None = None
 
