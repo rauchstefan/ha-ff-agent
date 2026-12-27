@@ -603,3 +603,100 @@ async def test_no_secret_of_the_ntfy_path(
     dumped = json.dumps([state.as_dict_json.decode(), ours])
     for secret in (NTFY_TOPIC, NTFY_ENTITY_ID, "ntfy.sh"):
         assert secret not in dumped
+
+
+@pytest.mark.usefixtures("external_url")
+async def test_no_secret_of_the_own_address(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The external address is neither shown nor logged."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.ff_agent")
+    await async_setup_entry(hass, mock_config_entry)
+    await _set_external_url(hass, None)
+    await _set_external_url(hass, EXTERNAL_URL)
+
+    state = _state(hass, mock_config_entry)
+    diagnostics = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+    assert diagnostics["alarm_path"] == {
+        "connected": None,
+        "path": "own_address",
+        "reason": "not_verifiable",
+    }
+    ours = " ".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith("custom_components.ff_agent")
+    )
+    assert "not_verifiable" in ours
+    dumped = json.dumps([state.as_dict_json.decode(), diagnostics["alarm_path"], ours])
+    for secret in (EXTERNAL_URL, WEBHOOK_ID, HEADER_TOKEN, REPLY_ID):
+        assert secret not in dumped
+
+
+# --- Without the entity, without cloud calls ------------------------------------
+
+
+async def test_the_sensor_never_calls_the_cloud(
+    hass: HomeAssistant, cloud: dict[str, Any], cloudhook_entry: MockConfigEntry
+) -> None:
+    """Following the path creates and deletes no address, not even a lost one."""
+    await async_setup_entry(hass, cloudhook_entry)
+    fire_cloud_connection(cloud, False)
+    fire_cloud_connection(cloud, True)
+    fire_cloudhooks(cloud, {})
+    await hass.async_block_till_done()
+    await _reload(hass, cloudhook_entry)
+
+    cloud["get_or_create"].assert_not_awaited()
+    cloud["delete"].assert_not_awaited()
+
+
+async def test_lost_cloudhook_is_noticed_with_a_disabled_sensor(
+    hass: HomeAssistant, cloud: dict[str, Any], cloudhook_entry: MockConfigEntry
+) -> None:
+    """The monitor does not depend on the entity."""
+    await async_setup_entry(hass, cloudhook_entry)
+    er.async_get(hass).async_update_entity(
+        _registry_entry(hass, cloudhook_entry).entity_id,
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    await _reload(hass, cloudhook_entry)
+
+    fire_cloudhooks(cloud, {})
+    await hass.async_block_till_done()
+
+    assert cloudhook_entry.data[CONF_CLOUDHOOK_URL] is None
+
+
+@pytest.mark.usefixtures("external_url")
+async def test_unload_stops_following_the_external_address(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """After the unload a change of the configuration is not looked at anymore."""
+    await async_setup_entry(hass, mock_config_entry)
+    monitor = mock_config_entry.runtime_data.path
+    before = monitor.status
+
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await _set_external_url(hass, None)
+
+    assert monitor.status == before
+
+
+async def test_unload_stops_following_the_ntfy_entity(
+    hass: HomeAssistant, ntfy_entry: MockConfigEntry
+) -> None:
+    """After the unload a state of the ntfy entity is not looked at anymore."""
+    hass.states.async_set(NTFY_ENTITY_ID, "unknown")
+    await async_setup_entry(hass, ntfy_entry)
+    monitor = ntfy_entry.runtime_data.path
+    # Stopping the source would change the reason at the next look.
+    before = monitor.status
+
+    assert await hass.config_entries.async_unload(ntfy_entry.entry_id)
+    hass.states.async_set(NTFY_ENTITY_ID, "unavailable")
+    await hass.async_block_till_done()
+
+    assert monitor.status == before
