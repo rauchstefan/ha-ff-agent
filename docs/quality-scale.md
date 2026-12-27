@@ -4,7 +4,8 @@ Stand 2026-10-17, PR 6 (`261017-mvp-6-doku-qualitaet`); Nachweise zu den Actions
 2026-12-26 (`261226-probealarm`); Blueprints bei `docs-examples` ergänzt am 2026-12-26
 (`261226-blueprints`); geplante Probealarme ergänzt am 2026-12-27
 (`261227-probealarm-zeitfenster`); Sensor „Alarmweg verbunden“ ergänzt am 2026-12-27
-(`261226-verbindungssensor`).
+(`261226-verbindungssensor`); Select „Verkehrsmittel“ ergänzt am 2026-12-27
+(`261017-zusage-standort-transport`).
 
 **Quelle der Regelliste:** <https://contributors.home-assistant.io/core/quality-scale/rules/>,
 abgerufen am 2026-10-17 und vom Projektleiter geprüft. Die Liste umfasst 54 Regeln (Bronze
@@ -53,7 +54,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `entity-unavailable` | exempt | Offiziell gilt die Ausnahme nur für Integrationen ohne Entitäten. Inhaltlich trägt sie trotzdem: Die Daten kommen per Push, es gibt keine Verbindung, deren Abbruch man erkennen könnte. Fehler der Buttons sind Action-Fehler, keine Nichtverfügbarkeit. Einen Ausfall des Alarmwegs, soweit Home Assistant ihn kennt, meldet „Alarmweg verbunden“ als „aus“ statt „nicht verfügbar“, damit Automationen darauf reagieren. |
 | `integration-owner` | done | `codeowners` in `manifest.json` |
 | `log-when-unavailable` | exempt | Gleiche Begründung wie `entity-unavailable`: Push, keine Verbindung. |
-| `parallel-updates` | done | `PARALLEL_UPDATES = 0` in `binary_sensor.py`, `event.py`, `sensor.py`; `= 1` in `button.py` |
+| `parallel-updates` | done | `PARALLEL_UPDATES = 0` in `binary_sensor.py`, `event.py`, `select.py`, `sensor.py`; `= 1` in `button.py` |
 | `reauthentication-flow` | todo | Zurückgestellt, bis bekannt ist, wie FF Agent eine ungültige UUID beantwortet (Annahme A7, ADR 0002). Bis dahin ersetzt *Neu konfigurieren* den Ablauf. |
 | `test-coverage` | done | Gate `--cov-fail-under=95` in `pyproject.toml`, Stand 2026-10-17: 100 % |
 

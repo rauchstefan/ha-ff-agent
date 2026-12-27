@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from .ntfy_source import NtfyAlarmSource
     from .reply import ReplyClient
     from .schedule import AlarmSchedule
+    from .transport import TransportSelection
 
 type BodyKind = Literal["empty", "json", "form", "text", "binary"]
 
@@ -106,6 +107,14 @@ class ReplyResult:
 
 
 @dataclass(frozen=True, slots=True)
+class TransportChoice:
+    """A chosen mode of transport and the default of the options at that time."""
+
+    value: str
+    default: str
+
+
+@dataclass(frozen=True, slots=True)
 class NtfySubscription:
     """An ntfy subscription as read from the entity registry and the ntfy entry.
 
@@ -147,6 +156,7 @@ class FFAgentData:
     alarm: AlarmManager
     reply: ReplyClient
     store: EntryStore
+    transport: TransportSelection
     schedules: dict[int, AlarmSchedule] = field(default_factory=dict)
     # The listener on the ntfy entity; None in webhook mode or without a valid entity.
     source: NtfyAlarmSource | None = None

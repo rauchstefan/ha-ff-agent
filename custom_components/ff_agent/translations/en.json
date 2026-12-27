@@ -21,7 +21,7 @@
           "location_source": "Location source"
         },
         "data_description": {
-          "default_transport": "Sent with every acceptance if the action does not name a transport.",
+          "default_transport": "Starting value of the entity \"Mode of transport\". Sent with an acceptance as long as nothing else is chosen there or in the action. Another default replaces the choice there.",
           "location_source": "Where the location comes from that is sent with every acceptance. For \"Enter coordinates manually\" and \"Person or device tracker\" another step follows. The location is personal data."
         }
       },
@@ -183,7 +183,7 @@
         "data_description": {
           "require_token": "Only turn this on once the header is entered in FF Agent and a test alarm shows `x-ff-agent-token` under `header_names` in the diagnostics. Recommended if automations control gates or doors. Calls without a valid token are rejected then.",
           "reset_minutes": "Minutes without a new alarm after which \"Mission active\" turns off again (1 to 1440).",
-          "default_transport": "Sent with an acceptance if the action does not name a transport.",
+          "default_transport": "Starting value of the entity \"Mode of transport\". Sent with an acceptance as long as nothing else is chosen there or in the action. Another default replaces the choice there.",
           "location_source": "Where the location comes from that is sent with an acceptance. For \"Enter coordinates manually\" and \"Person or device tracker\" the next step asks for the values. Changing the source deletes the values of the old source."
         }
       },
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "reset_minutes": "Minutes without a new alarm after which \"Mission active\" turns off again (1 to 1440).",
-          "default_transport": "Sent with an acceptance if the action does not name a transport.",
+          "default_transport": "Starting value of the entity \"Mode of transport\". Sent with an acceptance as long as nothing else is chosen there or in the action. Another default replaces the choice there.",
           "location_source": "Where the location comes from that is sent with an acceptance. For \"Enter coordinates manually\" and \"Person or device tracker\" the next step asks for the values. Changing the source deletes the values of the old source."
         }
       },
@@ -365,6 +365,16 @@
         }
       }
     },
+    "select": {
+      "transport": {
+        "name": "Mode of transport",
+        "state": {
+          "car": "Car",
+          "feet": "On foot",
+          "bicycle": "Bicycle"
+        }
+      }
+    },
     "sensor": {
       "last_alarm": {
         "name": "Last alarm"
@@ -478,7 +488,7 @@
   "services": {
     "accept": {
       "name": "Accept",
-      "description": "Accepts the current mission for one person. Without a mode of transport the default of the entry is used; a location is only sent if you enter it here or choose a location source in the options.",
+      "description": "Accepts the current mission for one person. Without a mode of transport the choice of the entity \"Mode of transport\" applies; a location is only sent if you enter it here or choose a location source in the options.",
       "fields": {
         "config_entry_id": {
           "name": "Entry",
@@ -486,7 +496,7 @@
         },
         "transport": {
           "name": "Mode of transport",
-          "description": "How the person gets to the mission: by car, on foot or by bicycle."
+          "description": "How the person gets to the mission: by car, on foot or by bicycle. Without it the choice of the entity \"Mode of transport\" applies. A value given here does not change it."
         },
         "latitude": {
           "name": "Latitude",

@@ -196,8 +196,8 @@ Schritt für Schritt durch den gewählten Weg. Wechseln kannst du später jederz
    Die Integration sendet dabei **nichts** an FF Agent, denn jeder Test wäre eine echte
    Zusage.
 3. **Zusage-Einstellungen wählen.** Der Schritt „Zusage: Verkehrsmittel und Standort“ fragt:
-   - **Standard-Verkehrsmittel:** „Auto“, „Zu Fuß“ oder „Fahrrad“. Es wird bei jeder
-     Zusage mitgesendet, wenn die Action keines angibt.
+   - **Standard-Verkehrsmittel:** „Auto“, „Zu Fuß“ oder „Fahrrad“. Es ist der
+     Ausgangswert der Entität „Verkehrsmittel“, mit der du es später umstellst.
    - **Standortquelle:** woher der Standort kommt, der bei jeder Zusage mitgesendet wird.
      Zur Auswahl stehen:
      - **Kein Standort** (Standard): Es wird kein Standort gesendet.
@@ -342,7 +342,7 @@ zurück erhalten).
 |---|---|
 | Zusatz-Token verlangen | Wie oben. Standard: aus. |
 | Rücksetzzeit „Einsatz aktiv“ | Minuten ohne neuen Alarm, nach denen „Einsatz aktiv“ ausgeht (1 bis 1440, Standard 30). Ein neuer Alarm startet die Zeit neu. Für „Probealarm aktiv“ gilt sie nicht. |
-| Standard-Verkehrsmittel | Wird beim Zusagen gesendet, wenn die Action keines angibt. Zur Auswahl stehen „Auto“, „Zu Fuß“ und „Fahrrad“. |
+| Standard-Verkehrsmittel | Ausgangswert der Entität „Verkehrsmittel“: „Auto“, „Zu Fuß“ oder „Fahrrad“. Ein anderer Standard gilt sofort und ersetzt die Auswahl dort. Siehe [Verkehrsmittel wählen](#verkehrsmittel-wählen). |
 | Standortquelle | „Kein Standort“ (Standard), „Zuhause-Position von Home Assistant“ (wird beim Zusagen gelesen), „Koordinaten manuell eingeben“ (Breiten- und Längengrad in Dezimalgrad) oder „Person oder Geräte-Tracker (Live-Standort)“. Ein Wechsel der Quelle löscht die Werte der alten Quelle. Bestehende Einträge mit Standort-Entität laufen unverändert weiter. |
 
 > [!IMPORTANT]
@@ -525,7 +525,8 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Versteckt, solange kein Termin eingerichtet ist. |
 | Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin versteckt, solange der Termin fehlt. |
 | Letzte Rückmeldung | Sensor | `Zugesagt`, `Abgesagt` oder `Fehlgeschlagen` |
-| Zusagen | Button | Sagt mit Standard-Verkehrsmittel und optional Standort zu |
+| Verkehrsmittel | Select | „Auto“, „Zu Fuß“ oder „Fahrrad“: was beim Zusagen gesendet wird. Die Auswahl bleibt bis zur nächsten Änderung. Siehe [Verkehrsmittel wählen](#verkehrsmittel-wählen). |
+| Zusagen | Button | Sagt mit dem gewählten Verkehrsmittel und optional Standort zu |
 | Absagen | Button | Sagt ab |
 | Alarm zurücksetzen | Button | Schaltet „Einsatz aktiv“ sofort aus und beendet die Rücksetzzeit. „Letzter Alarm“ bleibt, und das 30-Sekunden-Fenster gegen Doppelalarme läuft weiter: Eine Wiederholung desselben Alarms schaltet „Einsatz aktiv“ nicht wieder ein, ein neuer Alarm danach schon. Beendet „Einsatz testen“ und hebt seine Sperre auf. Ohne aktiven Einsatz passiert nichts, an FF Agent wird nichts gesendet. |
 | Geplanten Probealarm zurücksetzen | Button | Schaltet „Probealarm aktiv“ sofort aus, vor dem Ende des Zeitfensters. Weitere Eingänge zählen weiter. Beendet „Probealarm testen“ und hebt seine Sperre auf. Ohne aktiven Probealarm passiert nichts. Versteckt, solange kein Termin eingerichtet ist. |
@@ -533,7 +534,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Probealarm testen | Button | Löst einen Probealarm nur in Home Assistant aus, 5 Minuten lang. Sonst wie „Einsatz testen“. Kategorie Diagnose. Versteckt, solange kein Termin eingerichtet ist. |
 | Alarmweg verbunden | Binary-Sensor | An, wenn Home Assistant auf dem eingerichteten Alarmweg empfangen kann, aus bei einem Ausfall, unbekannt bei einer eigenen Adresse. Prüft nicht die Einrichtung in FF Agent. Kategorie Diagnose. Versteckt, solange kein Alarmweg eingerichtet ist. Siehe [Alarmweg verbunden](#alarmweg-verbunden). |
 
-Das sind 16 Entitäten. Ohne Probealarm-Termin sind sieben davon **versteckt**, nicht
+Das sind 17 Entitäten. Ohne Probealarm-Termin sind sieben davon **versteckt**, nicht
 deaktiviert: „Probealarm aktiv“, „Letzter Probealarm“, die drei Eingangs-Sensoren, „Geplanten
 Probealarm zurücksetzen“ und „Probealarm testen“. Den Filter für versteckte Entitäten findest du
 unter *Einstellungen → Geräte & Dienste → Entitäten*. Mit dem ersten Termin erscheinen die
@@ -546,6 +547,25 @@ Die Entity-IDs beginnen mit dem Namen des Eintrags, zum Beispiel
 bleibt `binary_sensor.ff_agent_alarm_aktiv`). Der Rest hängt von Name
 und Sprache ab. Suche sie unter *Einstellungen → Geräte & Dienste → FF Agent → Gerät* und
 wähle Entitäten in Automationen über die Oberfläche aus, statt IDs abzutippen.
+
+### Verkehrsmittel wählen
+
+Die Entität „Verkehrsmittel“ bestimmt, was „Zusagen“ an FF Agent sendet. Ohne Auswahl steht sie auf
+dem Standard-Verkehrsmittel aus den Optionen.
+
+- **Die Auswahl fällt nicht zurück.** Sie bleibt, bis du sie änderst, auch nach einem Neustart, und
+  gilt damit **auch beim nächsten Einsatz**. Wer heute „Fahrrad“ wählt, sagt in drei Wochen
+  noch mit „Fahrrad“ zu. Stelle sie bei Bedarf wieder um.
+- **Sie gilt überall:** für den Button „Zusagen“, für den Knopf „Zusagen“ in der Handy-Meldung
+  (Blueprint) und für die Action `ff_agent.accept` ohne `transport`. Am Handy siehst du die
+  Auswahl beim Zusagen nicht.
+- **Die Auswahl allein sendet nichts.** Hast du schon zugesagt, drücke danach erneut „Zusagen“. Die
+  Integration sendet dann noch einmal; prüfe in FF Agent, ob das neue Verkehrsmittel dort steht.
+- **Ein anderes Standard-Verkehrsmittel in den Optionen** gilt sofort und ersetzt die Auswahl.
+  Andere Optionen ändern sie nicht.
+
+Soll nach jedem Einsatz wieder ein festes Verkehrsmittel gelten, stelle die Entität mit einer
+Automation zurück (Aktion `select.select_option`, Werte `car`, `feet`, `bicycle`).
 
 ### Alarmweg verbunden
 
@@ -677,8 +697,9 @@ Oberfläche über die Auswahl „Eintrag“.
 
 - **`ff_agent.accept`** (Zusagen)
   - `config_entry_id` (Pflicht): der Eintrag der Person, die zusagt
-  - `transport` (optional): Verkehrsmittel `car` (Auto, Standard), `feet` (zu Fuß) oder
-    `bicycle` (Fahrrad). Ohne Angabe gilt das Standard-Verkehrsmittel aus den Optionen.
+  - `transport` (optional): Verkehrsmittel `car` (Auto), `feet` (zu Fuß) oder `bicycle`
+    (Fahrrad). Ohne Angabe gilt die Auswahl der Entität „Verkehrsmittel“. Eine Angabe hat
+    Vorrang und ändert die Entität nicht.
     Home Assistant speichert die Werte klein geschrieben, an FF Agent gehen `CAR`, `FEET`
     und `BICYCLE`.
   - `latitude` und `longitude` (optional): Standort, nur beide zusammen. Er hat Vorrang vor
@@ -706,7 +727,9 @@ funktionieren nur, wenn die Person für diesen Einsatz alarmiert wurde (wie in d
 FF-Agent-App). Schlägt sie fehl, melden die Buttons und Actions einen Fehler („FF Agent
 war nicht erreichbar …“ bzw. „FF Agent hat mit dem HTTP-Status … geantwortet“). Die
 Wartezeit auf FF Agent beträgt 10 Sekunden. Eine gleiche Rückmeldung innerhalb von
-10 Sekunden nach einem Erfolg wird ohne zweiten Aufruf übersprungen.
+10 Sekunden nach einem Erfolg wird ohne zweiten Aufruf übersprungen. Eine Zusage mit einem
+anderen Verkehrsmittel ist keine gleiche Rückmeldung und wird gesendet. Ist seit dem Erfolg
+eine andere Rückmeldung fehlgeschlagen, wird ebenfalls neu gesendet.
 
 **Eine Antwort 2xx von FF Agent heißt nur „gesendet“, nicht sicher „verbucht“.** Wie FF
 Agent auf eine ungültige UUID oder einen fehlenden Einsatz antwortet, ist ungeprüft.
@@ -978,7 +1001,8 @@ recorder:
 Die Integration FF Agent selbst nennt Thema und Entität nie in Logs, Entitätsattributen oder
 der Diagnose.
 
-**Recorder.** Der Recorder speichert Alarmzeitpunkte und Rückmeldungen. Auch das sind
+**Recorder.** Der Recorder speichert Alarmzeitpunkte, Rückmeldungen und die Auswahl des
+Verkehrsmittels, aus deren Verlauf sich Gewohnheiten ablesen lassen. Auch das sind
 personenbezogene Daten. Willst du sie nicht in der Datenbank haben, schließe die Entitäten
 aus. Beispiel für `configuration.yaml`:
 
@@ -994,8 +1018,8 @@ Entity-IDs beginnen mit dem Namen des Eintrags in Kleinbuchstaben und mit Unters
 Beim Standardnamen „FF Agent“ ist das `*ff_agent*`; heißt dein Eintrag anders, setze den
 passenden Namen ein oder liste die IDs einzeln unter `entities:` auf. So findest du sie:
 *Einstellungen → Geräte & Dienste → FF Agent → Gerät → Entitäten*, oder *Einstellungen →
-Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 16 Entitäten
-(drei Binary-Sensoren, ein Event, sechs Sensoren, sechs Buttons; sieben davon sind ohne
+Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 17 Entitäten
+(drei Binary-Sensoren, ein Event, ein Select, sechs Sensoren, sechs Buttons; sieben davon sind ohne
 Probealarm-Termin versteckt).
 
 ## Bekannte Einschränkungen
@@ -1338,8 +1362,8 @@ way. You can switch later at any time under *Reconfigure*.
    The integration sends **nothing** to FF Agent here, because every test would be a real
    acceptance.
 3. **Choose the accept settings.** The step "Accepting: transport and location" asks for:
-   - **Default transport:** "Car", "On foot" or "Bicycle". It is sent with every acceptance
-     if the action does not name one.
+   - **Default transport:** "Car", "On foot" or "Bicycle". It is the starting value
+     of the entity "Mode of transport", which you use to change it later.
    - **Location source:** where the location comes from that is sent with every acceptance.
      The choices are:
      - **No location** (default): no location is sent.
@@ -1479,7 +1503,7 @@ does not exist there (a value that was set is kept for a later switch back).
 |---|---|
 | Require additional token | As above. Default: off. |
 | Reset time of "Mission active" | Minutes without a new alarm after which "Mission active" turns off (1 to 1440, default 30). A new alarm restarts the time. It does not apply to "Scheduled test active". |
-| Default transport | Sent with an acceptance if the action does not name one. Choices are "Car", "On foot" and "Bicycle". |
+| Default transport | Starting value of the entity "Mode of transport": "Car", "On foot" or "Bicycle". Another default applies right away and replaces the choice there. See [Choosing the mode of transport](#choosing-the-mode-of-transport). |
 | Location source | "No location" (default), "Home position from Home Assistant" (read when accepting), "Enter coordinates manually" (latitude and longitude in decimal degrees) or "Person or device tracker (live location)". Changing the source deletes the values of the old source. Existing entries with a location entity keep working unchanged. |
 
 > [!IMPORTANT]
@@ -1651,7 +1675,8 @@ All entities belong to one device per entry (type service).
 | Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Hidden while no time is set up. |
 | Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Hidden while its time is missing. |
 | Last reply | Sensor | `Accepted`, `Declined` or `Failed` |
-| Accept | Button | Accepts with the default transport and optionally the location |
+| Mode of transport | Select | "Car", "On foot" or "Bicycle": what is sent when you accept. The choice stays until you change it. See [Choosing the mode of transport](#choosing-the-mode-of-transport). |
+| Accept | Button | Accepts with the chosen mode of transport and optionally the location |
 | Decline | Button | Declines |
 | Reset alarm | Button | Turns "Mission active" off right away and stops the reset time. "Last alarm" stays, and the 30-second window against duplicate alarms keeps running: a repeat of the same alarm does not turn "Mission active" on again, a new alarm afterwards does. Ends "Simulate mission" and lifts its lock. Without an active mission nothing happens, and nothing is sent to FF Agent. |
 | Reset scheduled test | Button | Turns "Scheduled test active" off right away, before the time window ends. Further calls are still counted. Ends "Simulate scheduled test" and lifts its lock. Without an active scheduled test nothing happens. Hidden while no time is set up. |
@@ -1659,7 +1684,7 @@ All entities belong to one device per entry (type service).
 | Simulate scheduled test | Button | Triggers a scheduled test in Home Assistant only, for 5 minutes. Otherwise like "Simulate mission". Category diagnostic. Hidden while no time is set up. |
 | Alarm path connected | Binary sensor | On if Home Assistant can receive on the alarm path that is set up, off during an outage, unknown with an own address. Does not check the setup in FF Agent. Category diagnostic. Hidden while no alarm path is set up. See [Alarm path connected](#alarm-path-connected). |
 
-There are 16 entities. Without a scheduled test time, seven of them are **hidden**, not disabled:
+There are 17 entities. Without a scheduled test time, seven of them are **hidden**, not disabled:
 "Scheduled test active", "Last scheduled test", the three calls sensors, "Reset scheduled test" and
 "Simulate scheduled test". The filter for hidden entities is under *Settings → Devices & services →
 Entities*. The first time brings in the other scheduled-test entities, and each time brings its
@@ -1671,6 +1696,25 @@ depends on the name and the language (with the German interface, for example,
 `binary_sensor.ff_agent_einsatz_aktiv`; existing entries keep `binary_sensor.ff_agent_alarm_aktiv`). Find them under *Settings → Devices & services → FF
 Agent → device* and choose entities in automations through the interface instead of typing
 IDs.
+
+### Choosing the mode of transport
+
+The entity "Mode of transport" decides what "Accept" sends to FF Agent. Without a choice it shows the
+default transport from the options.
+
+- **The choice does not fall back.** It stays until you change it, also after a restart, so it
+  **also applies to the next mission**. If you choose "Bicycle" today, you will still accept with
+  "Bicycle" in three weeks. Change it back if needed.
+- **It applies everywhere:** to the "Accept" button, to "Accept" in the phone notification
+  (blueprint) and to the action `ff_agent.accept` without `transport`. The phone does not show
+  the choice when you accept.
+- **Choosing alone sends nothing.** If you have already accepted, press "Accept" again afterwards. The
+  integration then sends once more; check in FF Agent that the new mode of transport is shown there.
+- **Another default transport in the options** applies right away and replaces the choice. Other
+  options do not change it.
+
+If a fixed mode of transport should apply again after every mission, set the entity back with an
+automation (action `select.select_option`, values `car`, `feet`, `bicycle`).
 
 ### Alarm path connected
 
@@ -1799,9 +1843,10 @@ through the "Entry" selector.
 
 - **`ff_agent.accept`** (Accept)
   - `config_entry_id` (required): the entry of the person who accepts
-  - `transport` (optional): mode of transport `car` (default), `feet` (on foot) or
-    `bicycle`. Without it the default transport from the options applies. Home Assistant
-    stores the values in lower case; `CAR`, `FEET` and `BICYCLE` are sent to FF Agent.
+  - `transport` (optional): mode of transport `car`, `feet` (on foot) or `bicycle`. Without
+    it the choice of the entity "Mode of transport" applies. A given value takes precedence
+    and does not change the entity. Home Assistant stores the values in lower case; `CAR`,
+    `FEET` and `BICYCLE` are sent to FF Agent.
   - `latitude` and `longitude` (optional): location, only both together. It takes precedence
     over the location source from the options. Without them the location source from the
     options applies; if none is set, no location is sent.
@@ -1827,7 +1872,9 @@ The reply refers to the **current mission** in FF Agent. Accept and decline only
 person was alerted for this mission (as in the FF Agent app). If it fails, the buttons and
 actions report an error ("FF Agent could not be reached …" or "FF Agent answered with HTTP
 status …"). The wait for FF Agent is 10 seconds. The same reply within 10 seconds after a
-success is skipped without a second call.
+success is skipped without a second call. An acceptance with another mode of transport is not the
+same reply and is sent. If a different reply has failed since that success, the reply is sent
+again as well.
 
 **A 2xx answer from FF Agent only means "sent", not necessarily "recorded".** How FF Agent
 answers an invalid UUID or a missing mission is unverified. Check important replies in FF
@@ -2097,7 +2144,8 @@ recorder:
 The FF Agent integration itself never names the topic or the entity in logs, entity
 attributes or the diagnostics.
 
-**Recorder.** The recorder stores alarm times and replies. These are personal data as well.
+**Recorder.** The recorder stores alarm times, replies and the choice of the mode of transport,
+whose history can reveal habits. These are personal data as well.
 If you do not want them in the database, exclude the entities. Example for
 `configuration.yaml`:
 
@@ -2113,8 +2161,8 @@ start with the name of the entry in lower case and with underscores. With the de
 "FF Agent" that is `*ff_agent*`; if your entry has another name, insert the matching name or
 list the IDs individually under `entities:`. This is how you find them: *Settings → Devices
 & services → FF Agent → device → entities*, or *Settings → Entities* with a search for the
-name of the entry. There are 16 entities (three binary sensors, one event, six sensors, six
-buttons; seven of them are hidden without a scheduled test time).
+name of the entry. There are 17 entities (three binary sensors, one event, one select, six
+sensors, six buttons; seven of them are hidden without a scheduled test time).
 
 ## Known limitations
 

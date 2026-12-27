@@ -328,6 +328,28 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
 
 
 @pytest.mark.parametrize(
+    ("language", "name", "labels"),
+    [
+        ("en", "Mode of transport", ["Car", "On foot", "Bicycle"]),
+        ("de", "Verkehrsmittel", ["Auto", "Zu Fuß", "Fahrrad"]),
+    ],
+)
+def test_transport_select_has_texts_and_icons(
+    language: str, name: str, labels: list[str]
+) -> None:
+    """The select has a name, a label for every value and its icons."""
+    icons = _load(INTEGRATION / "icons.json")["entity"]["select"]
+    assert icons["transport"] == {
+        "default": "mdi:car",
+        "state": {"feet": "mdi:walk", "bicycle": "mdi:bicycle"},
+    }
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    entity = texts["entity"]["select"]["transport"]
+    assert entity["name"] == name
+    assert entity["state"] == dict(zip(TRANSPORTS, labels, strict=True))
+
+
+@pytest.mark.parametrize(
     ("language", "name"),
     [("en", "Alarm path connected"), ("de", "Alarmweg verbunden")],
 )

@@ -78,9 +78,30 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   ersetzt, legt „Neu konfigurieren“ jetzt eine neue an und zeigt sie. Trage sie danach in FF Agent
   ein. / **Repair a deleted cloud address:** If the Home Assistant Cloud address was deleted or
   replaced, "Reconfigure" now creates a new one and shows it. Enter it in FF Agent afterwards.
+- **Verkehrsmittel beim Zusagen wählen:** Die neue Select-Entität „Verkehrsmittel“ (Auto, Zu Fuß,
+  Fahrrad) bestimmt, was „Zusagen“ sendet. Ausgangswert ist das Standard-Verkehrsmittel aus den
+  Optionen. **Die Auswahl fällt nicht zurück:** Sie bleibt bis zur nächsten Änderung, auch nach
+  einem Neustart, und gilt damit auch beim nächsten Einsatz. Ein anderer Standard in den Optionen
+  ersetzt sie. Die Auswahl allein sendet nichts. / **Choose the mode of transport when accepting:**
+  The new select entity "Mode of transport" (car, on foot, bicycle) decides what "Accept" sends. It
+  starts with the default transport from the options. **The choice does not fall back:** it stays
+  until you change it, also after a restart, so it also applies to the next mission. Another default
+  in the options replaces it. Choosing alone sends nothing.
 
 ### Geändert
 
+- **`ff_agent.accept` ohne `transport` folgt der Entität „Verkehrsmittel“**, ebenso der Knopf
+  „Zusagen“ in der Handy-Meldung. Ohne Auswahl ist das wie bisher das Standard-Verkehrsmittel. Wer
+  immer dasselbe senden will, gibt `transport` in der Action an. / **`ff_agent.accept` without
+  `transport` follows the entity "Mode of transport"**, and so does "Accept" in the phone
+  notification. Without a choice this is the default transport as before. To always send the same
+  one, set `transport` in the action.
+- **Schutz vor Doppelklick:** Eine Zusage mit einem anderen Verkehrsmittel wird auch innerhalb von
+  10 Sekunden nach der letzten gesendet. Schlägt eine Rückmeldung fehl, wird die nächste immer
+  gesendet und nicht mehr als Wiederholung einer früheren übersprungen. / **Protection against
+  double clicks:** An acceptance with another mode of transport is sent even within 10 seconds
+  after the last one. If a reply fails, the next one is always sent and no longer skipped as a
+  repetition of an earlier one.
 - **Umbenennung „Alarm aktiv“ → „Einsatz aktiv“:** Der Binary-Sensor heißt jetzt „Einsatz aktiv“
   (früher „Alarm aktiv“, englisch „Mission active“). Bestehende Einträge behalten die Entity-ID
   `binary_sensor.ff_agent_alarm_aktiv`, neue Einträge erhalten `binary_sensor.ff_agent_einsatz_aktiv`.

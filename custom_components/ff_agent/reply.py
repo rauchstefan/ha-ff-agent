@@ -29,7 +29,6 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    CONF_DEFAULT_TRANSPORT,
     CONF_LOCATION_ENTITY,
     CONF_LOCATION_LATITUDE,
     CONF_LOCATION_LONGITUDE,
@@ -90,7 +89,7 @@ class ReplyClient:
     """Sends the replies of one config entry (one person).
 
     One request at a time: the lock makes a double click wait for the first request,
-    and the repeat guard then skips the second one.
+    and the repeat guard then skips the second one if the first one succeeded.
     """
 
     def __init__(
@@ -111,9 +110,11 @@ class ReplyClient:
         self._host = host
         self._reply_id = reply_id
         self._lock = asyncio.Lock()
-        # Only the last success counts: after accept, reject, accept the third reply
-        # is not a repetition, because FF Agent holds the rejection by then.
-        self._last_success: tuple[ReplyAction, datetime] | None = None
+        # Set only while the last request was a success: after accept, reject, accept
+        # the third reply is not a repetition, because FF Agent holds the rejection by
+        # then, or may hold it if that request failed.
+        # The transport counts as well, so that a corrected one is sent.
+        self._last_success: tuple[ReplyAction, str | None, datetime] | None = None
 
         self.last_result: ReplyResult | None = None
         # Counters for the diagnostics. Only real requests count as attempts.
@@ -139,13 +140,18 @@ class ReplyClient:
 
         The transport and the location are only sent with an acceptance. The same
         reply right after the last successful one is skipped without a request; a
-        different reply in between (accept, reject, accept) makes it a new reply.
+        different reply in between (accept, reject, accept) makes it a new reply, even
+        if that one failed. An acceptance with another transport is a different reply,
+        one with only another location is not.
 
         Raises ReplyConnectionError if there was no response and ReplyHttpError if the
         status is not 2xx. The result is stored in both cases. Raises
         ReplyBlockedError without a request, a result or a counter if sending is
         blocked when it is this reply's turn.
         """
+        if action is ReplyAction.REJECT:
+            transport = location = None
+
         async with self._lock:
             # A simulated alarm may have started while this reply waited for the lock.
             # There must be no await between this check and the request.
@@ -154,24 +160,29 @@ class ReplyClient:
 
             started = dt_util.utcnow()
             last = self._last_success
-            # A repetition is the same action as the last success, within the window.
+            # A repetition is the same action and transport as the last success, within
+            # the window.
             # A negative difference means the clock jumped back: not a repetition.
             if (
                 last is not None
-                and last[0] is action
-                and ZERO <= started - last[1] < REPEAT_GUARD
+                and last[:2] == (action, transport)
+                and ZERO <= started - last[2] < REPEAT_GUARD
             ):
                 self.skipped_total += 1
                 _LOGGER.debug("Reply %s skipped: it was just sent", action.value)
                 return ReplyResult(action, started, success=True, skipped=True)
 
             params: dict[str, str] = {}
-            if action is ReplyAction.ACCEPT:
-                if transport is not None:
-                    params["transport"] = transport
-                if location is not None:
-                    params["lat"] = f"{location[0]:.6f}"
-                    params["lng"] = f"{location[1]:.6f}"
+            if transport is not None:
+                params["transport"] = transport
+            if location is not None:
+                params["lat"] = f"{location[0]:.6f}"
+                params["lng"] = f"{location[1]:.6f}"
+
+            # From here on it is unknown what FF Agent holds: a request without a
+            # response may have been processed. _record sets it again after a success,
+            # so a failed or cancelled request leaves nothing to repeat.
+            self._last_success = None
 
             _LOGGER.debug("Sending reply %s", action.value)
             status: int | None = None
@@ -208,7 +219,7 @@ class ReplyClient:
                 content_type=media,
                 error_type=error_type,
             )
-            self._record(result)
+            self._record(result, transport)
 
             # Raised outside of the except block above and without a cause, so that
             # neither a traceback nor a log record can contain the URL.
@@ -221,12 +232,12 @@ class ReplyClient:
             _LOGGER.debug("Reply %s sent: HTTP status %s", action.value, status)
             return result
 
-    def _record(self, result: ReplyResult) -> None:
+    def _record(self, result: ReplyResult, transport: str | None) -> None:
         """Count the result, remember it and tell the entities."""
         self.attempts_total += 1
         if result.success:
             self.succeeded_total += 1
-            self._last_success = (result.action, result.at)
+            self._last_success = (result.action, transport, result.at)
         else:
             self.failed_total += 1
         self.last_result = result
@@ -367,8 +378,8 @@ async def async_send_reply(
 ) -> ReplyResult:
     """Send a reply for an entry; the common path of the buttons and the actions.
 
-    Missing values come from the options of the entry: the transport from
-    ``default_transport``, the location from the source ``location_source`` (none,
+    A missing transport is the one chosen with the select entity (transport.py), a
+    missing location comes from the source ``location_source`` of the options (none,
     home position, manual coordinates or a location entity). Without a usable
     location none is sent. Explicit values win. A refusal contains no address and is
     translated.
@@ -383,8 +394,7 @@ async def async_send_reply(
     api_transport: str | None = None
     if action is ReplyAction.ACCEPT:
         if transport is None:
-            configured = entry.options.get(CONF_DEFAULT_TRANSPORT)
-            transport = configured_transport(configured)
+            transport = entry.runtime_data.transport.current
         elif transport not in TRANSPORTS:
             # Only the values named by FF Agent are sent (A9).
             raise ServiceValidationError(

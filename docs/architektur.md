@@ -49,8 +49,9 @@ custom_components/ff_agent/
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
   alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
   schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
-  entry_store.py     Zähler je Termin und Merker für die Sichtbarkeit in .storage
+  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit und gewähltes Verkehrsmittel in .storage
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
+  transport.py       TransportSelection: gewähltes Verkehrsmittel, sonst Standard der Optionen
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
   services.yaml      Felder und Selektoren der Actions
   trigger.py         Automations-Auslöser ff_agent.alarm_received
@@ -59,6 +60,7 @@ custom_components/ff_agent/
   binary_sensor.py   alarm, scheduled_test, alarm_path_connected
   event.py           alarm
   sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3
+  select.py          transport
   button.py          accept, reject, reset_alarm, simulate_alarm, reset_scheduled_test, simulate_scheduled_test
   diagnostics.py     redigierte Diagnose
   config_flow.py     user, Menüs je Alarmweg, reconfigure, Options Flow (Menü: Einstellungen je Quelle, Probealarm-Termine)
@@ -120,7 +122,8 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem Alarm und je Probealarm; Attribute `simulated` (selbst ausgelöst) und `scheduled_test` (geplanter Probealarm, auch simuliert); primärer Trigger | Zeitstempel, `event_type`, `simulated`, `scheduled_test` |
 | Sensor „Letzter Alarm“ | `last_alarm` | nur echte Alarme; `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
 | Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed` | Zustand |
-| Button „Zusagen“ | `accept` | Rückmeldung mit Standard-Verkehrsmittel und optional Standort | Zeitstempel |
+| Select „Verkehrsmittel“ | `transport` | `car`, `feet` oder `bicycle`: was eine Zusage ohne eigene Angabe sendet; Ausgangswert ist `default_transport`; bleibt bis zur nächsten Änderung; sendet selbst nichts; siehe „Gewähltes Verkehrsmittel“ | Zustand |
+| Button „Zusagen“ | `accept` | Rückmeldung mit gewähltem Verkehrsmittel und optional Standort | Zeitstempel |
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
 | Button „Alarm zurücksetzen“ | `reset_alarm` | schaltet „Einsatz aktiv“ sofort aus, stoppt den Timer; `last_alarm` bleibt, das Dedup-Fenster läuft weiter; ohne aktiven Alarm passiert nichts; kein Aufruf an FF Agent | Zeitstempel |
 | Button „Einsatz testen“ | `simulate_alarm` | simuliert einen Einsatz, nur in Home Assistant; `EntityCategory.DIAGNOSTIC`; Fehler, solange ein Alarm von FF Agent aktiv ist; kein Aufruf an FF Agent | Zeitstempel |
@@ -133,13 +136,31 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 
 (V): versteckt, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
 eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem sind versteckt“. Insgesamt sind es
-16 Entitäten.
+17 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
 `latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
 `ff_agent.reset_scheduled_test` (je `config_entry_id`) sowie `ff_agent.simulate_alarm`
 (`config_entry_id`, `kind`: `mission` als Standard oder `scheduled_test`). Ein eigenes
 Bus-Event gibt es nicht. Eine Absage setzt „Einsatz aktiv“ nicht zurück.
+
+## Gewähltes Verkehrsmittel
+
+Plan: `docs/plaene/261227-verkehrsmittel.md`. `TransportSelection` (`transport.py`) liefert den Wert
+für jede Zusage ohne eigene Angabe: Button, Blueprint-Knopf und `ff_agent.accept` ohne `transport`.
+Das gilt auch bei deaktivierter Entität, deshalb liegt der Wert im `EntryStore` und nicht in
+`RestoreEntity`.
+
+- **Kein Rückfall.** Eine Auswahl gilt ohne Frist, über Reload und Neustart hinweg (Entscheidung
+  des Nutzers, 2026-12-27).
+- **Gespeichert** wird unter `transport` der gewählte Wert mit dem Standard zum Zeitpunkt der
+  Auswahl. Weicht der heutige Standard davon ab, ist die Auswahl ungültig und wird beim Laden
+  gelöscht. Die Wahl des Standardwerts löscht sie ebenfalls.
+- **Wiederholschutz:** Als gleiche Rückmeldung gilt nur gleiche Aktion mit gleichem
+  Verkehrsmittel. Ein anderer Standort allein bleibt eine Wiederholung. Übersprungen wird nur,
+  wenn die letzte Anfrage erfolgreich war: Nach einem Fehlschlag oder Abbruch ist offen, was FF
+  Agent gespeichert hat, deshalb wird die nächste Rückmeldung immer gesendet.
+- **Diagnose** nennt nur `transport_selected` (ja/nein), das Log nichts.
 
 ## Zustand des Alarmwegs
 
@@ -195,7 +216,7 @@ eingestellte Zahl überschritten ist, ohne eingestellte Zahl im ganzen Zeitfenst
 - **Speicher:** `.storage/ff_agent.<entry_id>` hält je Termin den Start des Zeitfensters und
   die Zahl der Eingänge, dazu die zuletzt eingerichteten Termine. Geschrieben wird mit 1 s
   Verzögerung. Eine unlesbare Datei verhindert den Alarm nicht, die Zählung beginnt neu.
-  Ohne Termine entsteht keine Datei; mit dem Eintrag wird sie gelöscht.
+  Ohne Termine und ohne gewähltes Verkehrsmittel entsteht keine Datei; mit dem Eintrag wird sie gelöscht.
 - **Änderungen im laufenden Zeitfenster** laden den Eintrag neu, beide Zustände gehen aus.
   Andere Dauer oder Zahl: Die Zählung läuft weiter. Anderer Start: Sie beginnt neu. Termin
   gelöscht: Eingänge gelten sofort als echt, der Zähler ist weg.

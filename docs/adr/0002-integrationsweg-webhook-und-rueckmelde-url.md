@@ -161,7 +161,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (`DeviceEntryType.SERVICE`),
 | `event` | `alarm` | Event-Typ `alarm` bei jedem neuen Alarm, nach der Deduplizierung. Primärer Trigger für Automationen. |
 | `sensor` | `last_alarm` | Zeitstempel (`TIMESTAMP`) des letzten Alarms, wird nach einem Neustart wiederhergestellt |
 | `sensor` | `last_reply` | Ergebnis der letzten Rückmeldung (`ENUM`: `accepted`, `rejected`, `failed`) |
-| `button` | `accept` | Zusagen mit dem Standard-Verkehrsmittel und optional dem Standort |
+| `button` | `accept` | Zusagen mit dem Verkehrsmittel der Select-Entität `transport` (seit 2026-12-27; Ausgangswert ist das Standard-Verkehrsmittel) und optional dem Standort |
 | `button` | `reject` | Absagen |
 
 - Dazu kommen zwei Actions: `ff_agent.accept` (`config_entry_id`, optional `transport`,
@@ -258,7 +258,9 @@ trägt. Testalarm, stiller Einsatz und echter Alarm sehen für HA gleich aus.
   - Persistent Notifications gibt es nicht.
 - **Schutz vor Doppelklick:** Ein Lock je Eintrag. Eine gleiche Rückmeldung innerhalb von
   10 s nach einem Erfolg wird ohne zweiten HTTP-Aufruf übersprungen. Eine andere
-  Rückmeldung (Zusage, dann Absage) bleibt erlaubt.
+  Rückmeldung (Zusage, dann Absage) bleibt erlaubt. Seit 2026-12-27 zählt eine Zusage mit
+  anderem Verkehrsmittel nicht als gleiche Rückmeldung, und nach einer fehlgeschlagenen
+  Anfrage wird immer gesendet (`docs/plaene/261227-verkehrsmittel.md`).
 - **Keine UUID im Log.** Weder URL noch Query noch `str()` einer aiohttp-Exception werden
   geloggt; `ClientResponseError` enthält die URL. Geloggt werden nur der Exception-Typ und
   der Statuscode.

@@ -128,6 +128,9 @@ KEY_ALARM_PATH_CONNECTED: Final = "alarm_path_connected"
 ATTR_ALARM_PATH: Final = "alarm_path"
 ATTR_REASON: Final = "reason"
 
+# The select "mode of transport".
+KEY_TRANSPORT: Final = "transport"
+
 # Menus of the options flow; the options are step IDs in display order.
 MENU_OPTIONS: Final = ["settings", "test_schedules"]
 
@@ -152,7 +155,8 @@ DEDUP_SECONDS: Final = 30
 # Reply to FF Agent: GET <host>/app2/missionreplies/<reply_id>/<accept|reject> (A6).
 REPLY_PATH: Final = "/app2/missionreplies/{reply_id}/{action}"
 REPLY_TIMEOUT_SECONDS: Final = 10
-# The same reply right after a success is not sent a second time (double click).
+# The same reply (action and transport) right after a success is not sent a second time
+# (double click).
 REPLY_REPEAT_GUARD_SECONDS: Final = 10
 
 # Values of the sensor "last reply".

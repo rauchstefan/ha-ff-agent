@@ -21,7 +21,7 @@
           "location_source": "Standortquelle"
         },
         "data_description": {
-          "default_transport": "Wird bei jeder Zusage mitgesendet, wenn die Action kein Verkehrsmittel angibt.",
+          "default_transport": "Ausgangswert der Entität „Verkehrsmittel“. Wird beim Zusagen gesendet, solange weder dort noch in der Action etwas anderes gewählt ist. Ein anderer Standard ersetzt die Auswahl dort.",
           "location_source": "Woher der Standort kommt, der bei jeder Zusage mitgesendet wird. Bei „Koordinaten manuell eingeben“ und „Person oder Geräte-Tracker“ folgt ein weiterer Schritt. Der Standort ist ein personenbezogenes Datum."
         }
       },
@@ -183,7 +183,7 @@
         "data_description": {
           "require_token": "Erst einschalten, wenn der Header in FF Agent eingetragen ist und ein Testalarm in der Diagnose `x-ff-agent-token` unter `header_names` zeigt. Empfohlen, wenn Automationen Tore oder Türen steuern. Aufrufe ohne gültiges Token werden dann abgelehnt.",
           "reset_minutes": "Minuten ohne neuen Alarm, nach denen „Einsatz aktiv“ wieder ausgeht (1 bis 1440).",
-          "default_transport": "Wird beim Zusagen mitgesendet, wenn die Action kein Verkehrsmittel angibt.",
+          "default_transport": "Ausgangswert der Entität „Verkehrsmittel“. Wird beim Zusagen gesendet, solange weder dort noch in der Action etwas anderes gewählt ist. Ein anderer Standard ersetzt die Auswahl dort.",
           "location_source": "Woher der Standort kommt, der beim Zusagen mitgesendet wird. Bei „Koordinaten manuell eingeben“ und „Person oder Geräte-Tracker“ fragt der nächste Schritt nach den Werten. Ein Wechsel der Quelle löscht die Werte der alten Quelle."
         }
       },
@@ -197,7 +197,7 @@
         },
         "data_description": {
           "reset_minutes": "Minuten ohne neuen Alarm, nach denen „Einsatz aktiv“ wieder ausgeht (1 bis 1440).",
-          "default_transport": "Wird beim Zusagen mitgesendet, wenn die Action kein Verkehrsmittel angibt.",
+          "default_transport": "Ausgangswert der Entität „Verkehrsmittel“. Wird beim Zusagen gesendet, solange weder dort noch in der Action etwas anderes gewählt ist. Ein anderer Standard ersetzt die Auswahl dort.",
           "location_source": "Woher der Standort kommt, der beim Zusagen mitgesendet wird. Bei „Koordinaten manuell eingeben“ und „Person oder Geräte-Tracker“ fragt der nächste Schritt nach den Werten. Ein Wechsel der Quelle löscht die Werte der alten Quelle."
         }
       },
@@ -365,6 +365,16 @@
         }
       }
     },
+    "select": {
+      "transport": {
+        "name": "Verkehrsmittel",
+        "state": {
+          "car": "Auto",
+          "feet": "Zu Fuß",
+          "bicycle": "Fahrrad"
+        }
+      }
+    },
     "sensor": {
       "last_alarm": {
         "name": "Letzter Alarm"
@@ -478,7 +488,7 @@
   "services": {
     "accept": {
       "name": "Zusagen",
-      "description": "Sagt für eine Person dem aktuellen Einsatz zu. Ohne Verkehrsmittel gilt der Standard des Eintrags; ein Standort wird nur gesendet, wenn du ihn hier angibst oder in den Optionen eine Standortquelle gewählt hast.",
+      "description": "Sagt für eine Person dem aktuellen Einsatz zu. Ohne Verkehrsmittel gilt die Auswahl der Entität „Verkehrsmittel“; ein Standort wird nur gesendet, wenn du ihn hier angibst oder in den Optionen eine Standortquelle gewählt hast.",
       "fields": {
         "config_entry_id": {
           "name": "Eintrag",
@@ -486,7 +496,7 @@
         },
         "transport": {
           "name": "Verkehrsmittel",
-          "description": "Wie die Person zum Einsatz kommt: Auto, zu Fuß oder Fahrrad."
+          "description": "Wie die Person zum Einsatz kommt: Auto, zu Fuß oder Fahrrad. Ohne Angabe gilt die Auswahl der Entität „Verkehrsmittel“. Die Angabe hier ändert sie nicht."
         },
         "latitude": {
           "name": "Breitengrad",

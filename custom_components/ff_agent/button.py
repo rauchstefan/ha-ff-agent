@@ -22,8 +22,9 @@ from .entity import FFAgentEntity
 from .models import FFAgentConfigEntry, ReplyAction
 from .reply import async_send_reply
 
-# One reply at a time: a second press waits for the first one (and is then skipped by
-# the repeat guard of the reply client).
+# One reply at a time: a second press waits for the first one. The repeat guard of the
+# reply client then skips it if the first one succeeded with the same action and
+# mode of transport.
 PARALLEL_UPDATES = 1
 
 
@@ -46,11 +47,12 @@ async def async_setup_entry(
 
 
 class ReplyButton(FFAgentEntity, ButtonEntity):
-    """Replies to the current mission with the options of the entry.
+    """Replies to the current mission with the settings of the entry.
 
-    An acceptance uses the default transport and the location of the chosen location
-    source, if there is one. The state of a button is the time of the last press; it
-    holds no information about the result, that is the job of the sensor "last reply".
+    An acceptance uses the chosen mode of transport and the location of the chosen
+    location source, if there is one. The state of a button is the time of the last
+    press; it holds no information about the result, that is the job of the sensor
+    "last reply".
     """
 
     def __init__(

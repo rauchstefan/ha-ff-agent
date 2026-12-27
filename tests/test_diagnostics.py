@@ -291,6 +291,7 @@ async def test_diagnostics_without_any_reply(
         "failed_total": 0,
         "skipped_total": 0,
         "repeat_guard_seconds": 10,
+        "transport_selected": False,
         "last_result": None,
     }
 
