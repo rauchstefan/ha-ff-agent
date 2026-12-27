@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Geplante Probealarme
+- **Nutzer-Auftrag:** Zeitfenster-Erkennung für Probealarme, vor dem Auslöser; Test von Opus/Sonnet mit Aufwand low.
+- **Delegiert:** architekt, entwickler (opus), tester, reviewer, doku. Laut Protokollen Opus 5.6, Sonnet 5.6, Haiku 5.5, alle low.
+- **Erledigt:** rauchstefan/ha-ff-agent#32 gemergt (2e07e1a).
+- **Offen / Übergabe:** Als Nächstes 261226-ausloeser. Nutzer prüft Dialoge und Erkennung in HA. Beim Release die öffentlichen Beiträge aktualisieren.
+
 ## 2026-12-26 – claude/homeassistant-integration-improvements-a23e23 – Blueprints (PR 2/7)
 - **Nutzer-Auftrag:** Blueprints deutsch und englisch; Meldung durchbricht Lautlos nicht.
 - **Delegiert:** architekt, entwickler, tester, reviewer, doku (Standardmodelle).

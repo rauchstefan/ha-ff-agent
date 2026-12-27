@@ -540,7 +540,7 @@ Probealarm zurücksetzen“ und „Probealarm testen“. Den Filter für verstec
 unter *Einstellungen → Geräte & Dienste → Entitäten*. Mit dem ersten Termin erscheinen die
 übrigen Probealarm-Entitäten, und jeder Termin bringt seinen Eingangs-Sensor. Löschst du den
 letzten Termin, werden sie wieder versteckt; „Letzter Probealarm“ behält seinen Wert. Was du
-selbst ein- oder ausgeblendet hast, bleibt so.
+selbst ausgeblendet hast, bleibt ausgeblendet.
 
 Die Entity-IDs beginnen mit dem Namen des Eintrags, zum Beispiel
 `event.ff_agent_alarm` und `binary_sensor.ff_agent_einsatz_aktiv` (bei bestehenden Einträgen
@@ -710,6 +710,7 @@ Alternative ohne Event: `trigger: state` auf den Binary-Sensor „Einsatz aktiv�
 `to: "on"`. Löst nur beim Wechsel von aus nach an aus, also nicht bei einem zweiten
 Alarm, solange der erste noch aktiv ist. Im Zeitfenster eines geplanten Probealarms geht „Einsatz aktiv“
 erst beim Eingang nach der Zahl x an (siehe [Geplante Probealarme](#geplante-probealarme)).
+Lief „Einsatz aktiv“ schon vor dem Fenster, ändert sich beim Eingang x+1 nichts und die Automation startet nicht. Der empfohlene Trigger ist deshalb das Event „Alarm“.
 
 ### 2. Benachrichtigung mit „Zusagen“ und „Absagen“ (Companion-App)
 
@@ -1554,7 +1555,7 @@ There are 15 entities. Without a scheduled test time, seven of them are **hidden
 "Simulate scheduled test". The filter for hidden entities is under *Settings → Devices & services →
 Entities*. The first time brings in the other scheduled-test entities, and each time brings its
 calls sensor. Deleting the last time hides them again; "Last scheduled test" keeps its value. What
-you have shown or hidden yourself stays that way.
+you have hidden yourself stays hidden.
 
 Entity IDs start with the name of the entry, for example `event.ff_agent_alarm`. The rest
 depends on the name and the language (with the German interface, for example,
@@ -1720,6 +1721,7 @@ Alternative without the event: `trigger: state` on the binary sensor "Mission ac
 `to: "on"`. It only fires on a change from off to on, so not on a second alarm while the
 first one is still active. In the time window of a scheduled test, "Mission active" turns on only
 at call x+1 (see [Scheduled tests](#scheduled-tests)).
+If "Mission active" was already on before the window, call x+1 changes nothing and the automation does not start. The "Alarm" event is therefore the recommended trigger.
 
 ### 2. Notification with "Accept" and "Decline" (companion app)
 
