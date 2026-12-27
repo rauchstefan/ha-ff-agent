@@ -32,7 +32,6 @@ from .const import (
     WEBHOOK_ALLOWED_METHODS,
 )
 from .models import FFAgentConfigEntry, FFAgentData
-from .reply import ReplyClient
 from .webhook_url import async_get_webhook_url
 
 
@@ -87,10 +86,11 @@ def _alarm_path(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
     return runtime_data.path.status.as_diagnostics()
 
 
-def _reply(reply: ReplyClient | None) -> dict[str, Any] | None:
+def _reply(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
     """Return the counters and the last result of the replies, never an address."""
-    if reply is None:
+    if runtime_data is None:
         return None
+    reply = runtime_data.reply
     last = reply.last_result
     return {
         "attempts_total": reply.attempts_total,
@@ -98,6 +98,8 @@ def _reply(reply: ReplyClient | None) -> dict[str, Any] | None:
         "failed_total": reply.failed_total,
         "skipped_total": reply.skipped_total,
         "repeat_guard_seconds": REPLY_REPEAT_GUARD_SECONDS,
+        # Whether a choice replaces the default of the options, not which one.
+        "transport_selected": runtime_data.transport.selected,
         "last_result": last.as_diagnostics() if last else None,
     }
 
@@ -152,7 +154,6 @@ async def async_get_config_entry_diagnostics(
     # Not loaded (e.g. disabled or failed): there is no runtime data.
     runtime_data: FFAgentData | None = getattr(entry, "runtime_data", None)
     alarm = runtime_data.alarm if runtime_data else None
-    reply = runtime_data.reply if runtime_data else None
 
     return {
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
@@ -162,5 +163,5 @@ async def async_get_config_entry_diagnostics(
         "ntfy": _ntfy(hass, entry, runtime_data) if source == SOURCE_NTFY else None,
         "stats": _stats(alarm),
         "alarm": _alarm(runtime_data),
-        "reply": _reply(reply),
+        "reply": _reply(runtime_data),
     }

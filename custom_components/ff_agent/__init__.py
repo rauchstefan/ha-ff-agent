@@ -50,6 +50,7 @@ from .ntfy_source import (
 from .reply import ReplyClient
 from .schedule import parse_schedules
 from .services import async_setup_services
+from .transport import TransportSelection
 from .webhook import async_build_handler
 from .webhook_url import async_delete_cloudhook
 
@@ -62,6 +63,7 @@ PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.EVENT,
+    Platform.SELECT,
     Platform.SENSOR,
 ]
 
@@ -185,7 +187,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
         is_blocked=lambda: alarm.simulated,
     )
     entry.runtime_data = FFAgentData(
-        alarm=alarm, reply=reply, store=store, schedules=schedules
+        alarm=alarm,
+        reply=reply,
+        store=store,
+        transport=TransportSelection(entry, store),
+        schedules=schedules,
     )
     entry.async_on_unload(alarm.async_shutdown)
 

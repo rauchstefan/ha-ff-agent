@@ -793,6 +793,32 @@ async def test_answer_goes_to_the_person_who_tapped(
     assert len(second_notifications) == 2
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_answer_names_no_transport(language: str) -> None:
+    """So the phone follows the entity; version 1.0.0 sends its default."""
+    text = (FOLDER / f"alarm_notification_{language}.yaml").read_text("utf-8")
+    assert "ff_agent.accept" in text
+    assert "transport" not in text
+
+
+async def test_the_phone_sends_the_chosen_transport(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    phones: dict[str, str],
+) -> None:
+    """A tap on "accept" sends what is chosen in Home Assistant."""
+    aioclient_mock.get(ACCEPT_URL)
+    notifications = await _setup_notification(hass, mock_config_entry, phones)
+    mock_config_entry.runtime_data.transport.async_select("bicycle")
+    await _alarm(hass, mock_config_entry)
+
+    await _tap(hass, _action_ids(notifications[0])[0])
+
+    assert aioclient_mock.call_count == 1
+    assert aioclient_mock.mock_calls[0][1].query["transport"] == "BICYCLE"
+
+
 async def test_foreign_and_old_buttons_send_nothing(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

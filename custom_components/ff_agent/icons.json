@@ -46,6 +46,15 @@
         "default": "mdi:fire-truck"
       }
     },
+    "select": {
+      "transport": {
+        "default": "mdi:car",
+        "state": {
+          "bicycle": "mdi:bicycle",
+          "feet": "mdi:walk"
+        }
+      }
+    },
     "sensor": {
       "last_alarm": {
         "default": "mdi:clock-alert-outline"

@@ -3,6 +3,7 @@
 If the number of calls in a running window got lost, a real alarm after the test calls
 would count as a test. So it is stored, together with the schedules that were set up
 at the last start (needed to notice a change, see the visibility of the entities).
+The chosen mode of transport is kept here as well, because it has no time limit.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, SCHEDULE_SLOTS
+from .const import DOMAIN, SCHEDULE_SLOTS, TRANSPORTS
+from .models import TransportChoice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,6 +27,16 @@ STORAGE_VERSION = 1
 SAVE_DELAY_SECONDS = 1
 
 DATA_STORES: HassKey[dict[str, EntryStore]] = HassKey(f"{DOMAIN}_stores")
+
+
+def _parse_transport(data: Any) -> TransportChoice | None:
+    """Return the stored choice; None without one or if it is not valid."""
+    if not isinstance(data, Mapping):
+        return None
+    value, default = data.get("value"), data.get("default")
+    if value not in TRANSPORTS or default not in TRANSPORTS:
+        return None
+    return TransportChoice(value, default)
 
 
 class EntryStore:
@@ -39,6 +51,7 @@ class EntryStore:
         # Start (UTC) of the last window with a call, and the number of its calls.
         self._windows: dict[int, tuple[datetime, int]] = {}
         self._configured: frozenset[int] | None = None
+        self._transport: TransportChoice | None = None
 
     async def async_load(self) -> None:
         """Read the file once; a broken one must never stop the alarms."""
@@ -58,6 +71,7 @@ class EntryStore:
 
     def _parse(self, data: Mapping[str, Any]) -> None:
         """Take over the valid parts of the file."""
+        self._transport = _parse_transport(data.get("transport"))
         configured = data.get("configured")
         if isinstance(configured, list):
             self._configured = frozenset(s for s in SCHEDULE_SLOTS if s in configured)
@@ -117,6 +131,18 @@ class EntryStore:
         if known:
             self._async_save()
 
+    @property
+    def transport_choice(self) -> TransportChoice | None:
+        """Return the chosen mode of transport; None if there is no choice."""
+        return self._transport
+
+    @callback
+    def async_set_transport_choice(self, choice: TransportChoice | None) -> None:
+        """Remember the chosen mode of transport; None forgets it."""
+        if choice != self._transport:
+            self._transport = choice
+            self._async_save()
+
     async def async_remove(self) -> None:
         """Delete the file of a removed entry."""
         await self._store.async_remove()
@@ -129,7 +155,7 @@ class EntryStore:
     @callback
     def _as_dict(self) -> dict[str, Any]:
         """Return the content of the file."""
-        return {
+        data: dict[str, Any] = {
             "configured": (
                 None if self._configured is None else sorted(self._configured)
             ),
@@ -138,6 +164,12 @@ class EntryStore:
                 for slot, (start, calls) in self._windows.items()
             },
         }
+        if self._transport is not None:
+            data["transport"] = {
+                "value": self._transport.value,
+                "default": self._transport.default,
+            }
+        return data
 
 
 @callback

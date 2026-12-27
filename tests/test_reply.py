@@ -354,6 +354,54 @@ async def test_the_same_reply_twice_is_sent_once(
     assert (client.attempts_total, client.skipped_total) == (1, 1)
 
 
+async def test_another_transport_is_not_a_repetition(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Car, bicycle, car sends three requests; the same again is skipped."""
+    aioclient_mock.get(ACCEPT_URL)
+    client = _client(hass)
+
+    results = [
+        await client.async_send(ReplyAction.ACCEPT, transport=transport)
+        for transport in ("CAR", "BICYCLE", "CAR", "CAR")
+    ]
+
+    assert [result.skipped for result in results] == [False, False, False, True]
+    sent = [_request(aioclient_mock, i).query["transport"] for i in range(3)]
+    assert sent == ["CAR", "BICYCLE", "CAR"]
+    assert aioclient_mock.call_count == 3
+
+
+async def test_only_another_location_is_a_repetition(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A moving person who presses twice sends one acceptance."""
+    aioclient_mock.get(ACCEPT_URL)
+    client = _client(hass)
+
+    await client.async_send(ReplyAction.ACCEPT, transport="CAR", location=LOCATION)
+    second = await client.async_send(
+        ReplyAction.ACCEPT, transport="CAR", location=(10.0, 20.5)
+    )
+
+    assert second.skipped is True
+    assert aioclient_mock.call_count == 1
+
+
+async def test_the_transport_does_not_count_for_a_rejection(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """It is not sent, so it cannot make a second rejection a new one."""
+    aioclient_mock.get(REJECT_URL)
+    client = _client(hass)
+
+    await client.async_send(ReplyAction.REJECT, transport="CAR")
+    second = await client.async_send(ReplyAction.REJECT, transport="FEET")
+
+    assert second.skipped is True
+    assert aioclient_mock.call_count == 1
+
+
 async def test_two_simultaneous_presses_send_one_request(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
