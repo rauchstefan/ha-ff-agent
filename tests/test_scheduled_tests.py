@@ -691,6 +691,8 @@ def _hidden(hass: HomeAssistant, entry: MockConfigEntry) -> set[str]:
     }
 
 
+# With an alarm path, so that only the test times decide.
+@pytest.mark.usefixtures("external_url")
 async def test_only_what_is_set_up_is_visible(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
@@ -709,6 +711,8 @@ async def test_only_what_is_set_up_is_visible(
     assert _hidden(hass, entry) == COMMON_ENTITIES | CALL_SENSORS
 
 
+# With an alarm path, so that only the test times decide.
+@pytest.mark.usefixtures("external_url")
 async def test_a_new_entry_with_a_test_time(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
