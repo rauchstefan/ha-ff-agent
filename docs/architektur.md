@@ -32,7 +32,7 @@ das Gerüst; die Struktur unten beschreibt das **Zielbild des MVP**.
 - **Ein Config-Eintrag entspricht einer Person.** Mehrere Einträge sind erlaubt. Die
   `unique_id` ist ein SHA-256-Hash der UUID, gekürzt auf 16 Zeichen.
 - **Von HA aus werden in FF Agent niemals Alarme ausgelöst.** Die WebAPI wird nicht genutzt.
-  Der Probealarm (siehe unten) existiert nur in Home Assistant.
+  Der selbst ausgelöste Test (siehe unten) existiert nur in Home Assistant.
 
 ## Struktur (Zielbild MVP)
 
@@ -46,17 +46,19 @@ custom_components/ff_agent/
   webhook_url.py     Webhook-URL: Cloudhook > extern > intern > Pfad; Erreichbarkeit prüfen
   ntfy_source.py     ntfy-Abo suchen (Subentry/Registry), Listener mit Filterregel
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
-  alarm.py           AlarmManager: Dedup (30 s), Rücksetz-Timer, Reset von Hand, Probealarm, Dispatcher-Signale
+  alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
+  schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
+  entry_store.py     Zähler je Termin und Merker für die Sichtbarkeit in .storage
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
-  services.py        Actions ff_agent.accept / reject / reset_alarm / simulate_alarm
+  services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
   services.yaml      Felder und Selektoren der Actions
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
-  binary_sensor.py   alarm
+  binary_sensor.py   alarm, scheduled_test
   event.py           alarm
-  sensor.py          last_alarm, last_reply
-  button.py          accept, reject, reset_alarm, simulate_alarm
+  sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3
+  button.py          accept, reject, reset_alarm, simulate_alarm, reset_scheduled_test, simulate_scheduled_test
   diagnostics.py     redigierte Diagnose
-  config_flow.py     user, Menüs je Alarmweg, reconfigure, Options Flow (je Quelle)
+  config_flow.py     user, Menüs je Alarmweg, reconfigure, Options Flow (Menü: Einstellungen je Quelle, Probealarm-Termine)
   icons.json
   translations/      de.json, en.json, handgeschrieben (kein strings.json bei Custom)
   brand/             icon.png (256 px), icon@2x.png (512 px), ab HA 2026.3
@@ -111,40 +113,96 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 
 | Entität | Key | Verhalten | Recorder |
 |---|---|---|---|
-| Binary-Sensor „Alarm aktiv“ | `alarm` | an beim Alarm; aus nach der Rücksetzzeit (Option, Standard 30 min); nach einem Neustart **oder Reload** aus (der AlarmManager startet leer, auch das Dedup-Fenster) | Zustand |
-| Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem Alarm und je Probealarm; Attribut `simulated` (`true` nur beim Probealarm); primärer Trigger | Zeitstempel, `event_type`, `simulated` |
-| Sensor „Letzter Alarm“ | `last_alarm` | `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
+| Binary-Sensor „Einsatz aktiv“ (bis 1.0.0 „Alarm aktiv“, Key unverändert) | `alarm` | an beim echten Alarm; aus nach der Rücksetzzeit (Option, Standard 30 min); nach einem Neustart **oder Reload** aus (der AlarmManager startet leer, auch das Dedup-Fenster) | Zustand |
+| Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem Alarm und je Probealarm; Attribute `simulated` (selbst ausgelöst) und `scheduled_test` (geplanter Probealarm, auch simuliert); primärer Trigger | Zeitstempel, `event_type`, `simulated`, `scheduled_test` |
+| Sensor „Letzter Alarm“ | `last_alarm` | nur echte Alarme; `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
 | Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed` | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit Standard-Verkehrsmittel und optional Standort | Zeitstempel |
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
-| Button „Alarm zurücksetzen“ | `reset_alarm` | schaltet „Alarm aktiv“ sofort aus, stoppt den Timer; `last_alarm` bleibt, das Dedup-Fenster läuft weiter; ohne aktiven Alarm passiert nichts; kein Aufruf an FF Agent | Zeitstempel |
-| Button „Probealarm auslösen“ | `simulate_alarm` | Probealarm nur in Home Assistant; `EntityCategory.DIAGNOSTIC`; bei echtem aktiven Alarm Fehler; kein Aufruf an FF Agent | Zeitstempel |
+| Button „Alarm zurücksetzen“ | `reset_alarm` | schaltet „Einsatz aktiv“ sofort aus, stoppt den Timer; `last_alarm` bleibt, das Dedup-Fenster läuft weiter; ohne aktiven Alarm passiert nichts; kein Aufruf an FF Agent | Zeitstempel |
+| Button „Einsatz testen“ | `simulate_alarm` | simuliert einen Einsatz, nur in Home Assistant; `EntityCategory.DIAGNOSTIC`; Fehler, solange ein Alarm von FF Agent aktiv ist; kein Aufruf an FF Agent | Zeitstempel |
+| Binary-Sensor „Probealarm aktiv“ (V) | `scheduled_test` | an beim geplanten Probealarm; aus am Ende des Zeitfensters; nach Neustart oder Reload aus | Zustand |
+| Sensor „Letzter Probealarm“ (V) | `last_scheduled_test` | `TIMESTAMP`, wird wiederhergestellt; Tests von Hand ändern ihn nicht | Zeitstempel |
+| Sensoren „Eingänge beim letzten Probealarm (Termin 1..3)“ (V) | `scheduled_test_calls_<n>` | alle Eingänge im letzten Zeitfenster des Termins, auch Wiederholungen und echte; `DIAGNOSTIC`; Wert aus dem Store | Zahl |
+| Button „Geplanten Probealarm zurücksetzen“ (V) | `reset_scheduled_test` | schaltet „Probealarm aktiv“ aus; Zähler und „Einsatz aktiv“ bleiben | Zeitstempel |
+| Button „Probealarm testen“ (V) | `simulate_scheduled_test` | simuliert einen geplanten Probealarm für 5 Minuten; `DIAGNOSTIC`; sonst wie „Einsatz testen“ | Zeitstempel |
+
+(V): versteckt, solange der zugehörige Termin fehlt, siehe „Entitäten zu nicht
+Konfiguriertem sind versteckt“. Insgesamt sind es 15 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
 `latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
-`ff_agent.simulate_alarm` (je `config_entry_id`). Ein eigenes Bus-Event gibt es nicht. Eine
-Absage setzt „Alarm aktiv“ nicht zurück.
+`ff_agent.reset_scheduled_test` (je `config_entry_id`) sowie `ff_agent.simulate_alarm`
+(`config_entry_id`, `kind`: `mission` als Standard oder `scheduled_test`). Ein eigenes
+Bus-Event gibt es nicht. Eine Absage setzt „Einsatz aktiv“ nicht zurück.
 
-## Probealarm
+## Geplante Probealarme
 
-Zum Testen von Automationen (Plan `docs/plaene/261226-probealarm.md`). Er heißt nie
-„Testalarm“: Die Testalarme von FF Agent kommen über den echten Weg an und zählen als echter
-Alarm.
+Plan: `docs/plaene/261227-probealarm-zeitfenster.md`. Je Person sind bis zu drei Termine
+möglich. FF Agent liefert keine Einsatzdaten, deshalb entscheiden nur Uhrzeit und Anzahl.
+**Technische Grenze:** Ein echter Einsatz im Zeitfenster gilt als Probealarm, bis die
+eingestellte Zahl überschritten ist, ohne eingestellte Zahl im ganzen Zeitfenster.
 
-- Der `AlarmManager` merkt sich `simulated` zum aktiven Alarm. Der Probealarm nutzt ein
+- **Nie sperren:** Kein Eingang von FF Agent wird wegen eines Termins verworfen. Zusage und
+  Absage werden auch während eines geplanten Probealarms wirklich gesendet.
+- **Einordnung:** Jeder angenommene Eingang im Zeitfenster zählt, auch eine Wiederholung.
+  Bis zur Zahl `test_calls` ist er ein geplanter Probealarm, ab dem nächsten ein echter
+  Alarm. Ohne `test_calls` sind alle Eingänge im Zeitfenster Probealarme. Abgelehnte
+  Aufrufe (Token) und wiederhergestellte ntfy-Werte zählen nicht.
+- **Dedup je Art:** Ein echter Alarm ist nie die Wiederholung eines Probealarms. Folgt auf
+  einen Probealarm ein echter Alarm, wird er immer gemeldet. Ein Probealarm in einem
+  Zeitfenster, das später endet, ist neu.
+- **Zwei Zustände:** Ein Probealarm schaltet nur „Probealarm aktiv“, der Eingang über der
+  Zahl zusätzlich „Einsatz aktiv“. Jeder Zustand hat seinen eigenen Timer und Reset; ein
+  Probealarm verlängert keinen laufenden Einsatz.
+- **Überlappende Termine:** Der Eingang zählt in jedem. Ist einer über seiner Zahl, ist der
+  Alarm echt; sonst gilt das späteste Ende.
+- **Zeitfenster:** Der Start gehört dazu, das Ende nicht. Gerechnet wird in der Zeitzone von
+  Home Assistant, die Dauer in echter Zeit. Bei der Zeitumstellung gilt für eine doppelte
+  Uhrzeit der erste Durchlauf, eine fehlende rückt um eine Stunde nach hinten. Bei einem
+  Fenster über Mitternacht zählt der Tag des Starts.
+- **Speicher:** `.storage/ff_agent.<entry_id>` hält je Termin den Start des Zeitfensters und
+  die Zahl der Eingänge, dazu die zuletzt eingerichteten Termine. Geschrieben wird mit 1 s
+  Verzögerung. Eine unlesbare Datei verhindert den Alarm nicht, die Zählung beginnt neu.
+  Ohne Termine entsteht keine Datei; mit dem Eintrag wird sie gelöscht.
+- **Änderungen im laufenden Zeitfenster** laden den Eintrag neu, beide Zustände gehen aus.
+  Andere Dauer oder Zahl: Die Zählung läuft weiter. Anderer Start: Sie beginnt neu. Termin
+  gelöscht: Eingänge gelten sofort als echt, der Zähler ist weg.
+
+## Entitäten zu nicht Konfiguriertem sind versteckt
+
+**Verbindlicher Grundsatz, auch für künftige Entitäten** (Entscheidung des Nutzers,
+2026-12-27): Gehört eine Entität zu etwas, das der Nutzer nicht eingerichtet hat, wird sie
+angelegt, aber versteckt (`hidden_by: integration`), nicht deaktiviert.
+
+- Beim ersten Anlegen entscheidet `entity_registry_visible_default`.
+- Danach ändert `_async_follow_schedules` (`__init__.py`) die Sichtbarkeit nur, wenn sich
+  die eingerichteten Termine seit dem letzten Laden geändert haben. Einrichten blendet ein,
+  Löschen versteckt.
+- Was der Nutzer selbst versteckt hat (`hidden_by: user`), bleibt unverändert. Was er
+  eingeblendet hat, bleibt bis zur nächsten Änderung der Termine sichtbar.
+
+## Selbst ausgelöste Tests
+
+Zum Testen von Automationen (Pläne `docs/plaene/261226-probealarm.md` und
+`261227-probealarm-zeitfenster.md`). Es gibt zwei Arten: „Einsatz testen“ und „Probealarm
+testen“. Sie heißen nie „Testalarm“: Die Testalarme von FF Agent kommen über den echten Weg
+an und zählen wie jeder andere Eingang.
+
+- Der `AlarmManager` merkt sich `simulated` zum aktiven Zustand. Der Test nutzt ein
   eigenes Dispatcher-Signal (`SIGNAL_SIMULATED_ALARM`), auf das nur die Event-Entität hört.
-  `SIGNAL_ALARM`, „Letzter Alarm“, die Zähler und das Dedup-Fenster bleiben echten Alarmen
-  vorbehalten.
-- Es gilt dieselbe Rücksetzzeit wie beim echten Alarm. „Alarm zurücksetzen“, Reload und
-  Neustart beenden ihn. Gespeichert wird nichts; nur die Event-Entität stellt ihr letztes
-  Event samt `simulated` wieder her. Das Attribut beschreibt also das letzte Event.
+  `SIGNAL_ALARM`, „Letzter Alarm“, „Letzter Probealarm“, die Zähler und das Dedup-Fenster
+  bleiben Eingängen von FF Agent vorbehalten.
+- „Einsatz testen“ nutzt die normale Rücksetzzeit, „Probealarm testen“ dauert 5 Minuten. Der
+  passende Reset, Reload und Neustart beenden den Test. Gespeichert wird nichts; nur die Event-Entität stellt ihr letztes
+  Event samt Attributen wieder her. Sie beschreiben also das letzte Event.
 
 | Lage | Verhalten |
 |---|---|
-| Probealarm, kein Alarm aktiv | Event mit `simulated: true`, „Alarm aktiv“ an, Zusage und Absage gesperrt |
-| Probealarm während eines Probealarms | Neues Event, Rücksetzzeit beginnt neu |
-| Probealarm während eines echten Alarms | `ServiceValidationError` (`real_alarm_active`), nichts ändert sich |
-| Echter Alarm während eines Probealarms | Gewinnt immer: keine Dedup-Prüfung, Sperre weg, volle Rücksetzzeit; „Alarm aktiv“ geht kurz aus und wieder an |
+| Test, nichts aktiv | Event mit `simulated: true` (und `scheduled_test` je Art), passender Zustand an, Zusage und Absage gesperrt |
+| Test während eines Tests | Neues Event, die Zeit beginnt neu; die andere Art endet vorher |
+| Test während eines Alarms von FF Agent | `ServiceValidationError` (`real_alarm_active` bzw. `scheduled_test_active`), nichts ändert sich |
+| Eingang von FF Agent während eines Tests | Gewinnt immer: keine Dedup-Prüfung, Sperre weg; der Zustand des Tests geht aus, der des Eingangs an |
 
 Die Sperre sitzt in `async_send_reply`, dem gemeinsamen Weg von Buttons und Actions
 (`simulated_alarm_active`). Sie greift, bevor ein Request entsteht; „Letzte Rückmeldung“ und
@@ -171,8 +229,11 @@ Nutzer importieren sie über Home Assistant.
 - **`ttl` der Meldung zählt in Millisekunden** und verfällt mit der Antwortzeit. Das
   Push-Gateway verwirft `ttl: 0` (`if (req.body.data.ttl)`), dann gälte der FCM-Standard von
   vier Wochen. `timeout` zählt in Sekunden.
-- **Ein Probealarm sendet nie**, auch nicht nach seinem Ende: Der Lauf merkt sich
-  `is_simulated` und ruft `ff_agent.accept`/`reject` dann nicht auf.
+- **Ein selbst ausgelöster Test sendet nie**, auch nicht nach seinem Ende: Der Lauf merkt sich
+  `is_simulated` und ruft `ff_agent.accept`/`reject` dann nicht auf. Beim geplanten
+  Probealarm von FF Agent wird dagegen wirklich gesendet.
+- **Zwei Schalter:** `run_on_simulated` gilt für „Einsatz testen“, `run_on_scheduled_test`
+  für geplante Probealarme, auch simulierte. Fehlt ein Attribut, zählt der Alarm als echt.
 - **Der Config-Eintrag wird aus der Entität abgeleitet** (`config_entry_id`), damit eine
   Antwort immer zur alarmierten Person gehört.
 - **Import vom Branch `main`:** Änderungen sind sofort öffentlich. Neue Funktionen der
@@ -192,7 +253,11 @@ Nutzer importieren sie über Home Assistant.
   ntfy-Modus ruhend erhalten, damit ein Wechsel zurück ohne Sonderfall geht.
 - **`options`:** `require_token` (Standard aus), `reset_minutes`, `default_transport`
   (`car`, `feet` oder `bicycle`; an FF Agent gehen `CAR`, `FEET`, `BICYCLE`) und
-  `location_source` (`none`, `home`, `manual` oder `entity`; Standard `none`).
+  `location_source` (`none`, `home`, `manual` oder `entity`; Standard `none`),
+  dazu `test_schedules`: Termine unter den Schlüsseln `"1"` bis `"3"` mit `frequency`
+  (`weekly`, `first` bis `fourth`, `last`), `weekday`, `time`, `duration` (1 bis 60 Minuten)
+  und optional `test_calls` (1 bis 50). Ohne Termine fehlt der Schlüssel. Ungültige Termine
+  werden beim Laden übersprungen.
   Der Options-Flow behält seit 261018-standort-quelle alle übrigen Optionen bei und ersetzt
   nur die Standortschlüssel. Unbekannte oder veraltete Nicht-Standortschlüssel bleiben
   dadurch dauerhaft erhalten.
@@ -215,7 +280,9 @@ Nutzer importieren sie über Home Assistant.
     Plan: `docs/plaene/261017-alarmquelle-ntfy.md`.
   - `reconfigure`: Rückmelde-URL ändern, Alarmweg wechseln, neue geheime Adresse
     (Webhook-ID und Token bzw. ntfy-Thema) erzeugen
-  - Options Flow mit Anzeige der Webhook-URL, des Token-Headers und des Tokens; im
+  - Options Flow mit dem Menü `init`: `settings` und `test_schedules` (Übersicht, darin
+    `add_schedule`, `edit_schedule`, `delete_schedule`; bei mehreren Terminen vorher
+    `choose_schedule`). `settings` mit Anzeige der Webhook-URL, des Token-Headers und des Tokens; im
     ntfy-Modus Schritt `ntfy` mit Entität und FF-Agent-Adresse, ohne Token-Schalter
   - Repair-Issue `ntfy_entity_missing`, wenn die ntfy-Entität fehlt, fremd oder
     deaktiviert ist; das Setup schlägt dann nicht fehl. Selbstheilung: Ein neues Abo
@@ -280,8 +347,9 @@ Nutzer importieren sie über Home Assistant.
   Geräte (`UNDEFINED` wird nicht übernommen); ein ausdrückliches `None` löscht ihn.
 - **Reload löscht den laufenden Alarm.** Der `AlarmManager` startet bei jedem Setup leer.
   Jede Options-Änderung und jedes Reconfigure mit Änderung lädt den Eintrag neu (`OptionsFlowWithReload`), damit
-  springt „Alarm aktiv“ auf aus und das Dedup-Fenster ist offen. Das ist bewusst so
-  (flüchtiger Zustand) und gehört in die Nutzerdoku.
+  springen „Einsatz aktiv“ und „Probealarm aktiv“ auf aus und das Dedup-Fenster ist offen.
+  Das ist bewusst so (flüchtiger Zustand) und gehört in die Nutzerdoku. Die Zähler der
+  Probealarm-Termine bleiben erhalten.
 - **Fremde Event-Entität als Alarmquelle (ntfy, ADR 0003, 3.).** Die ntfy-Entität springt
   bei Neustart, Reload und jedem Verbindungsabbruch auf `unavailable` und stellt dann den
   alten Zeitstempel wieder her. `not_from: [unavailable, unknown]` reicht nicht: Er
