@@ -260,7 +260,8 @@ trägt. Testalarm, stiller Einsatz und echter Alarm sehen für HA gleich aus.
   10 s nach einem Erfolg wird ohne zweiten HTTP-Aufruf übersprungen. Eine andere
   Rückmeldung (Zusage, dann Absage) bleibt erlaubt. Seit 2026-12-27 zählt eine Zusage mit
   anderem Verkehrsmittel nicht als gleiche Rückmeldung, und nach einer fehlgeschlagenen
-  Anfrage wird immer gesendet (`docs/plaene/261227-verkehrsmittel.md`).
+  Anfrage wird immer gesendet (`docs/plaene/261227-verkehrsmittel.md`). Ebenso wird nach
+  jedem neuen Alarm gesendet, denn die Rückmeldung gilt dann einem anderen Einsatz.
 - **Keine UUID im Log.** Weder URL noch Query noch `str()` einer aiohttp-Exception werden
   geloggt; `ClientResponseError` enthält die URL. Geloggt werden nur der Exception-Typ und
   der Statuscode.

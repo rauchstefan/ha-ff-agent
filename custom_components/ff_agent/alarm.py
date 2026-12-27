@@ -120,6 +120,9 @@ class AlarmManager:
         # Alarms of FF Agent only: the last real one and the last scheduled test.
         self.last_alarm: datetime | None = None
         self.last_scheduled_test: datetime | None = None
+        # Changes with every new alarm of FF Agent of either kind, but neither with a
+        # repetition nor with a simulation. The repeat guard of the replies uses it.
+        self.alarm_number = 0
         self.calls_total = 0
         self.alarms_total = 0
         self.deduplicated_total = 0
@@ -168,15 +171,18 @@ class AlarmManager:
                 type(err).__name__,
             )
             test_end = None
-        if self.simulated:
-            # A call of FF Agent always wins, so there is no check for a repetition: a
-            # reply to a running mission must never stay blocked. Off and on again, so
-            # that automations on the binary sensor start as well.
-            self._async_end()
-        elif self._is_repetition(received_at, test_end):
+        # A call of FF Agent always wins over a simulation, so there is no check for a
+        # repetition then: a reply to a running mission must never stay blocked.
+        if not self.simulated and self._is_repetition(received_at, test_end):
             self.deduplicated_total += 1
             _LOGGER.debug("Alarm counted as a repetition of the last alarm")
             return False
+
+        # Before the state and event signals: an automation may reply right away.
+        self.alarm_number += 1
+        if self.simulated:
+            # Off and on again, so that automations on the binary sensor start as well.
+            self._async_end()
 
         self._last_was_test = test_end is not None
         if test_end is not None:

@@ -89,7 +89,8 @@ class ReplyClient:
     """Sends the replies of one config entry (one person).
 
     One request at a time: the lock makes a double click wait for the first request,
-    and the repeat guard then skips the second one if the first one succeeded.
+    and the repeat guard then skips the second one if the first one succeeded. A new
+    alarm before the second click ends the guard, one while it waits does not.
     """
 
     def __init__(
@@ -101,17 +102,20 @@ class ReplyClient:
         is_blocked: Callable[[], bool] = lambda: False,
         current_alarm: Callable[[], CountedAlarm | None] = lambda: None,
         on_replied: Callable[[CountedAlarm, ReplyAction], None] | None = None,
+        alarm_number: Callable[[], int] = lambda: 0,
     ) -> None:
         """Initialize the client with the checked host and the reply ID.
 
         is_blocked says whether nothing may be sent right now (simulated alarm).
         current_alarm returns the active alarm. on_replied gets the one that was active
-        when a successful reply was sent; it must not raise.
+        when a successful reply was sent; it must not raise. alarm_number returns a
+        number that changes with every new alarm, which ends the repeat guard.
         """
         self._hass = hass
         self._is_blocked = is_blocked
         self._current_alarm = current_alarm
         self._on_replied = on_replied
+        self._alarm_number = alarm_number
         self._signal = SIGNAL_REPLY.format(entry_id=entry_id)
         self._host = host
         self._reply_id = reply_id
@@ -120,7 +124,9 @@ class ReplyClient:
         # the third reply is not a repetition, because FF Agent holds the rejection by
         # then, or may hold it if that request failed.
         # The transport counts as well, so that a corrected one is sent.
-        self._last_success: tuple[ReplyAction, str | None, datetime] | None = None
+        # The alarm number is the one at the time of sending: a success that arrives
+        # after the next alarm must not protect against the reply to that alarm.
+        self._last_success: tuple[ReplyAction, str | None, int, datetime] | None = None
 
         self.last_result: ReplyResult | None = None
         # Counters for the diagnostics. Only real requests count as attempts.
@@ -148,7 +154,9 @@ class ReplyClient:
         reply right after the last successful one is skipped without a request; a
         different reply in between (accept, reject, accept) makes it a new reply, even
         if that one failed. An acceptance with another transport is a different reply,
-        one with only another location is not.
+        one with only another location is not. A reply that was requested after a
+        new alarm is always sent; an alarm that arrives while a reply waits for its turn
+        does not turn a double click into a reply to that alarm.
 
         Raises ReplyConnectionError if there was no response and ReplyHttpError if the
         status is not 2xx. The result is stored in both cases. Raises
@@ -157,6 +165,10 @@ class ReplyClient:
         """
         if action is ReplyAction.REJECT:
             transport = location = None
+
+        # Before the lock: a reply refers to the alarms that were there when it was
+        # requested, not to one that arrives while it waits.
+        requested_number = self._alarm_number()
 
         async with self._lock:
             # A simulated alarm may have started while this reply waited for the lock.
@@ -167,12 +179,13 @@ class ReplyClient:
             started = dt_util.utcnow()
             last = self._last_success
             # A repetition is the same action and transport as the last success, within
-            # the window.
+            # the window and requested without a new alarm since that one was sent.
             # A negative difference means the clock jumped back: not a repetition.
             if (
                 last is not None
                 and last[:2] == (action, transport)
-                and ZERO <= started - last[2] < REPEAT_GUARD
+                and requested_number <= last[2]
+                and ZERO <= started - last[3] < REPEAT_GUARD
             ):
                 self.skipped_total += 1
                 _LOGGER.debug("Reply %s skipped: it was just sent", action.value)
@@ -191,6 +204,7 @@ class ReplyClient:
             self._last_success = None
             # The answer may arrive after the end of the alarm or after the next one.
             alarm = self._current_alarm()
+            alarm_number = self._alarm_number()
 
             _LOGGER.debug("Sending reply %s", action.value)
             status: int | None = None
@@ -229,7 +243,7 @@ class ReplyClient:
             )
             if success and alarm is not None and self._on_replied is not None:
                 self._on_replied(alarm, action)
-            self._record(result, transport)
+            self._record(result, transport, alarm_number)
 
             # Raised outside of the except block above and without a cause, so that
             # neither a traceback nor a log record can contain the URL.
@@ -242,12 +256,19 @@ class ReplyClient:
             _LOGGER.debug("Reply %s sent: HTTP status %s", action.value, status)
             return result
 
-    def _record(self, result: ReplyResult, transport: str | None) -> None:
+    def _record(
+        self, result: ReplyResult, transport: str | None, alarm_number: int
+    ) -> None:
         """Count the result, remember it and tell the entities."""
         self.attempts_total += 1
         if result.success:
             self.succeeded_total += 1
-            self._last_success = (result.action, transport, result.at)
+            self._last_success = (
+                result.action,
+                transport,
+                alarm_number,
+                result.at,
+            )
         else:
             self.failed_total += 1
         self.last_result = result

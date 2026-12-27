@@ -226,6 +226,12 @@ Das gilt auch bei deaktivierter Entität, deshalb liegt der Wert im `EntryStore`
   Verkehrsmittel. Ein anderer Standort allein bleibt eine Wiederholung. Übersprungen wird nur,
   wenn die letzte Anfrage erfolgreich war: Nach einem Fehlschlag oder Abbruch ist offen, was FF
   Agent gespeichert hat, deshalb wird die nächste Rückmeldung immer gesendet.
+- **Ein neuer Alarm vor dem Klick hebt den Wiederholschutz auf**, auch ein geplanter Probealarm, nicht aber eine
+  Wiederholung im Dedup-Fenster oder ein simulierter Alarm. `AlarmManager.alarm_number` steigt mit
+  jedem neuen Alarm; der `ReplyClient` merkt sich zum Erfolg die Nummer beim Senden und
+  vergleicht sie mit der Nummer beim Klick, gelesen vor dem Lock. Trifft ein Alarm ein, während eine
+  Rückmeldung läuft, wird ein Klick danach also gesendet. Ein Doppelklick, der beim Eintreffen des
+  Alarms schon wartet, wird übersprungen: Er galt nicht dem neuen Alarm.
 - **Diagnose** nennt nur `transport_selected` (ja/nein), das Log nichts.
 
 ## Zustand des Alarmwegs
