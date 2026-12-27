@@ -562,6 +562,10 @@ Testalarm von FF Agent.
 | Eigene Adresse | nie | In Home Assistant ist keine externe Adresse eingetragen | Eine Adresse ist eingetragen. Ob sie aus dem Internet erreichbar ist, kann Home Assistant nicht prüfen | Fehler bei DNS, Router, Zertifikat oder Tunnel |
 | ntfy | Die ntfy-Entität ist verfügbar | Die ntfy-Entität ist nicht verfügbar, fehlt oder ist deaktiviert | nie | FF Agent nutzt ein anderes Thema. Einen Ausfall meldet ntfy verzögert, nach einem Start erst nach rund 70 Sekunden |
 
+**Eigene Adresse: „Unbekannt“ ist der erwartete Wert und kein Fehler.** Er ändert sich nicht, auch
+nicht, wenn Alarme ankommen. Nur wenn du die externe Adresse in Home Assistant entfernst, wechselt
+der Sensor auf „Getrennt“.
+
 Das Attribut `reason` nennt den Grund, `alarm_path` den Weg:
 
 | `reason` | Bedeutung |
@@ -1682,6 +1686,10 @@ FF Agent checks the whole chain.
 | Home Assistant Cloud | The cloud is connected | The cloud is disconnected or logged out, the subscription has expired, or the cloud address was deleted | never | The cloud address was lost while FF Agent was not loaded in Home Assistant |
 | Own address | never | No external address is set in Home Assistant | An address is set. Home Assistant cannot check whether it can be reached from the internet | Errors of DNS, router, certificate or tunnel |
 | ntfy | The ntfy entity is available | The ntfy entity is unavailable, missing or disabled | never | FF Agent uses another topic. ntfy reports an outage with a delay, after a start only after about 70 seconds |
+
+**Own address: "Unknown" is the expected value and not an error.** It does not change, not even when
+alarms arrive. Only if you remove the external address in Home Assistant does the sensor switch to
+"Disconnected".
 
 The attribute `reason` names the reason, `alarm_path` the path:
 
