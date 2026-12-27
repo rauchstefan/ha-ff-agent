@@ -423,8 +423,8 @@ Probealarm je einen Eingang aus, trägst du x = 4 ein. Kommt ein fünfter Eingan
 Zeitfenster, gilt er als echter Einsatz.
 
 **Die Zahl musst du selbst ermitteln.** Sie hängt von der Konfiguration in FF Agent und von
-deiner Leitstelle ab. Löse einen Probealarm aus und lies den Sensor „Eingänge beim letzten
-Probealarm (Termin 1)“ ab, bei anderen Terminen den passenden Sensor. Er zeigt alle Eingänge im
+deiner Leitstelle ab. Lass den Schalter zuerst aus, warte den nächsten Probealarm deiner
+Leitstelle ab und lies danach den Sensor „Eingänge beim letzten Probealarm (Termin 1)“ ab, bei anderen Terminen den passenden Sensor. Er zeigt alle Eingänge im
 letzten Zeitfenster des Termins, auch die über x. Trage diese Zahl als x ein. Die Tests „Einsatz
 testen“ und „Probealarm testen“ zählen dafür nicht mit.
 
@@ -467,7 +467,7 @@ Zähler bleiben erhalten.
 ### Hinweise
 
 - **Zeitfenster etwas länger wählen.** Ein Nachzügler nach dem Ende gilt als echter Einsatz.
-- **Termine nicht überlappen lassen.** Die README rät davon ab. Überlappende Termine zählen
+- **Termine nicht überlappen lassen.** Überlappende Termine zählen
   getrennt, ein Eingang in der Überlappung zählt bei beiden. Überschreitet einer seine Zahl, gilt
   der Alarm als echt. „Probealarm aktiv“ endet mit dem spätesten beteiligten Zeitfenster.
 - **Automationen auf „Einsatz aktiv“** starten im Zeitfenster nicht. Sie starten erst beim
@@ -632,7 +632,7 @@ Spricht einen Text über Lautsprecher, über eine Sprachausgabe (`tts.speak`). D
 [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Frauchstefan%2Fha-ff-agent%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fff_agent%2Falarm_announcement_de.yaml)
 
 Felder: Alarm-Entitäten, Sprachausgabe, Lautsprecher, Text (Standard „Achtung, Alarm!“),
-Vorspann bei „Einsatz testen“ (Standard „Probealarm.“), Vorspann beim geplanten Probealarm (Standard „Geplanter Probealarm.“), Auch bei „Einsatz testen“ (an), Auch beim geplanten Probealarm (an), Zusätzliche
+Vorspann bei „Einsatz testen“ (Standard „Test.“), Vorspann beim geplanten Probealarm (Standard „Geplanter Probealarm.“), Auch bei „Einsatz testen“ (an), Auch beim geplanten Probealarm (an), Zusätzliche
 Bedingungen (zum Beispiel nicht nachts).
 
 ### Handy-Meldung mit Zusagen und Absagen
@@ -731,7 +731,7 @@ Für eigene Automationen mit `ff_agent.accept` und `ff_agent.reject` gilt:
 Mit **Einsatz testen** und **Probealarm testen** löst du in Home Assistant einen Alarm aus, ohne
 dass FF Agent etwas erfährt. So prüfst du deine Automationen, ohne auf einen echten Einsatz zu
 warten. Die Testalarme aus FF Agent sind davon getrennt: Sie kommen über den echten Weg an und
-zählen in Home Assistant wie ein echter Alarm.
+zählen in Home Assistant wie jeder andere Eingang von FF Agent.
 
 | Test | Schaltet | Endet |
 |---|---|---|
@@ -1023,11 +1023,11 @@ Automation).
 
 **„Gerade ist ein echter Alarm aktiv.“:** Ein eigener Test ist erst möglich, wenn „Einsatz aktiv“ aus ist.
 
-**„Gerade läuft ein geplanter Probealarm von FF Agent.“:** Warte das Ende des Zeitfensters ab oder setze den Probealarm mit „Geplanten Probealarm zurücksetzen“ zurück.
+**„Gerade läuft ein geplanter Probealarm von FF Agent.“:** Ein eigener Test ist erst nach dem Ende des Zeitfensters möglich.
 
-**Ein echter Einsatz wird als Probealarm gewertet:** Das ist die technische Grenze aus [Geplante Probealarme](#geplante-probealarme). Prüfe die Zahl x am Sensor „Eingänge beim letzten Probealarm“ und erhöhe sie, wenn nötig.
+**Ein echter Einsatz wird als Probealarm gewertet:** Das ist die technische Grenze aus [Geplante Probealarme](#geplante-probealarme). Trage eine Zahl x ein, wenn der Schalter noch aus ist, und wähle sie nicht höher als die Eingänge, die ein Probealarm bei dir auslöst. Mit jedem Eingang mehr wird ein echter Einsatz später erkannt.
 
-**Ein Probealarm wird als Einsatz gewertet:** Die Zahl x ist zu niedrig. Prüfe den Sensor „Eingänge beim letzten Probealarm“ und erhöhe x.
+**Ein Probealarm wird als Einsatz gewertet:** Entweder ist die Zahl x zu niedrig: Vergleiche sie mit dem Sensor „Eingänge beim letzten Probealarm“ und erhöhe sie. Oder der Eingang kam außerhalb des Zeitfensters: Prüfe Beginn und Länge.
 
 **Zusage meldet einen Fehler:** Prüfe die Internetverbindung und, ob in FF Agent für den
 aktuellen Einsatz eine Rückmeldung möglich ist (die Person muss dafür alarmiert worden
@@ -1442,7 +1442,8 @@ A call is an accepted request from FF Agent. If, for example, four groups each c
 scheduled test, you enter x = 4. A fifth call in the same time window counts as a real mission.
 
 **You have to find the number yourself.** It depends on the configuration in FF Agent and on your
-dispatch centre. Trigger a scheduled test and read the sensor "Calls during the last test (time 1)"
+dispatch centre. Leave the switch off at first, wait for the next test of your dispatch centre and
+then read the sensor "Calls during the last test (time 1)"
 (or the matching one for another time). It shows all calls in the last time window of that time,
 including those above x. Enter this number as x. The tests "Simulate mission" and "Simulate
 scheduled test" are not counted.
@@ -1483,7 +1484,7 @@ stay.
 ### Notes
 
 - **Choose the window a bit longer.** A late call after the end counts as a real mission.
-- **Do not let times overlap.** The README advises against it. Overlapping times count separately;
+- **Do not let times overlap.** Overlapping times count separately;
   a call in the overlap counts for both. If one of them exceeds its number, the alarm counts as
   real. "Scheduled test active" ends with the latest window involved.
 - **Automations on "Mission active"** do not start in the time window. They start only at call x+1,
@@ -1743,7 +1744,7 @@ For your own automations with `ff_agent.accept` and `ff_agent.reject`:
 With **Simulate mission** and **Simulate scheduled test** you trigger an alarm in Home Assistant
 only, and FF Agent learns nothing about it. This lets you check your automations without waiting
 for a real mission. The test alarms of FF Agent are separate from this: they arrive through the
-real path and count in Home Assistant like a real alarm.
+real path and count in Home Assistant like every other call from FF Agent.
 
 | Test | Turns on | Ends |
 |---|---|---|
@@ -2018,11 +2019,11 @@ someone triggered it (for example an automation).
 
 **"A real alarm is active.":** A test is only possible once "Mission active" is off.
 
-**"A scheduled test from FF Agent is running.":** Wait for the end of the time window, or reset the scheduled test with "Reset scheduled test".
+**"A scheduled test from FF Agent is running.":** You can start your own test after the end of the time window.
 
-**A real mission counts as a scheduled test:** This is the technical limit described under [Scheduled tests](#scheduled-tests). Check the number x against the sensor "Calls during the last test" and raise it if needed.
+**A real mission counts as a scheduled test:** This is the technical limit described under [Scheduled tests](#scheduled-tests). Enter a number x if the switch is still off, and do not set it higher than the number of calls one test causes for you. With every extra call a real mission is recognised later.
 
-**A scheduled test counts as a real mission:** The number x is too low. Check the sensor "Calls during the last test" and raise x.
+**A scheduled test counts as a real mission:** Either the number x is too low: compare it with the sensor "Calls during the last test" and raise it. Or the call came outside the time window: check its start and length.
 
 **Accepting reports an error:** Check the internet connection and whether a reply is
 possible in FF Agent for the current mission (the person must have been alerted for it).

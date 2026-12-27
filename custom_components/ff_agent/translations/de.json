@@ -333,7 +333,7 @@
             }
           },
           "simulated": {
-            "name": "Selbst ausgelöster Probealarm"
+            "name": "Selbst ausgelöster Test"
           },
           "scheduled_test": {
             "name": "Geplanter Probealarm"

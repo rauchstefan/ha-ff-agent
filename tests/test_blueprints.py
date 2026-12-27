@@ -63,10 +63,10 @@ MOBILE_APP = "homeassistant.components.mobile_app"
 TEXTS = {
     "de": {
         "announcement": "Achtung, Alarm!",
-        "announcement_simulated": "Probealarm. Achtung, Alarm!",
+        "announcement_simulated": "Test. Achtung, Alarm!",
         "announcement_scheduled": "Geplanter Probealarm. Achtung, Alarm!",
         "title": "Alarm",
-        "title_simulated": "Probealarm: Alarm",
+        "title_simulated": "Test: Alarm",
         "title_scheduled": "Geplanter Probealarm: Alarm",
         "message": "Du wurdest über FF Agent alarmiert.",
         "accept": "Zusagen",
@@ -77,9 +77,7 @@ TEXTS = {
             "Unklar, ob die Rückmeldung angekommen ist. "
             "Bitte in FF Agent prüfen und dort antworten."
         ),
-        "simulated": (
-            "Probealarm: Der Knopf funktioniert. An FF Agent wurde nichts gesendet."
-        ),
+        "simulated": "Test: Der Knopf funktioniert. An FF Agent wurde nichts gesendet.",
     },
     "en": {
         "announcement": "Attention, alarm!",

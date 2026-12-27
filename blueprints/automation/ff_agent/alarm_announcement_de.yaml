@@ -45,7 +45,7 @@ blueprint:
     simulated_prefix:
       name: Vorspann bei "Einsatz testen"
       description: Steht vor dem Text, wenn du den Alarm selbst auslöst.
-      default: "Probealarm."
+      default: "Test."
       selector:
         text:
     scheduled_prefix:

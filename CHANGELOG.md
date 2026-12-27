@@ -67,10 +67,13 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 - **Blueprints mit zwei Schaltern:** Licht und Durchsage haben „Auch bei „Einsatz testen““ und
   „Auch beim geplanten Probealarm“ (beide standardmäßig an). Durchsage und Handy-Meldung haben
   einen eigenen Vorspann für den geplanten Probealarm. Bestehende Automationen behalten den Wert
-  des bisherigen Schalters. / **Blueprints with two switches:** Light and announcement have
+  des bisherigen Schalters; er gilt jetzt nur für „Einsatz testen“. Der Standard-Vorspann dafür
+  lautet jetzt „Test“ statt „Probealarm“. Beides wirkt nach „Erneut importieren“. / **Blueprints with two switches:** Light and announcement have
   "Also for "Simulate mission"" and "Also for a scheduled test" (both on by default). The
   announcement and the phone notification have their own prefix for a scheduled test. Existing
-  automations keep the value of the previous switch.
+  automations keep the value of the previous switch; it now applies to "Simulate mission" only.
+  In the German files the default prefix for it is now "Test" instead of "Probealarm". Both take
+  effect after "Re-import blueprint".
 
 ### Behoben
 

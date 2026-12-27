@@ -75,7 +75,7 @@ blueprint:
               multiline: true
         simulated_title_prefix:
           name: Vorspann des Titels bei "Einsatz testen"
-          default: "Probealarm:"
+          default: "Test:"
           selector:
             text:
         scheduled_title_prefix:
@@ -112,7 +112,7 @@ blueprint:
               multiline: true
         simulated_message:
           name: Antwort beim selbst ausgelösten Test
-          default: "Probealarm: Der Knopf funktioniert. An FF Agent wurde nichts gesendet."
+          default: "Test: Der Knopf funktioniert. An FF Agent wurde nichts gesendet."
           selector:
             text:
               multiline: true
