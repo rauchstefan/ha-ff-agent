@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
@@ -17,6 +18,9 @@ from homeassistant.util.aiohttp import MockRequest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
+)
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
 )
 
 from custom_components.ff_agent import select
@@ -312,6 +316,35 @@ async def test_two_persons_choose_separately(
     await _press(hass, mock_config_entry, "accept")
     await _press(hass, other_entry, "accept")
     assert _queries(aioclient_mock) == [{"transport": "BICYCLE"}, {"transport": "CAR"}]
+
+
+async def test_the_transport_is_fixed_when_accept_is_pressed(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A change while the acceptance waits for its turn does not alter it."""
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def _hold(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        started.set()
+        await release.wait()
+        return AiohttpClientMockResponse(method, url)
+
+    aioclient_mock.get(REJECT_URL, side_effect=_hold)
+    aioclient_mock.get(ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+
+    rejection = asyncio.create_task(_press(hass, mock_config_entry, "reject"))
+    await started.wait()
+    acceptance = asyncio.create_task(_accept(hass, mock_config_entry))
+    for _ in range(20):
+        await asyncio.sleep(0)
+    await _select(hass, mock_config_entry, "bicycle")
+    release.set()
+    await asyncio.gather(rejection, acceptance)
+
+    assert _queries(aioclient_mock)[-1] == {"transport": "CAR"}
 
 
 # --- How long a choice applies --------------------------------------------------
