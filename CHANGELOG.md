@@ -87,6 +87,15 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   starts with the default transport from the options. **The choice does not fall back:** it stays
   until you change it, also after a restart, so it also applies to the next mission. Another default
   in the options replaces it. Choosing alone sends nothing.
+- **Alarme zählen:** Vier neue Sensoren, „Alarme gesamt“, „Alarme heute“, „Alarme diesen Monat“ und
+  „Alarme dieses Jahr“, auch für die Langzeitstatistik. Sie starten bei 0 und bleiben nach einem
+  Neustart erhalten; Tag, Monat und Jahr beginnen um Mitternacht neu. Geplante Probealarme und in
+  Home Assistant ausgelöste Tests zählen nicht. **Testalarme aus FF Agent zählen mit**, weil Home
+  Assistant sie nicht unterscheiden kann. / **Count alarms:** Four new sensors, "Total alarms",
+  "Alarms today", "Alarms this month" and "Alarms this year", also for long-term statistics. They
+  start at 0 and survive a restart; day, month and year start again at midnight. Scheduled tests and
+  tests triggered in Home Assistant do not count. **Test alarms from FF Agent do count**, because
+  Home Assistant cannot tell them apart.
 
 ### Geändert
 

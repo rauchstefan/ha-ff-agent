@@ -56,6 +56,18 @@
       }
     },
     "sensor": {
+      "alarms_total": {
+        "default": "mdi:counter"
+      },
+      "alarms_day": {
+        "default": "mdi:calendar-today"
+      },
+      "alarms_month": {
+        "default": "mdi:calendar-month"
+      },
+      "alarms_year": {
+        "default": "mdi:calendar"
+      },
       "last_alarm": {
         "default": "mdi:clock-alert-outline"
       },

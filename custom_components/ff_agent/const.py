@@ -131,6 +131,14 @@ ATTR_REASON: Final = "reason"
 # The select "mode of transport".
 KEY_TRANSPORT: Final = "transport"
 
+# The counters of the real alarms: one in total and one for each calendar period.
+KEY_ALARMS_TOTAL: Final = "alarms_total"
+KEY_ALARMS_PERIOD: Final = "alarms_{period}"
+PERIOD_DAY: Final = "day"
+PERIOD_MONTH: Final = "month"
+PERIOD_YEAR: Final = "year"
+ALARM_PERIODS: Final = (PERIOD_DAY, PERIOD_MONTH, PERIOD_YEAR)
+
 # Menus of the options flow; the options are step IDs in display order.
 MENU_OPTIONS: Final = ["settings", "test_schedules"]
 
@@ -193,6 +201,8 @@ ATTR_SCHEDULED_TEST: Final = "scheduled_test"
 # Dispatcher signals of the alarm manager, one set per config entry.
 SIGNAL_ALARM: Final = "ff_agent_alarm_{entry_id}"  # payload AlarmEvent
 SIGNAL_ALARM_STATE: Final = "ff_agent_alarm_state_{entry_id}"
+# Sent before SIGNAL_ALARM, so that an automation on the event finds the new count.
+SIGNAL_ALARM_COUNT: Final = "ff_agent_alarm_count_{entry_id}"  # no payload
 # A simulated alarm has its own signal, so that "last alarm" and the counters of the
 # real alarms never see it.
 # Payload: True if a scheduled test is simulated, False for a mission.

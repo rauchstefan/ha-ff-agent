@@ -38,6 +38,7 @@ from .const import (
     MAX_RESET_MINUTES,
     MIN_RESET_MINUTES,
     SIGNAL_ALARM,
+    SIGNAL_ALARM_COUNT,
     SIGNAL_ALARM_STATE,
     SIGNAL_SIMULATED_ALARM,
     SIGNAL_TEST_CALLS,
@@ -64,7 +65,8 @@ class AlarmManager:
 
     After a restart of Home Assistant the manager starts empty: both states are off
     and the deduplication window is closed. Only the timestamps are restored, by the
-    sensors, and the number of calls in a test window, by the entry store.
+    sensors, and the numbers of alarms and of calls in a test window, by the entry
+    store.
     """
 
     def __init__(
@@ -78,6 +80,7 @@ class AlarmManager:
         """Initialize the manager with the reset time and the regular test times."""
         self._hass = hass
         self._signal_alarm = SIGNAL_ALARM.format(entry_id=entry_id)
+        self._signal_count = SIGNAL_ALARM_COUNT.format(entry_id=entry_id)
         self._signal_state = SIGNAL_ALARM_STATE.format(entry_id=entry_id)
         self._signal_simulated = SIGNAL_SIMULATED_ALARM.format(entry_id=entry_id)
         self._signal_test_calls = SIGNAL_TEST_CALLS.format(entry_id=entry_id)
@@ -179,6 +182,8 @@ class AlarmManager:
         else:
             self.last_alarm = received_at
             self.alarms_total += 1
+            self._store.async_count_alarm()
+            async_dispatcher_send(self._hass, self._signal_count)
             self._async_activate(simulated=False)
             _LOGGER.debug("Alarm recognized, active for %s minutes", self.reset_minutes)
 
