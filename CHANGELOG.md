@@ -96,6 +96,15 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   start at 0 and survive a restart; day, month and year start again at midnight. Scheduled tests and
   tests triggered in Home Assistant do not count. **Test alarms from FF Agent do count**, because
   Home Assistant cannot tell them apart.
+- **Zugesagte Einsätze zählen:** Vier neue Sensoren, „Zugesagte Einsätze gesamt“, „… heute“,
+  „… diesen Monat“ und „… dieses Jahr“, zählen die Alarme, die du zugesagt hast, solange „Einsatz
+  aktiv“ an war (Rücksetzzeit, Standard 30 Minuten). Eine Absage in dieser Zeit nimmt die Zählung
+  zurück. **Es zählen nur Zusagen über Home Assistant**, nicht die in der FF-Agent-App, per SMS oder
+  Anruf. / **Count accepted missions:** Four new sensors, "Total accepted missions", "Accepted
+  missions today", "Accepted missions this month" and "Accepted missions this year", count the alarms
+  that you accepted while "Mission active" was on (reset time, 30 minutes by default). Declining
+  during that time takes the count back. **Only replies through Home Assistant count**, not those in
+  the FF Agent app, by text message or by phone call.
 
 ### Geändert
 

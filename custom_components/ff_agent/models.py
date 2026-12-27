@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -68,6 +69,17 @@ class AlarmEvent:
 
     received_at: datetime
     scheduled_test: bool = False
+
+
+@dataclass(eq=False, slots=True)
+class CountedAlarm:
+    """A real alarm in the counters, and whether it counts as accepted.
+
+    It lives in memory only, until the alarm ends or the reply to it has arrived.
+    """
+
+    periods: Mapping[str, date]  # first days of the periods the alarm belongs to
+    accepted: bool = False
 
 
 class ReplyAction(StrEnum):

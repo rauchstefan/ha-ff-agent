@@ -49,7 +49,7 @@ from .const import (
     TRANSPORT_API_VALUES,
     TRANSPORTS,
 )
-from .models import FFAgentConfigEntry, ReplyAction, ReplyResult
+from .models import CountedAlarm, FFAgentConfigEntry, ReplyAction, ReplyResult
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -99,13 +99,19 @@ class ReplyClient:
         host: str,
         reply_id: str,
         is_blocked: Callable[[], bool] = lambda: False,
+        current_alarm: Callable[[], CountedAlarm | None] = lambda: None,
+        on_replied: Callable[[CountedAlarm, ReplyAction], None] | None = None,
     ) -> None:
         """Initialize the client with the checked host and the reply ID.
 
         is_blocked says whether nothing may be sent right now (simulated alarm).
+        current_alarm returns the active alarm. on_replied gets the one that was active
+        when a successful reply was sent; it must not raise.
         """
         self._hass = hass
         self._is_blocked = is_blocked
+        self._current_alarm = current_alarm
+        self._on_replied = on_replied
         self._signal = SIGNAL_REPLY.format(entry_id=entry_id)
         self._host = host
         self._reply_id = reply_id
@@ -183,6 +189,8 @@ class ReplyClient:
             # response may have been processed. _record sets it again after a success,
             # so a failed or cancelled request leaves nothing to repeat.
             self._last_success = None
+            # The answer may arrive after the end of the alarm or after the next one.
+            alarm = self._current_alarm()
 
             _LOGGER.debug("Sending reply %s", action.value)
             status: int | None = None
@@ -219,6 +227,8 @@ class ReplyClient:
                 content_type=media,
                 error_type=error_type,
             )
+            if success and alarm is not None and self._on_replied is not None:
+                self._on_replied(alarm, action)
             self._record(result, transport)
 
             # Raised outside of the except block above and without a cause, so that

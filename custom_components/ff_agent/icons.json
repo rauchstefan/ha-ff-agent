@@ -56,6 +56,18 @@
       }
     },
     "sensor": {
+      "accepted_total": {
+        "default": "mdi:account-check"
+      },
+      "accepted_day": {
+        "default": "mdi:calendar-check"
+      },
+      "accepted_month": {
+        "default": "mdi:calendar-check"
+      },
+      "accepted_year": {
+        "default": "mdi:calendar-check"
+      },
       "alarms_total": {
         "default": "mdi:counter"
       },

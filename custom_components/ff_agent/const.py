@@ -138,6 +138,9 @@ PERIOD_DAY: Final = "day"
 PERIOD_MONTH: Final = "month"
 PERIOD_YEAR: Final = "year"
 ALARM_PERIODS: Final = (PERIOD_DAY, PERIOD_MONTH, PERIOD_YEAR)
+# The same for the alarms that were accepted while they were active.
+KEY_ACCEPTED_TOTAL: Final = "accepted_total"
+KEY_ACCEPTED_PERIOD: Final = "accepted_{period}"
 
 # Menus of the options flow; the options are step IDs in display order.
 MENU_OPTIONS: Final = ["settings", "test_schedules"]
@@ -210,6 +213,8 @@ SIGNAL_SIMULATED_ALARM: Final = "ff_agent_simulated_alarm_{entry_id}"
 SIGNAL_TEST_CALLS: Final = "ff_agent_test_calls_{entry_id}"  # no payload
 # Dispatcher signal of the reply client, one per config entry.
 SIGNAL_REPLY: Final = "ff_agent_reply_{entry_id}"  # payload ReplyResult
+# Sent before SIGNAL_REPLY, so that an automation on "last reply" finds the new count.
+SIGNAL_ACCEPTED_COUNT: Final = "ff_agent_accepted_count_{entry_id}"  # no payload
 
 # Dispatcher signal of the alarm path monitor, one per config entry, no payload.
 SIGNAL_ALARM_PATH: Final = "ff_agent_alarm_path_{entry_id}"

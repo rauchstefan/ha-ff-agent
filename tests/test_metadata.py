@@ -350,14 +350,36 @@ def test_transport_select_has_texts_and_icons(
 
 
 @pytest.mark.parametrize(
-    ("language", "names"),
+    ("language", "prefix", "names"),
     [
         (
             "en",
+            "accepted",
+            [
+                "Total accepted missions",
+                "Accepted missions today",
+                "Accepted missions this month",
+                "Accepted missions this year",
+            ],
+        ),
+        (
+            "de",
+            "accepted",
+            [
+                "Zugesagte Einsätze gesamt",
+                "Zugesagte Einsätze heute",
+                "Zugesagte Einsätze diesen Monat",
+                "Zugesagte Einsätze dieses Jahr",
+            ],
+        ),
+        (
+            "en",
+            "alarms",
             ["Total alarms", "Alarms today", "Alarms this month", "Alarms this year"],
         ),
         (
             "de",
+            "alarms",
             [
                 "Alarme gesamt",
                 "Alarme heute",
@@ -367,12 +389,14 @@ def test_transport_select_has_texts_and_icons(
         ),
     ],
 )
-def test_alarm_counters_have_names_and_icons(language: str, names: list[str]) -> None:
+def test_counters_have_names_and_icons(
+    language: str, prefix: str, names: list[str]
+) -> None:
     """The counter in total and the ones for the periods."""
     icons = _load(INTEGRATION / "icons.json")["entity"]["sensor"]
     texts = _load(INTEGRATION / "translations" / f"{language}.json")
     sensors = texts["entity"]["sensor"]
-    keys = [f"alarms_{key}" for key in ("total", "day", "month", "year")]
+    keys = [f"{prefix}_{key}" for key in ("total", "day", "month", "year")]
     assert [sensors[key]["name"] for key in keys] == names
     for key in keys:
         assert icons[key]["default"].startswith("mdi:")

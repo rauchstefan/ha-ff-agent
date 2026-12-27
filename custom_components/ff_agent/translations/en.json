@@ -376,6 +376,18 @@
       }
     },
     "sensor": {
+      "accepted_total": {
+        "name": "Total accepted missions"
+      },
+      "accepted_day": {
+        "name": "Accepted missions today"
+      },
+      "accepted_month": {
+        "name": "Accepted missions this month"
+      },
+      "accepted_year": {
+        "name": "Accepted missions this year"
+      },
       "alarms_total": {
         "name": "Total alarms"
       },

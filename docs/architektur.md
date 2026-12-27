@@ -49,7 +49,7 @@ custom_components/ff_agent/
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
   alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
   schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
-  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit, gewähltes Verkehrsmittel und Zahl der Alarme in .storage
+  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit, gewähltes Verkehrsmittel, Zahl der Alarme und der Zusagen in .storage
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
   transport.py       TransportSelection: gewähltes Verkehrsmittel, sonst Standard der Optionen
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
@@ -59,7 +59,7 @@ custom_components/ff_agent/
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
   binary_sensor.py   alarm, scheduled_test, alarm_path_connected
   event.py           alarm
-  sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3
+  sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3, alarms_*, accepted_*
   select.py          transport
   button.py          accept, reject, reset_alarm, simulate_alarm, reset_scheduled_test, simulate_scheduled_test
   diagnostics.py     redigierte Diagnose
@@ -123,6 +123,8 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Sensor „Letzter Alarm“ | `last_alarm` | nur echte Alarme; `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
 | Sensor „Alarme gesamt“ | `alarms_total` | Zahl der echten Alarme; `TOTAL_INCREASING`; Wert aus dem Store; siehe „Alarme zählen“ | Zahl |
 | Sensoren „Alarme heute / diesen Monat / dieses Jahr“ | `alarms_day`, `alarms_month`, `alarms_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset`; ab Mitternacht 0 | Zahl, `last_reset` |
+| Sensor „Zugesagte Einsätze gesamt“ | `accepted_total` | Zahl der zugesagten unter den gezählten Alarmen; `TOTAL`, weil der Wert sinken kann; siehe „Zugesagte Einsätze zählen“ | Zahl |
+| Sensoren „Zugesagte Einsätze heute / diesen Monat / dieses Jahr“ | `accepted_day`, `accepted_month`, `accepted_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset` | Zahl, `last_reset` |
 | Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed` | Zustand |
 | Select „Verkehrsmittel“ | `transport` | `car`, `feet` oder `bicycle`: was eine Zusage ohne eigene Angabe sendet; Ausgangswert ist `default_transport`; bleibt bis zur nächsten Änderung; sendet selbst nichts; siehe „Gewähltes Verkehrsmittel“ | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit gewähltem Verkehrsmittel und optional Standort | Zeitstempel |
@@ -138,7 +140,7 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 
 (V): versteckt, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
 eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem sind versteckt“. Insgesamt sind es
-21 Entitäten.
+25 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
 `latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
@@ -175,6 +177,38 @@ Stelle vorbei. Gezählt wird auch bei deaktivierten Sensoren.
   bisher ein neuer Alarm und zählt noch einmal.
 - **Sichtbar** immer, wie „Letzter Alarm“ und die Event-Entität, auch ohne Alarmweg: Den Webhook hat
   jeder Eintrag, und ein Versteckt-Zustand wäre bei diesen Entitäten uneinheitlich.
+
+## Zugesagte Einsätze zählen
+
+Aufgabe `261227-zusagezaehler`. Jeder gezählte Alarm ergibt im Speicher ein `CountedAlarm` (erste
+Tage seiner Zeiträume, zugesagt ja/nein). Der `AlarmManager` hält das neueste, solange „Einsatz
+aktiv“ durch einen echten Alarm an ist. Es gibt keinen Alarm mit Zusage, den der Alarmzähler nicht
+kennt.
+
+- **Nur über Home Assistant:** Button, Action und Handy-Knopf laufen alle durch den `ReplyClient`.
+  Rückmeldungen in der FF-Agent-App, per SMS oder Anruf sind nicht sichtbar. Es zählt nur, solange
+  „Einsatz aktiv“ an ist (Rücksetzzeit, Standard 30 Minuten).
+- **Zuordnung beim Senden:** Der `ReplyClient` merkt sich den Alarm unmittelbar vor der Anfrage, nach
+  dem Warten auf eine laufende. Kommt die Antwort erst nach dem Ende, nach einem neuen Alarm oder
+  nach dem Entladen, zählt sie trotzdem für den richtigen. Trifft ein weiterer Alarm ein, gilt die
+  Rückmeldung für den neuesten. Eine Wiederholung im Dedup-Fenster ist kein neuer Alarm. Ein
+  geplanter Probealarm während eines aktiven Einsatzes ändert die Zuordnung nicht.
+- **Letzte erfolgreiche Rückmeldung entscheidet**, höchstens 1 je Alarm. Eine Anfrage ohne 2xx ändert
+  nichts. Bei Timeout oder Abbruch ist offen, was FF Agent gespeichert hat; der Zähler rät nicht,
+  sondern behält den letzten bestätigten Stand. Der Wiederholschutz ist nach einem Fehlschlag aus,
+  die nächste Rückmeldung wird also gesendet und klärt den Stand. Eine übersprungene Wiederholung
+  wurde nicht gesendet und zählt nicht.
+- **Zeiträume des Alarms:** Zusage und Rücknahme wirken auf Tag, Monat und Jahr des Alarms. Steht im
+  Speicher schon ein anderer Zeitraum, bleibt dieser bei der Rücknahme unberührt.
+- **`state_class`:** `TOTAL` auch für „gesamt“, ohne `last_reset`. Der Wert kann sinken; bei
+  `TOTAL_INCREASING` hielte die Statistik das für einen Neubeginn und zählte den ganzen Rest noch
+  einmal dazu.
+- **Speicher:** unter `accepted`, aufgebaut wie `alarms`; ältere Dateien ergeben 0. Welcher Alarm
+  zugesagt ist, steht nicht in der Datei: Nach Neustart oder Neuladen ist „Einsatz aktiv“ aus, eine
+  Rücknahme also nicht mehr möglich. Nach dem Löschen des Eintrags schreibt eine späte Antwort keine
+  Datei mehr.
+- **Reihenfolge und Fehler:** `SIGNAL_ACCEPTED_COUNT` geht vor `SIGNAL_REPLY` hinaus. Ein Zählfehler
+  wird nur mit dem Typnamen geloggt; die Rückmeldung gilt weiter als gesendet.
 
 ## Gewähltes Verkehrsmittel
 
