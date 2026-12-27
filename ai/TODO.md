@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261226-alarmzaehler – 6/7: Alarmzähler
-- **Status:** offen (Reihenfolge: nach 5/7, Eintrag 261017-zusage-standort-transport)
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
 - **Priorität:** mittel
 - **Rolle(n):** entwickler, tester, reviewer, doku
 - **Beschreibung:** Sensor `total_increasing` für Statistiken, über Neustarts erhalten.
