@@ -36,6 +36,18 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
+### 261227-probealarm-zeitfenster – Geplante Probealarme erkennen
+- **Status:** offen (Entscheidungen beim Nutzer angefragt)
+- **Priorität:** hoch
+- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Wunsch des Nutzers vom 2026-12-27:
+  - Zeitplan für regelmäßige Probealarme, z. B. wöchentlich Mittwoch 19:00 oder erster bzw. letzter Samstag im Monat 11:00, mit Zeitfenster (z. B. 5 Minuten: 19:00:00 bis 19:05:00). Alarmeingänge im Fenster gelten als Probealarm.
+  - Option (Standard aus): Ab dem N-ten Eingang im selben Fenster (N einstellbar) gilt er als echter Alarm. Beispiel des Nutzers: 4 Gruppen ergeben 4 Eingänge, N = 5.
+  - Hinweise: Ein echter Einsatz im Fenster wird als Probealarm gewertet; die Zahl der Eingänge hängt von FF-Agent-Konfiguration und Leitstelle ab und muss selbst getestet werden.
+  - Sensor: Anzahl der Alarmeingänge beim letzten Probealarm.
+  - Technik: Gezählt werden rohe Eingänge vor dem 30-Sekunden-Schutz gegen Wiederholungen; der N-te darf an diesem Schutz nicht scheitern.
+- **Definition of Done:** Zeitplan und Schwelle einstellbar, Grenzen des Fensters und Zählung getestet, Hinweise in Dialog und README (de/en).
+
 ### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
 - **Status:** offen
 - **Priorität:** hoch
