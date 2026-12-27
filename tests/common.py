@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from datetime import datetime
+from enum import Enum
 from types import ModuleType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -38,6 +39,41 @@ class CloudNotConnected(CloudNotAvailable):
     """Stand-in for homeassistant.components.cloud.CloudNotConnected."""
 
 
+class CloudConnectionState(Enum):
+    """Stand-in for homeassistant.components.cloud.CloudConnectionState."""
+
+    CLOUD_CONNECTED = "cloud_connected"
+    CLOUD_DISCONNECTED = "cloud_disconnected"
+
+
+def _subscribe(listeners: list[Any], listener: Any) -> Callable[[], None]:
+    """Add a listener and return the function that removes it."""
+    listeners.append(listener)
+    return lambda: listeners.remove(listener)
+
+
+def fire_cloud_connection(cloud: dict[str, Any], connected: bool) -> None:
+    """Report a connection change like the cloud integration does.
+
+    The signal comes before the library changes its state, so "is_connected" keeps its
+    value on purpose.
+    """
+    state = (
+        CloudConnectionState.CLOUD_CONNECTED
+        if connected
+        else CloudConnectionState.CLOUD_DISCONNECTED
+    )
+    for target in list(cloud["connection_listeners"]):
+        target(state)
+
+
+def fire_cloudhooks(cloud: dict[str, Any], cloudhooks: dict[str, str]) -> None:
+    """Report all cloudhooks (webhook ID -> URL), as after every change of one."""
+    for webhook_id, on_change in list(cloud["cloudhook_listeners"]):
+        url = cloudhooks.get(webhook_id)
+        on_change({"webhook_id": webhook_id, "cloudhook_url": url} if url else None)
+
+
 @contextmanager
 def patch_cloud(
     hass: HomeAssistant,
@@ -57,12 +93,26 @@ def patch_cloud(
         "is_connected": MagicMock(return_value=connected),
         "get_or_create": AsyncMock(return_value=cloudhook_url),
         "delete": AsyncMock(),
+        "connection_listeners": [],
+        "cloudhook_listeners": [],
     }
+
+    def listen_connection(hass: HomeAssistant, target: Any) -> Callable[[], None]:
+        return _subscribe(mocks["connection_listeners"], target)
+
+    def listen_cloudhook(
+        hass: HomeAssistant, webhook_id: str, on_change: Any
+    ) -> Callable[[], None]:
+        return _subscribe(mocks["cloudhook_listeners"], (webhook_id, on_change))
+
     module = ModuleType(CLOUD_MODULE)
     module.async_active_subscription = mocks["active_subscription"]
     module.async_is_connected = mocks["is_connected"]
     module.async_get_or_create_cloudhook = mocks["get_or_create"]
     module.async_delete_cloudhook = mocks["delete"]
+    module.CloudConnectionState = CloudConnectionState
+    module.async_listen_connection_change = listen_connection
+    module.async_listen_cloudhook_change = listen_cloudhook
     # Used by the URL helpers of Home Assistant; there is no remote UI in the tests.
     module.async_remote_ui_url = MagicMock(side_effect=CloudNotAvailable)
     module.CloudNotAvailable = CloudNotAvailable

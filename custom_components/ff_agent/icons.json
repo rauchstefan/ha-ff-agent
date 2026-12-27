@@ -12,6 +12,13 @@
         "state": {
           "on": "mdi:calendar-clock"
         }
+      },
+      "alarm_path_connected": {
+        "default": "mdi:lan-pending",
+        "state": {
+          "off": "mdi:lan-disconnect",
+          "on": "mdi:lan-connect"
+        }
       }
     },
     "button": {

@@ -301,6 +301,30 @@
       },
       "scheduled_test": {
         "name": "Probealarm aktiv"
+      },
+      "alarm_path_connected": {
+        "name": "Alarmweg verbunden",
+        "state_attributes": {
+          "alarm_path": {
+            "name": "Alarmweg",
+            "state": {
+              "home_assistant_cloud": "Home Assistant Cloud",
+              "own_address": "Eigene Internetadresse",
+              "ntfy": "ntfy"
+            }
+          },
+          "reason": {
+            "name": "Grund",
+            "state": {
+              "cloud_disconnected": "Home Assistant Cloud ist nicht verbunden",
+              "cloudhook_missing": "Cloud-Adresse gelöscht, bitte neu konfigurieren",
+              "no_external_address": "Keine Internetadresse eingetragen",
+              "not_verifiable": "Von Home Assistant aus nicht prüfbar",
+              "ntfy_disconnected": "ntfy ist nicht verbunden",
+              "ntfy_entity_missing": "ntfy-Entität fehlt oder ist deaktiviert"
+            }
+          }
+        }
       }
     },
     "button": {

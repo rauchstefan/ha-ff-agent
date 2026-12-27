@@ -60,7 +60,8 @@ jobs:
           pip install
           pytest-homeassistant-custom-component==0.13.317
           habluetooth==5.8.0
-      # Only the trigger: its interface differs between the versions. Other tests use
-      # newer functions of Home Assistant.
-      - name: Run tests of the trigger
-        run: pytest tests/test_trigger.py --no-cov
+      # Only the trigger, whose interface differs between the versions, and the names
+      # of the cloud integration that the other tests stub. Other tests use newer
+      # functions of Home Assistant.
+      - name: Run tests of the trigger and the cloud contract
+        run: pytest tests/test_trigger.py tests/test_cloud_contract.py --no-cov

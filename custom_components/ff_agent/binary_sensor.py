@@ -1,13 +1,27 @@
-"""Binary sensors "mission active" and "scheduled test active"."""
+"""Binary sensors: mission active, scheduled test active, alarm path connected."""
 
 from __future__ import annotations
 
-from homeassistant.components.binary_sensor import BinarySensorEntity
+from typing import Any
+
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+)
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import KEY_SCHEDULED_TEST, SIGNAL_ALARM_STATE
+from .alarm_path import AlarmPathMonitor
+from .const import (
+    ATTR_ALARM_PATH,
+    ATTR_REASON,
+    KEY_ALARM_PATH_CONNECTED,
+    KEY_SCHEDULED_TEST,
+    SIGNAL_ALARM_PATH,
+    SIGNAL_ALARM_STATE,
+)
 from .entity import FFAgentEntity
 from .models import FFAgentConfigEntry
 
@@ -22,7 +36,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the binary sensors of a config entry."""
-    async_add_entities([AlarmBinarySensor(entry), ScheduledTestBinarySensor(entry)])
+    entities: list[BinarySensorEntity] = [
+        AlarmBinarySensor(entry),
+        ScheduledTestBinarySensor(entry),
+    ]
+    if (path := entry.runtime_data.path) is not None:
+        entities.append(AlarmPathBinarySensor(entry, path))
+    async_add_entities(entities)
 
 
 class ManagerBinarySensor(FFAgentEntity, BinarySensorEntity):
@@ -66,3 +86,45 @@ class ScheduledTestBinarySensor(ManagerBinarySensor):
     def is_on(self) -> bool:
         """Return True while a scheduled or simulated test is active."""
         return self._manager.test_active
+
+
+class AlarmPathBinarySensor(FFAgentEntity, BinarySensorEntity):
+    """Whether Home Assistant can receive an alarm on the path that is set up.
+
+    Unknown if that cannot be checked. It says nothing about the setup in FF Agent.
+    """
+
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, entry: FFAgentConfigEntry, monitor: AlarmPathMonitor) -> None:
+        """Initialize the binary sensor; hidden while no path is set up."""
+        super().__init__(
+            entry, KEY_ALARM_PATH_CONNECTED, visible=monitor.status.configured
+        )
+        self._monitor = monitor
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the signal of the alarm path monitor."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_ALARM_PATH.format(entry_id=self._entry_id),
+                self.async_write_ha_state,
+            )
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the state of the path, None if it cannot be checked."""
+        return self._monitor.status.connected
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        """Return the path and the reason, never an address or an identifier."""
+        status = self._monitor.status
+        return {
+            ATTR_ALARM_PATH: status.path.value,
+            ATTR_REASON: status.reason.value if status.reason else None,
+        }

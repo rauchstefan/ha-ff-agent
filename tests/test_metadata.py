@@ -12,6 +12,7 @@ import pytest
 from homeassistant.const import WEEKDAYS
 from homeassistant.util import yaml as yaml_util
 
+from custom_components.ff_agent.alarm_path import AlarmPath, PathReason
 from custom_components.ff_agent.const import (
     ALARM_TYPES,
     CONF_ALARM_TYPE,
@@ -324,6 +325,28 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
     for field in fields.values():
         assert field["name"]
         assert field["description"]
+
+
+@pytest.mark.parametrize(
+    ("language", "name"),
+    [("en", "Alarm path connected"), ("de", "Alarmweg verbunden")],
+)
+def test_alarm_path_sensor_has_texts_and_icons(language: str, name: str) -> None:
+    """Name, icons and a text for every path and every reason."""
+    icons = _load(INTEGRATION / "icons.json")["entity"]["binary_sensor"]
+    assert icons["alarm_path_connected"] == {
+        "default": "mdi:lan-pending",
+        "state": {"off": "mdi:lan-disconnect", "on": "mdi:lan-connect"},
+    }
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    entity = texts["entity"]["binary_sensor"]["alarm_path_connected"]
+    assert entity["name"] == name
+    attributes = entity["state_attributes"]
+    assert set(attributes) == {"alarm_path", "reason"}
+    for key, values in (("alarm_path", AlarmPath), ("reason", PathReason)):
+        assert attributes[key]["name"]
+        assert list(attributes[key]["state"]) == [str(value) for value in values]
+        assert all(attributes[key]["state"].values())
 
 
 # The entities of regular tests: platform -> keys.

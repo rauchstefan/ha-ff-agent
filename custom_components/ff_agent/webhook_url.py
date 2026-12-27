@@ -50,13 +50,32 @@ def async_probe_reachability(hass: HomeAssistant) -> Reachability:
 
         if cloud.async_active_subscription(hass):
             return Reachability.CLOUD
+    # The remote UI of the cloud does not count: without a subscription there is none,
+    # and with one the cloud case above applies.
+    if async_has_external_url(hass):
+        return Reachability.EXTERNAL
+    return Reachability.NONE
+
+
+@callback
+def async_has_external_url(hass: HomeAssistant) -> bool:
+    """Return whether an external URL is set, without the remote UI of the cloud."""
     try:
-        # The remote UI of the cloud does not count: without a subscription there is
-        # none, and with one the cloud case above applies.
         get_url(hass, allow_internal=False, allow_cloud=False, prefer_external=True)
     except NoURLAvailableError:
-        return Reachability.NONE
-    return Reachability.EXTERNAL
+        return False
+    return True
+
+
+@callback
+def async_cloudhook_lost(entry: FFAgentConfigEntry) -> bool:
+    """Return whether the cloudhook of the entry is known to be gone.
+
+    The alarm path monitor removes the stored URL then and keeps "cloudhook".
+    """
+    return bool(entry.data.get(CONF_CLOUDHOOK)) and not entry.data.get(
+        CONF_CLOUDHOOK_URL
+    )
 
 
 class CloudhookUnavailable(HomeAssistantError):
