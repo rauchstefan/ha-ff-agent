@@ -156,3 +156,12 @@ def test_without_a_limit_test_calls_is_none() -> None:
     """Every call counts as a test then."""
     data = {key: value for key, value in WEEKLY.items() if key != "test_calls"}
     assert parse_schedules({"test_schedules": {"2": data}})[2].test_calls is None
+
+
+def test_window_across_the_clock_change_keeps_its_length() -> None:
+    """A window that starts before the doubled hour ends after real 5 minutes."""
+    schedule = _schedule(weekday="sun", time="02:58:00")
+    start = datetime(2026, 10, 25, 0, 58, tzinfo=UTC)
+    assert schedule.window(start) == (start, start + timedelta(minutes=5))
+    assert schedule.window(start + timedelta(minutes=4, seconds=59)) is not None
+    assert schedule.window(start + timedelta(minutes=5)) is None

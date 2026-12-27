@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable, Generator
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
+from unittest.mock import MagicMock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -33,6 +34,7 @@ from custom_components.ff_agent.diagnostics import async_get_config_entry_diagno
 from custom_components.ff_agent.entry_store import DATA_STORES, EntryStore
 from custom_components.ff_agent.models import AlarmEvent
 from custom_components.ff_agent.schedule import parse_schedules
+from custom_components.ff_agent.sensor import LastTimeSensor
 
 from .common import async_setup_entry, entry_with_schedules, fire_ntfy
 from .const import ACCEPT_URL, REJECT_URL, TEST_START, WEBHOOK_ID, WEEKLY
@@ -856,3 +858,31 @@ async def test_diagnostics_show_the_counts(
     assert alarm["last_scheduled_test"] == TEST_START.isoformat()
     assert alarm["last_alarm"] is None
     assert alarm["active"] is False
+
+
+async def test_a_time_added_again_starts_at_one(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The count of a deleted time is gone, even for the same window."""
+    entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    await async_setup_entry(hass, entry)
+    for _ in range(4):
+        await _call_webhook(hass)
+
+    await _change(hass, entry, {})
+    await _change(hass, entry, {"1": WEEKLY})
+    await _call_webhook(hass)
+
+    assert _value(hass, entry, "scheduled_test_calls_1") == "1"
+    assert _states(hass, entry) == ("off", "on")
+
+
+async def test_the_last_time_base_knows_no_time(
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Each kind of "last ..." sensor has to say which time it shows."""
+    mock_config_entry.runtime_data = MagicMock()
+    sensor = LastTimeSensor(mock_config_entry, "base")
+
+    with pytest.raises(NotImplementedError):
+        _ = sensor._last_time
