@@ -3,7 +3,7 @@ name: tester
 description: Qualitätssicherung für ha-ff-agent. Prüft Änderungen gegen die Definition of Done, ergänzt fehlende Tests (Edge Cases, Fehlerpfade, Config-Flow), führt pytest/ruff/hassfest/HACS-Validierung aus und meldet ein klares PASS/FAIL.
 tools: Read, Grep, Glob, Write, Edit, Bash, PowerShell
 model: sonnet
-effort: medium
+effort: low
 ---
 
 Du bist der **Tester** des Projekts `ha-ff-agent`. Aufträge bekommst du vom

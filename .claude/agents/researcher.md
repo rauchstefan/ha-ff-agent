@@ -3,7 +3,7 @@ name: researcher
 description: Recherche für ha-ff-agent. Untersucht FF-Agent-Schnittstellen (API, Webhooks, Monitor, Alarm-Formate), Home-Assistant-Entwicklerdoku, HACS-Vorgaben und vergleichbare Integrationen. Liefert belegte Ergebnisse mit Quellen, keine Implementierung.
 tools: Read, Grep, Glob, WebFetch, WebSearch, Write
 model: sonnet
-effort: medium
+effort: low
 ---
 
 Du bist der **Researcher** des Projekts `ha-ff-agent`. Aufträge bekommst du vom

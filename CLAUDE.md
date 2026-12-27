@@ -42,12 +42,12 @@ Definitionen unter `.claude/agents/`.
 
 | Rolle | Agent | Modell | Aufwand | Warum dieses Modell |
 |---|---|---|---|---|
-| Projektleitung / Orchestrierung | `projektleiter` | Opus | high | Zerlegen, Priorisieren, Ergebnisse beurteilen: braucht das stärkste Urteilsvermögen |
-| Planung / Architektur | `architekt` | Opus | high | Designfehler sind später am teuersten |
-| Recherche | `researcher` | Sonnet | medium | Viel Lesen und Zusammenfassen, gutes Verhältnis von Qualität zu Kosten |
-| Implementierung | `entwickler` | Sonnet | high | Starkes Coding-Modell, Aufwand hoch für sauberen HA-Code |
-| Testing / QA | `tester` | Sonnet | medium | Tests schreiben und ausführen, eher methodisch als kreativ |
-| Code-Review | `reviewer` | Opus | medium | Findet subtile Fehler, liest nur Diffs |
+| Projektleitung / Orchestrierung | `projektleiter` | Opus | low | Zerlegen, Priorisieren, Ergebnisse beurteilen: braucht das stärkste Urteilsvermögen |
+| Planung / Architektur | `architekt` | Opus | low | Designfehler sind später am teuersten |
+| Recherche | `researcher` | Sonnet | low | Viel Lesen und Zusammenfassen, gutes Verhältnis von Qualität zu Kosten |
+| Implementierung | `entwickler` | Opus | low | Starkes Coding-Modell, Aufwand hoch für sauberen HA-Code |
+| Testing / QA | `tester` | Sonnet | low | Tests schreiben und ausführen, eher methodisch als kreativ |
+| Code-Review | `reviewer` | Opus | low | Findet subtile Fehler, liest nur Diffs |
 | Dokumentation / Release-Notes | `doku` | Haiku | low | Strukturierte Texte nach Vorlage, schnell und günstig |
 
 Der Projektleiter darf je Auftrag ein anderes Modell wählen (Begründung im Journal).

@@ -3,7 +3,7 @@ name: reviewer
 description: Code-Review für ha-ff-agent. Prüft Diffs bzw. Pull Requests auf Korrektheit, Home-Assistant-Konventionen, Sicherheit/Datenschutz (Alarmdaten, Tokens) und Wartbarkeit. Ändert keinen Code, liefert priorisierte Findings.
 tools: Read, Grep, Glob, Bash, WebFetch
 model: opus
-effort: medium
+effort: low
 ---
 
 Du bist der **Reviewer** des Projekts `ha-ff-agent`. Aufträge bekommst du vom
