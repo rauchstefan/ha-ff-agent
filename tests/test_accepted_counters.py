@@ -619,3 +619,58 @@ async def test_files_without_valid_acceptances(
 
     assert _accepted(hass, mock_config_entry) == (0, 0, 0, 0)
     assert _state(hass, mock_config_entry, "alarms_total").state == "7"
+
+
+async def test_each_change_is_written_on_its_own(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    storage: dict[str, Any],
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The reply comes after the alarm was written; taking back to 0 stays too."""
+    freezer.move_to(_utc(2026, 12, 10, 12))
+    await async_setup_entry(hass, mock_config_entry)
+    await _alarm(hass, mock_config_entry)
+    await _go_to(hass, freezer, _utc(2026, 12, 10, 12, 0, 2))
+    key = f"{DOMAIN}.{mock_config_entry.entry_id}"
+
+    await _reply(hass, mock_config_entry, ACCEPT)
+    await _go_to(hass, freezer, _utc(2026, 12, 10, 12, 0, 4))
+    assert storage[key]["data"]["accepted"]["total"] == 1
+
+    await _reply(hass, mock_config_entry, REJECT)
+    await _go_to(hass, freezer, _utc(2026, 12, 10, 12, 0, 6))
+    assert "accepted" not in storage[key]["data"]
+
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    del hass.data[DATA_STORES]
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert _accepted(hass, mock_config_entry) == (0, 0, 0, 0)
+
+
+async def test_a_waiting_reply_belongs_to_the_alarm_when_it_is_sent(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A rejection waits for the acceptance; meanwhile the next alarm arrives."""
+    await async_setup_entry(hass, mock_config_entry)
+    await _alarm(hass, mock_config_entry)
+
+    async with _in_flight(hass, mock_config_entry, ACCEPT):
+        waiting = hass.async_create_task(
+            async_send_reply(hass, mock_config_entry, REJECT)
+        )
+        # Let it reach the lock of the reply client.
+        for _ in range(5):
+            await asyncio.sleep(0)
+        assert not waiting.done()
+        freezer.tick(timedelta(seconds=31))
+        manager = mock_config_entry.runtime_data.alarm
+        assert manager.async_handle_alarm(dt_util.utcnow())
+    await waiting
+    await hass.async_block_till_done()
+
+    # The rejection was sent for the second alarm, so the first stays accepted.
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
