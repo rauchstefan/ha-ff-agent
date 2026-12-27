@@ -7,6 +7,12 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ### Neu
 
+- **Beispiel-Dashboard in der README:** Eine Karte zum Kopieren, nur mit Bordmitteln von Home
+  Assistant, mit Status, Zusagen und Absagen (mit Rückfrage), Zählern und getrennt davon den Tests.
+  / **Example dashboard in the README:** A card to copy, built only from cards that come with Home
+  Assistant, with status, accept and decline (with confirmation), counters and, separately, the
+  simulations.
+
 - **Einsatz testen und Probealarm testen, nur in Home Assistant:** Die Buttons „Einsatz testen“
   (vorher „Probealarm auslösen“) und „Probealarm testen“ sowie die Action
   `ff_agent.simulate_alarm` lösen in Home Assistant einen Alarm aus, damit du deine Automationen

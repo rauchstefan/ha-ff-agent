@@ -48,7 +48,8 @@ Inhalt: [Haftungsausschluss](#haftungsausschluss) · [Was die Integration tut](#
 [Token-Absicherung](#optionale-token-absicherung) · [Optionen](#optionen) ·
 [Neu konfigurieren](#neu-konfigurieren) · [Geplante Probealarme](#geplante-probealarme) ·
 [Entitäten](#entitäten) · [Actions](#actions) ·
-[Blueprints](#blueprints) · [Beispiele](#beispiel-automationen) · [Automationen testen](#automationen-testen) ·
+[Blueprints](#blueprints) · [Beispiele](#beispiel-automationen) · [Dashboard](#beispiel-dashboard) ·
+[Automationen testen](#automationen-testen) ·
 [Datenschutz](#datenschutz) ·
 [Einschränkungen](#bekannte-einschränkungen) · [iCal](#optional-ical-über-remote-calendar) ·
 [Entfernen](#entfernen) · [Fehlerbehebung](#fehlerbehebung) ·
@@ -911,6 +912,160 @@ Für eigene Automationen mit `ff_agent.accept` und `ff_agent.reject` gilt:
 - Der Standort wird nur gesendet, wenn er angegeben ist oder in den Optionen eine
   Standortquelle gewählt ist (nicht „Kein Standort“). Die Absage sendet nie einen Standort.
 
+## Beispiel-Dashboard
+
+Eine Karte zum Kopieren, nur mit Bordmitteln von Home Assistant (keine Custom Cards): Status,
+Verkehrsmittel, Zusagen und Absagen mit Rückfrage, Zähler, Probealarm und getrennt davon die Tests.
+Das Beispiel gilt ab der Version nach 1.0.0.
+
+**Einfügen:** Dashboard öffnen, *Bearbeiten* (Stift), *Karte hinzufügen*, ganz unten *Manuell*
+wählen, den Inhalt durch das YAML ersetzen und speichern.
+
+**Entity-IDs anpassen:** Das Beispiel gilt für den Eintragsnamen „FF Agent“ und Home Assistant auf
+Deutsch.
+
+- Heißt dein Eintrag anders, ersetze überall `ff_agent_` durch deinen Namen in Kleinbuchstaben mit
+  Unterstrichen (aus „Erika Muster“ wird `erika_muster_`, Umlaute werden zu Grundbuchstaben).
+- Der Rest der ID folgt der Sprache, die bei der Einrichtung in Home Assistant eingestellt war. Für
+  Englisch steht das Beispiel im [englischen Teil](#example-dashboard).
+- Ältere Einträge behalten ihre alten IDs, zum Beispiel `binary_sensor.ff_agent_alarm_aktiv`.
+- Deine IDs findest du unter *Einstellungen → Geräte & Dienste → FF Agent → Gerät*.
+
+**Ohne Probealarm-Termin** sind die Probealarm-Entitäten nur versteckt, eine Karte zeigt sie
+trotzdem an. Lösche dann die Karte „Probealarm“ und im Test-Block den Knopf „Probealarm testen“.
+Ohne eingerichteten Alarmweg entfernst du die Zeile „Alarmweg verbunden“.
+
+```yaml
+type: vertical-stack
+cards:
+  - type: entities
+    title: FF Agent
+    show_header_toggle: false
+    entities:
+      - entity: binary_sensor.ff_agent_einsatz_aktiv
+        name: Einsatz aktiv
+      - entity: binary_sensor.ff_agent_alarmweg_verbunden
+        name: Alarmweg verbunden
+      - entity: sensor.ff_agent_letzter_alarm
+        name: Letzter Alarm
+      - entity: sensor.ff_agent_letzte_ruckmeldung
+        name: Letzte Rückmeldung
+      - entity: select.ff_agent_verkehrsmittel
+        name: Verkehrsmittel
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.ff_agent_zusagen
+        name: Zusagen
+        icon: mdi:check-circle
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_zusagen
+          confirmation:
+            text: Wirklich zusagen? Das geht an FF Agent.
+        hold_action:
+          action: none
+      - type: button
+        entity: button.ff_agent_absagen
+        name: Absagen
+        icon: mdi:close-circle
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_absagen
+          confirmation:
+            text: Wirklich absagen? Das geht an FF Agent.
+        hold_action:
+          action: none
+      - type: button
+        entity: button.ff_agent_alarm_zurucksetzen
+        name: Alarm zurücksetzen
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_alarm_zurucksetzen
+          confirmation:
+            text: Alarm in Home Assistant zurücksetzen?
+        hold_action:
+          action: none
+  - type: glance
+    title: Alarme
+    columns: 4
+    entities:
+      - entity: sensor.ff_agent_alarme_gesamt
+        name: Gesamt
+      - entity: sensor.ff_agent_alarme_dieses_jahr
+        name: Jahr
+      - entity: sensor.ff_agent_alarme_diesen_monat
+        name: Monat
+      - entity: sensor.ff_agent_alarme_heute
+        name: Heute
+  - type: glance
+    title: Zugesagte Einsätze
+    columns: 4
+    entities:
+      - entity: sensor.ff_agent_zugesagte_einsatze_gesamt
+        name: Gesamt
+      - entity: sensor.ff_agent_zugesagte_einsatze_dieses_jahr
+        name: Jahr
+      - entity: sensor.ff_agent_zugesagte_einsatze_diesen_monat
+        name: Monat
+      - entity: sensor.ff_agent_zugesagte_einsatze_heute
+        name: Heute
+  - type: entities
+    title: Probealarm
+    show_header_toggle: false
+    entities:
+      - entity: binary_sensor.ff_agent_probealarm_aktiv
+        name: Probealarm aktiv
+      - entity: sensor.ff_agent_letzter_probealarm
+        name: Letzter Probealarm
+      - entity: button.ff_agent_geplanten_probealarm_zurucksetzen
+        name: Probealarm zurücksetzen
+  - type: markdown
+    content: >-
+      **Tests, nur in Home Assistant.** An FF Agent geht nichts, deine Automationen laufen aber
+      wirklich.
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.ff_agent_einsatz_testen
+        name: Einsatz testen
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_einsatz_testen
+          confirmation:
+            text: Test starten? Deine Automationen laufen wirklich.
+        hold_action:
+          action: none
+      - type: button
+        entity: button.ff_agent_probealarm_testen
+        name: Probealarm testen
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_probealarm_testen
+          confirmation:
+            text: Test starten? Deine Automationen laufen wirklich.
+        hold_action:
+          action: none
+```
+
+Die Rückfrage gilt nur für diese Knöpfe im Dashboard. Auf der Geräteseite und in Automationen wird
+ohne Rückfrage gesendet.
+
 ## Automationen testen
 
 Mit **Einsatz testen** und **Probealarm testen** löst du in Home Assistant einen Alarm aus, ohne
@@ -1286,7 +1441,8 @@ Contents: [Disclaimer](#disclaimer) · [What it does](#what-the-integration-does
 [Options](#options) · [Reconfigure](#reconfigure) · [Scheduled tests](#scheduled-tests) ·
 [Entities](#entities) ·
 [Actions](#actions-services) · [Blueprints](#blueprints-for-automations) ·
-[Examples](#example-automations) · [Testing automations](#testing-automations) ·
+[Examples](#example-automations) · [Dashboard](#example-dashboard) ·
+[Testing automations](#testing-automations) ·
 [Privacy](#privacy) ·
 [Limitations](#known-limitations) · [iCal](#optional-ical-through-remote-calendar) ·
 [Removal](#removal) · [Troubleshooting](#troubleshooting) ·
@@ -2116,6 +2272,160 @@ For your own automations with `ff_agent.accept` and `ff_agent.reject`:
   set in the options. The rejection never sends a location.
 - The text values in the YAML above (alias, description) are the German originals; translate
   them as you like.
+
+## Example dashboard
+
+A card to copy, built only from cards that come with Home Assistant (no custom cards): status, mode
+of transport, accept and decline with a confirmation, counters, scheduled test and, separate from
+these, the simulations.
+The example works from the version after 1.0.0 on.
+
+**How to add it:** open a dashboard, *Edit* (pencil), *Add card*, choose *Manual* at the bottom,
+replace the content with the YAML and save.
+
+**Adjust the entity IDs:** the example fits the entry name "FF Agent" and Home Assistant in English.
+
+- If your entry has another name, replace every `ff_agent_` with your name in lower case with
+  underscores ("Jane Doe" becomes `jane_doe_`).
+- The rest of the ID follows the language that was set in Home Assistant at setup. For German, use
+  the example in the [German part](#beispiel-dashboard).
+- Older entries keep their old IDs, for example `binary_sensor.ff_agent_alarm_active`.
+- Find your IDs under *Settings → Devices & services → FF Agent → device*.
+
+**Without a scheduled test time** the scheduled-test entities are only hidden, a card still shows
+them. In that case delete the card "Scheduled test" and the button "Simulate scheduled test". Without
+an alarm path set up, remove the row "Alarm path connected".
+
+```yaml
+type: vertical-stack
+cards:
+  - type: entities
+    title: FF Agent
+    show_header_toggle: false
+    entities:
+      - entity: binary_sensor.ff_agent_mission_active
+        name: Mission active
+      - entity: binary_sensor.ff_agent_alarm_path_connected
+        name: Alarm path connected
+      - entity: sensor.ff_agent_last_alarm
+        name: Last alarm
+      - entity: sensor.ff_agent_last_reply
+        name: Last reply
+      - entity: select.ff_agent_mode_of_transport
+        name: Mode of transport
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.ff_agent_accept
+        name: Accept
+        icon: mdi:check-circle
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_accept
+          confirmation:
+            text: Really accept? This is sent to FF Agent.
+        hold_action:
+          action: none
+      - type: button
+        entity: button.ff_agent_decline
+        name: Decline
+        icon: mdi:close-circle
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_decline
+          confirmation:
+            text: Really decline? This is sent to FF Agent.
+        hold_action:
+          action: none
+      - type: button
+        entity: button.ff_agent_reset_alarm
+        name: Reset alarm
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_reset_alarm
+          confirmation:
+            text: Reset the alarm in Home Assistant?
+        hold_action:
+          action: none
+  - type: glance
+    title: Alarms
+    columns: 4
+    entities:
+      - entity: sensor.ff_agent_total_alarms
+        name: Total
+      - entity: sensor.ff_agent_alarms_this_year
+        name: Year
+      - entity: sensor.ff_agent_alarms_this_month
+        name: Month
+      - entity: sensor.ff_agent_alarms_today
+        name: Today
+  - type: glance
+    title: Accepted missions
+    columns: 4
+    entities:
+      - entity: sensor.ff_agent_total_accepted_missions
+        name: Total
+      - entity: sensor.ff_agent_accepted_missions_this_year
+        name: Year
+      - entity: sensor.ff_agent_accepted_missions_this_month
+        name: Month
+      - entity: sensor.ff_agent_accepted_missions_today
+        name: Today
+  - type: entities
+    title: Scheduled test
+    show_header_toggle: false
+    entities:
+      - entity: binary_sensor.ff_agent_scheduled_test_active
+        name: Scheduled test active
+      - entity: sensor.ff_agent_last_scheduled_test
+        name: Last scheduled test
+      - entity: button.ff_agent_reset_scheduled_test
+        name: Reset scheduled test
+  - type: markdown
+    content: >-
+      **Simulations, in Home Assistant only.** Nothing is sent to FF Agent, but your automations
+      really run.
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.ff_agent_simulate_mission
+        name: Simulate mission
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_simulate_mission
+          confirmation:
+            text: Start the simulation? Your automations really run.
+        hold_action:
+          action: none
+      - type: button
+        entity: button.ff_agent_simulate_scheduled_test
+        name: Simulate scheduled test
+        show_state: false
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.ff_agent_simulate_scheduled_test
+          confirmation:
+            text: Start the simulation? Your automations really run.
+        hold_action:
+          action: none
+```
+
+The confirmation only applies to these dashboard buttons. The device page and automations send
+without asking.
 
 ## Testing automations
 

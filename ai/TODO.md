@@ -36,14 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261226-dashboard – 7/7: Beispiel-Dashboard
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
-- **Priorität:** niedrig
-- **Rolle(n):** doku, reviewer
-- **Beschreibung:** Kopierbares Dashboard-YAML mit Bordmitteln (Alarmstatus, letzter
-  Alarm, Knöpfe), nach den Features 1 bis 6. Keine eigene Karte.
-- **Definition of Done:** README deutsch und englisch ergänzt.
-
 ### 261226-wiederholschutz-neuer-alarm – Wiederholschutz bei neuem Alarm zurücksetzen
 - **Status:** offen
 - **Priorität:** hoch
@@ -194,6 +186,12 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261226-dashboard – 7/7: Beispiel-Dashboard
+- **Status:** erledigt (2026-12-27); YAML nicht in echter HA-Instanz geladen (Nutzer)
+- **Priorität:** niedrig
+- **Rolle(n):** doku, reviewer
+- **Ergebnis:** README de/en, Abschnitt „Beispiel-Dashboard“ (nur Bordmittel).
 
 ### 261227-zusagezaehler – Zähler für zugesagte Einsätze
 - **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#37); nicht in echter HA-Instanz geprüft (Nutzer)

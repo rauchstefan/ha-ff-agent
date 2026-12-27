@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Beispiel-Dashboard, Paket abgeschlossen
+- **Nutzer-Auftrag:** PR 7/7.
+- **Delegiert:** doku (mit sonnet statt haiku, wegen früherer Fehler in der Doku), reviewer.
+- **Erledigt:** Dashboard in README de/en direkt auf main. Das Funktionspaket vom 2026-12-26 ist damit fertig.
+- **Offen / Übergabe:** 261226-wiederholschutz-neuer-alarm (hoch) vor einem Release; Prüfungen des Nutzers in der echten Instanz; Release nur mit Freigabe.
+
 ## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Zusagezähler
 - **Nutzer-Auftrag:** Zähler zugesagter Einsätze (vor dem Dashboard); Absage nimmt zurück; kein inoffizieller Weg zum Zusagestatus.
 - **Delegiert:** entwickler, tester, reviewer (Standardmodelle).
