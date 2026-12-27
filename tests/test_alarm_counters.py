@@ -7,8 +7,15 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from homeassistant.components import webhook
-from homeassistant.core import Event, HomeAssistant, State, callback
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.util import dt as dt_util
 from homeassistant.util.aiohttp import MockRequest
 from pytest_homeassistant_custom_component.common import (
@@ -16,6 +23,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.ff_agent import sensor
 from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.entry_store import DATA_STORES
 
@@ -325,6 +333,59 @@ async def test_another_time_zone_moves_the_day(
     assert _counts(hass, mock_config_entry) == (2, 1, 2, 2)
     await _go_to(hass, freezer, _utc(2026, 12, 11, 11, 0, 1))
     assert _counts(hass, mock_config_entry) == (2, 0, 2, 2)
+
+
+async def test_a_new_time_zone_with_an_earlier_midnight(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The timer moves as well; the one of the old time zone would come too late."""
+    freezer.move_to(_utc(2026, 12, 10, 10))
+    await async_setup_entry(hass, mock_config_entry)
+
+    # 23:00 in Auckland: its midnight is 12 hours before the one of Berlin.
+    await hass.config.async_update(time_zone="Pacific/Auckland")
+    await hass.async_block_till_done()
+    await _alarm(hass, mock_config_entry)
+    assert _counts(hass, mock_config_entry) == (1, 1, 1, 1)
+
+    await _go_to(hass, freezer, _utc(2026, 12, 10, 11, 0, 1))
+
+    assert _counts(hass, mock_config_entry) == (1, 0, 1, 1)
+
+
+async def test_no_timer_is_left_behind(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One timer per period, also after a new time zone, and none after unloading."""
+    waiting: set[object] = set()
+
+    def _track(*args: Any) -> CALLBACK_TYPE:
+        cancel = async_track_point_in_time(*args)
+        token = object()
+        waiting.add(token)
+
+        @callback
+        def _cancel() -> None:
+            waiting.discard(token)
+            cancel()
+
+        return _cancel
+
+    monkeypatch.setattr(sensor, "async_track_point_in_time", _track)
+    await async_setup_entry(hass, mock_config_entry)
+    assert len(waiting) == 3
+
+    await hass.config.async_update(time_zone="Pacific/Auckland")
+    await hass.async_block_till_done()
+    assert len(waiting) == 3
+
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert not waiting
 
 
 # --- Reload, restart, file ------------------------------------------------------
