@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Auswahl „Verkehrsmittel“
+- **Nutzer-Auftrag:** PR 5/7. Entscheidungen: Auswahl fällt nie zurück, gilt überall.
+- **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle). Kein doku-Lauf.
+- **Erledigt:** rauchstefan/ha-ff-agent#35 gemergt (2ecf229). Review-Fund behoben: Nach fehlgeschlagener Rückmeldung konnte die nächste als Wiederholung verschluckt werden.
+- **Offen / Übergabe:** Als Nächstes 261226-alarmzaehler (6/7). Nutzer prüft bei einem Testalarm die zweite Zusage mit anderem Verkehrsmittel.
+
 ## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Sensor „Alarmweg verbunden“
 - **Nutzer-Auftrag:** PR 4/7 starten; Doku soll sagen, dass „Unbekannt“ bei eigener Adresse erwartet ist.
 - **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle). Kein doku-Lauf.

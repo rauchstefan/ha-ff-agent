@@ -97,6 +97,7 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
   - Rückmeldung ohne aktiven Einsatz
   - Sensor „Letzte Rückmeldung“
   - Ankunft in FF Agent
+  - Übernimmt FF Agent bei einer zweiten Zusage das neue Verkehrsmittel? (Annahme hinter dem Select aus 261017-zusage-standort-transport)
   - Annahmen aus ADR 0002, die dabei geklärt werden: A6 (Redirects, siehe
     261017-reply-redirects), A7, A12 (Zusatz-Token, siehe 261017-token-default), A13
     (Einsatzdetails). Anleitung: docs/plaene/261017-echter-test-anleitung.md.
@@ -104,30 +105,6 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
   getestet“ in README (Kopf, Einschränkungen) und CHANGELOG angepasst; Abweichungen als
   Bug-TODO.
 - **Verweise:** Chat vom 2026-10-18; README „Bekannte Einschränkungen“
-
-### 261017-zusage-standort-transport – Verkehrsmittel beim Zusagen wählen
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27); Teil 1 „HA-Standort“ erledigt (rauchstefan/ha-ff-agent#11)
-- **Funktionspaket:** 5/7, eigener PR. Nutzer am 2026-12-26: Auswahl auf dem Gerät
-  (Select „Verkehrsmittel“, die der Button „Zusagen“ verwendet).
-- **Priorität:** mittel
-- **Rolle(n):** architekt, entwickler, tester, reviewer
-- **Beschreibung:** Wunsch des Nutzers vom 2026-10-17:
-  1. Die Koordinaten der Zusage-URL sollen auf den **Home-Assistant-Standort** gesetzt
-     werden können.
-     - Heute gibt es nur die Option „Standort-Entität“ (`person`/`device_tracker`).
-     - Neu wäre die Quelle `zone.home` bzw. der in HA konfigurierte Standort, als
-       Auswahl „kein Standort / HA-Standort / Entität“.
-  2. Das **Verkehrsmittel soll beim Zusagen wählbar** sein, nicht nur als Standard in den
-     Optionen. Mögliche Umsetzungen:
-     - eine Select-Entität „Verkehrsmittel“, die der Button „Zusagen“ verwendet
-     - je ein Button pro Verkehrsmittel
-     - Feld der Action (gibt es bereits)
-
-     Der architekt bewertet die Varianten; der Nutzer entscheidet.
-
-  Baut auf PR rauchstefan/ha-ff-agent#4 auf (drei Verkehrsmittel). Datenschutz beachten:
-  Der HA-Standort ist die Wohnadresse und geht nur auf ausdrückliche Wahl an FF Agent.
-- **Definition of Done:** Entscheidung des Nutzers, ADR-Ergänzung, umgesetzt und getestet.
 
 ### 261017-reply-redirects – Redirect-Verhalten der Rückmelde-URL härten
 - **Status:** offen (nach erstem echten Test, A6)
@@ -226,6 +203,12 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261017-zusage-standort-transport – 5/7: Verkehrsmittel beim Zusagen wählen
+- **Status:** erledigt (2026-12-27; Standort rauchstefan/ha-ff-agent#11, Auswahl rauchstefan/ha-ff-agent#35, 2ecf229); nicht in echter HA-Instanz geprüft (Nutzer)
+- **Priorität:** mittel
+- **Rolle(n):** architekt, entwickler, tester, reviewer
+- **Ergebnis:** Select „Verkehrsmittel“ für Button, Handy-Knopf und Action ohne Angabe. Kein zeitlicher Rückfall (Entscheidung des Nutzers). Plan `docs/plaene/261227-verkehrsmittel.md`.
 
 ### 261226-verbindungssensor – 4/7: Sensor „Alarmweg verbunden“
 - **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#34, e0ec11b); Cloud und ntfy nicht in echter HA-Instanz geprüft (Nutzer)
