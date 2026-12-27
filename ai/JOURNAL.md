@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Sensor „Alarmweg verbunden“
+- **Nutzer-Auftrag:** PR 4/7 starten; Doku soll sagen, dass „Unbekannt“ bei eigener Adresse erwartet ist.
+- **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle). Kein doku-Lauf.
+- **Erledigt:** rauchstefan/ha-ff-agent#34 gemergt (e0ec11b); README-Hinweis zur Diagnose direkt auf main.
+- **Offen / Übergabe:** Als Nächstes 261017-zusage-standort-transport (5/7, Verkehrsmittel).
+
 ## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Auslöser „Alarm eingegangen“
 - **Nutzer-Auftrag:** PR 3/7 starten.
 - **Delegiert:** researcher, architekt, entwickler, tester, reviewer (Standardmodelle). Kein doku-Lauf: README kam vom entwickler, der reviewer hat sie gegen den Code geprüft.

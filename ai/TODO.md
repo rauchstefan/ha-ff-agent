@@ -36,16 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261226-verbindungssensor – 4/7: Sensor „Alarmweg verbunden“
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
-- **Priorität:** mittel
-- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
-- **Beschreibung:** Diagnose-Binary-Sensor je Alarmweg (Home Assistant Cloud bzw. eigene
-  Adresse, ntfy-Entität). Die Doku sagt klar, dass er die Einrichtung in FF Agent nicht
-  prüft. Aus 261018-ntfy-feinschliff herausgelöst.
-- **Definition of Done:** Verhalten je Alarmweg festgelegt (auch: was nicht prüfbar ist)
-  und getestet.
-
 ### 261226-alarmzaehler – 6/7: Alarmzähler
 - **Status:** offen (Reihenfolge: nach 5/7, Eintrag 261017-zusage-standort-transport)
 - **Priorität:** mittel
@@ -236,6 +226,13 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261226-verbindungssensor – 4/7: Sensor „Alarmweg verbunden“
+- **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#34, e0ec11b); Cloud und ntfy nicht in echter HA-Instanz geprüft (Nutzer)
+- **Priorität:** mittel
+- **Rolle(n):** architekt, entwickler, tester, reviewer
+- **Ergebnis:** Diagnose-Sensor je Eintrag, Plan `docs/plaene/261227-verbindungssensor.md`. Bei eigener Adresse immer „Unbekannt“ (dokumentiert). Kein Repair-Hinweis.
+- **Offen (Review, optional):** Diagnose zeigt bei verlorener Cloud-Adresse ein missverständliches `url_kind`.
 
 ### 261226-ausloeser – 3/7: Eigener Auslöser „Alarm eingegangen“
 - **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#33, 3980a52); Editor-Darstellung in echter HA-Instanz ungeprüft (Nutzer)

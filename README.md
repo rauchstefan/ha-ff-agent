@@ -1074,7 +1074,7 @@ Basic-Auth, Aktualisierung alle 24 Stunden oder per `homeassistant.update_entity
 
 **Diagnose herunterladen:** *Einstellungen → Geräte & Dienste → FF Agent → Drei-Punkte-Menü
 → Diagnose herunterladen.* Sie enthält keine Geheimnisse und zeigt unter anderem
-`url_kind`, `calls_total`, `rejected_total`, die Form des letzten Aufrufs und das Ergebnis
+`url_kind`, `calls_total`, `rejected_total`, `alarm_path` (Zustand des Alarmwegs), die Form des letzten Aufrufs und das Ergebnis
 der letzten Rückmeldung (ohne Adresse).
 
 **Dialoge ohne Text oder mit alten Texten:** Die Ursache ist meist der Browser-Cache. Ein
@@ -2182,7 +2182,7 @@ every 24 hours or through `homeassistant.update_entity`).
 
 **Download diagnostics:** *Settings → Devices & services → FF Agent → three-dot menu →
 Download diagnostics.* They contain no secrets and show, among other things, `url_kind`,
-`calls_total`, `rejected_total`, the shape of the last call and the result of the last reply
+`calls_total`, `rejected_total`, `alarm_path` (state of the alarm path), the shape of the last call and the result of the last reply
 (without the address).
 
 **Dialogs without text or with old text:** The cause is usually the browser cache. A restart

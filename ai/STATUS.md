@@ -58,7 +58,7 @@ Session. Von Hand gepflegt.
   - `tests.yml`: ruff, pytest mit pytest-homeassistant-custom-component, Python 3.14,
     Abdeckungs-Gate 95 %, aktuell 100 %
   - Dependabot
-- **Letzte Änderung:** 2026-12-27 – Probealarm (#30), Blueprints (#31) und geplante Probealarme (#32) und Auslöser „Alarm eingegangen“ (#33) auf main, noch in keinem Release; nichts davon in einer echten HA-Instanz getestet
+- **Letzte Änderung:** 2026-12-27 – Probealarm (#30), Blueprints (#31), geplante Probealarme (#32), Auslöser „Alarm eingegangen“ (#33) und Sensor „Alarmweg verbunden“ (#34) auf main, noch in keinem Release; nichts davon in einer echten HA-Instanz getestet
   HACS-Store
 
 ## Was funktioniert
