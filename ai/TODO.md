@@ -36,13 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261226-wiederholschutz-neuer-alarm – Wiederholschutz bei neuem Alarm zurücksetzen
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-27)
-- **Priorität:** hoch
-- **Rolle(n):** entwickler, tester, reviewer
-- **Beschreibung:** Gleiche Rückmeldungen innerhalb von 10 s werden übersprungen und als Erfolg gemeldet, auch wenn dazwischen ein neuer Alarm kam (Review zu #31). Außerdem: README-Verweis auf `<ENTRY_ID>` ohne Beispiel entfernen.
-- **Definition of Done:** Nach neuem Alarm wird gesendet (Test).
-
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
 - **Priorität:** niedrig
@@ -186,6 +179,12 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261226-wiederholschutz-neuer-alarm – Wiederholschutz bei neuem Alarm zurücksetzen
+- **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#38)
+- **Priorität:** hoch
+- **Rolle(n):** entwickler, tester, reviewer
+- **Ergebnis:** Neuer Alarm hebt den 10-s-Schutz auf; Doppelklick von vor dem Alarm bleibt Wiederholung.
 
 ### 261226-dashboard – 7/7: Beispiel-Dashboard
 - **Status:** erledigt (2026-12-27); YAML nicht in echter HA-Instanz geladen (Nutzer)

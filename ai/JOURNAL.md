@@ -29,6 +29,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 
 <!-- Neue Einträge direkt unter dieser Zeile einfügen -->
 
+## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Wiederholschutz bei neuem Alarm
+- **Nutzer-Auftrag:** Übersprungene Zusage beheben.
+- **Delegiert:** entwickler, tester, reviewer (Standardmodelle). Review fand beim ersten Stand eine mögliche Doppelsendung, behoben.
+- **Erledigt:** rauchstefan/ha-ff-agent#38 gemergt.
+- **Offen / Übergabe:** Prüfungen des Nutzers in der echten Instanz; Release nur mit Freigabe, danach öffentliche Beiträge aktualisieren.
+
 ## 2026-12-27 – claude/homeassistant-integration-improvements-a23e23 – Beispiel-Dashboard, Paket abgeschlossen
 - **Nutzer-Auftrag:** PR 7/7.
 - **Delegiert:** doku (mit sonnet statt haiku, wegen früherer Fehler in der Doku), reviewer.
