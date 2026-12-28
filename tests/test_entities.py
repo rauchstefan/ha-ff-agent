@@ -253,17 +253,17 @@ async def test_unique_ids_contain_the_entry_id_but_no_secret(
 async def test_without_a_test_time_only_alarm_fires(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """Each entity has its own event type; nothing is a scheduled test here."""
+    """Nothing is a scheduled test here, and the entity for it is disabled."""
     await _setup(hass, mock_config_entry)
     alarm = _entity_id(hass, mock_config_entry, "event", "alarm")
     scheduled_test = _entity_id(hass, mock_config_entry, "event", "scheduled_test")
     assert _state(hass, alarm).attributes["event_types"] == ["alarm"]
-    assert _state(hass, scheduled_test).attributes["event_types"] == ["scheduled_test"]
+    assert hass.states.get(scheduled_test) is None
 
     await _call_webhook(hass)
 
     assert _state(hass, alarm).state != "unknown"
-    assert _state(hass, scheduled_test).state == "unknown"
+    assert hass.states.get(scheduled_test) is None
 
 
 async def test_old_attribute_of_the_event_disappears(
@@ -281,8 +281,6 @@ async def test_old_attribute_of_the_event_disappears(
 
     await _load(hass, mock_config_entry)
     assert _state(hass, entity_id).state == restored
-    scheduled_test = _entity_id(hass, mock_config_entry, "event", "scheduled_test")
-    assert _state(hass, scheduled_test).state == "unknown"
 
     await _call_webhook(hass)
     state = _state(hass, entity_id)

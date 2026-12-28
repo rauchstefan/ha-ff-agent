@@ -37,7 +37,14 @@ from custom_components.ff_agent.schedule import AlarmSchedule, parse_schedules
 from custom_components.ff_agent.sensor import LastTimeSensor
 
 from .common import async_setup_entry, entry_with_schedules, fire_ntfy
-from .const import ACCEPT_URL, REJECT_URL, TEST_START, WEBHOOK_ID, WEEKLY
+from .const import (
+    ACCEPT_URL,
+    OTHER_DAY,
+    REJECT_URL,
+    TEST_START,
+    WEBHOOK_ID,
+    WEEKLY,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant_custom_component.test_util.aiohttp import (
@@ -48,14 +55,17 @@ pytestmark = pytest.mark.usefixtures("berlin")
 
 ENTRY_ID = "test-entry-id"
 UNLIMITED = {key: value for key, value in WEEKLY.items() if key != "test_calls"}
-# The entities that are hidden without any test time.
+# The entities that are disabled without any test time, as platform and key.
 COMMON_ENTITIES = {
-    "scheduled_test",
-    "last_scheduled_test",
-    "reset_scheduled_test",
-    "simulate_scheduled_test",
+    ("binary_sensor", "scheduled_test"),
+    ("event", "scheduled_test"),
+    ("sensor", "last_scheduled_test"),
+    ("button", "reset_scheduled_test"),
+    ("button", "simulate_scheduled_test"),
 }
-CALL_SENSORS = {f"scheduled_test_calls_{slot}" for slot in (1, 2, 3)}
+CALL_SENSORS = {("sensor", f"scheduled_test_calls_{slot}") for slot in (1, 2, 3)}
+HIDDEN = er.RegistryEntryHider
+DISABLED = er.RegistryEntryDisabler
 
 
 def _at(seconds: float) -> datetime:
@@ -297,6 +307,29 @@ async def test_no_simulation_during_an_alarm_of_ff_agent(
     assert error.value.translation_key == "real_alarm_active"
     assert manager.alarm.simulated is False
     assert manager.states == (True, True)
+
+
+async def test_reasons_against_a_simulated_test_have_an_order(
+    create: Callable[..., Manager],
+) -> None:
+    """An alarm of FF Agent comes first; the missing test time changes nothing."""
+    manager = create(time1={**WEEKLY, "test_calls": 1})
+    manager.alarm._can_simulate_test = lambda: False
+
+    def _error() -> str | None:
+        with pytest.raises(ServiceValidationError) as error:
+            manager.alarm.async_simulate(scheduled_test=True)
+        return error.value.translation_key
+
+    manager.alarm.async_simulate()
+    assert _error() == "scheduled_test_not_set_up"
+    assert manager.states == (True, False)
+    assert manager.alarm.simulated is True
+
+    manager.call(0)
+    assert _error() == "scheduled_test_active"
+    manager.call(5)
+    assert _error() == "real_alarm_active"
 
 
 async def test_only_one_simulation_at_a_time(create: Callable[..., Manager]) -> None:
@@ -557,9 +590,10 @@ async def test_both_simulations(
 ) -> None:
     """Right state and event; nothing is sent until the simulation is over."""
     aioclient_mock.get(ACCEPT_URL)
-    # Also without a regular test time.
-    await async_setup_entry(hass, mock_config_entry)
-    entry = mock_config_entry
+    entry = entry_with_schedules(mock_config_entry, {"1": OTHER_DAY})
+    await async_setup_entry(hass, entry)
+    event_types = _event(hass, entry, "scheduled_test").attributes["event_types"]
+    assert event_types == ["scheduled_test"]
     if action:
         kind = {"kind": "scheduled_test"} if scheduled_test else {}
         data = {"config_entry_id": entry.entry_id, **kind}
@@ -659,7 +693,7 @@ async def test_changes_in_a_running_window(
     sensor = "scheduled_test_calls_1"
     await async_setup_entry(hass, entry)
     await _call_webhook(hass)
-    assert _states(hass, entry) == ("on", "off")
+    assert _value(hass, entry, "alarm") == "on"
 
     # Added: earlier calls do not count.
     await _change(hass, entry, {"1": WEEKLY})
@@ -683,70 +717,87 @@ async def test_changes_in_a_running_window(
     await _call_webhook(hass)
     assert _states(hass, entry) == ("off", "on")
     assert _value(hass, entry, sensor) == "1"
-    last_test = _value(hass, entry, "last_scheduled_test")
 
-    # Deleted: real from now on, the count is gone, the last time stays.
+    # Deleted: real from now on, and the count is gone.
     await _change(hass, entry, {})
     freezer.move_to(_at(40))
     await _call_webhook(hass)
-    assert _states(hass, entry) == ("on", "off")
-    assert _value(hass, entry, sensor) == "unknown"
-    assert _value(hass, entry, "last_scheduled_test") == last_test
+    assert _value(hass, entry, "alarm") == "on"
+    assert entry.runtime_data.store.count(1) is None
 
 
-# --- Visibility ----------------------------------------------------------------------
+# --- Enabled and disabled entities ---------------------------------------------------
 
 
-def _hidden(hass: HomeAssistant, entry: MockConfigEntry) -> set[str]:
-    """Return the keys of all hidden entities of the entry.
-
-    A binary sensor and an event share the key "scheduled_test"; both follow the times.
-    """
+def _entries(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> dict[tuple[str, str], er.RegistryEntry]:
+    """Return all entities of the entry by platform and key."""
     registry = er.async_get(hass)
-    hidden = [
-        entity
+    return {
+        (entity.domain, entity.unique_id.removeprefix(f"{entry.entry_id}_")): entity
         for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
-        if entity.hidden_by is not None
-    ]
-    keys = [entity.unique_id.removeprefix(f"{entry.entry_id}_") for entity in hidden]
-    shared = {
-        entity.domain
-        for entity, key in zip(hidden, keys, strict=True)
-        if key == "scheduled_test"
     }
-    assert shared in (set(), {"binary_sensor", "event"})
-    return set(keys)
 
 
-# With an alarm path, so that only the test times decide.
+def _disabled(hass: HomeAssistant, entry: MockConfigEntry) -> set[tuple[str, str]]:
+    """Return the entities the integration disabled.
+
+    Only these have no state, not even "unavailable", and nothing is hidden.
+    """
+    entries = _entries(hass, entry)
+    disabled = {
+        key
+        for key, entity in entries.items()
+        if entity.disabled_by is DISABLED.INTEGRATION
+    }
+    without_state = {
+        key
+        for key, entity in entries.items()
+        if hass.states.get(entity.entity_id) is None
+    }
+    assert without_state == disabled
+    assert not [key for key, entity in entries.items() if entity.hidden_by]
+    return disabled
+
+
+# With an alarm path, so that its sensor is not hidden.
 @pytest.mark.usefixtures("external_url")
-async def test_only_what_is_set_up_is_visible(
+async def test_only_what_is_set_up_is_enabled(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """The entities follow the test times when they are added and deleted."""
+    """The entities follow the test times right after the reload."""
     entry = mock_config_entry
     await async_setup_entry(hass, entry)
-    assert _hidden(hass, entry) == COMMON_ENTITIES | CALL_SENSORS
+    assert _disabled(hass, entry) == COMMON_ENTITIES | CALL_SENSORS
+    assert len(_disabled(hass, entry)) == 8
 
     await _change(hass, entry, {"2": WEEKLY})
-    assert _hidden(hass, entry) == CALL_SENSORS - {"scheduled_test_calls_2"}
+    assert _disabled(hass, entry) == CALL_SENSORS - {
+        ("sensor", "scheduled_test_calls_2")
+    }
 
     await _change(hass, entry, {"1": WEEKLY})
-    assert _hidden(hass, entry) == CALL_SENSORS - {"scheduled_test_calls_1"}
+    assert _disabled(hass, entry) == CALL_SENSORS - {
+        ("sensor", "scheduled_test_calls_1")
+    }
 
     await _change(hass, entry, {})
-    assert _hidden(hass, entry) == COMMON_ENTITIES | CALL_SENSORS
+    assert _disabled(hass, entry) == COMMON_ENTITIES | CALL_SENSORS
 
 
-# With an alarm path, so that only the test times decide.
+# With an alarm path, so that its sensor is not hidden.
 @pytest.mark.usefixtures("external_url")
 async def test_a_new_entry_with_a_test_time(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """With one test time only the sensors of the two others are hidden."""
+    """With one test time only the sensors of the two others are disabled."""
     entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
     await async_setup_entry(hass, entry)
-    assert _hidden(hass, entry) == {"scheduled_test_calls_2", "scheduled_test_calls_3"}
+    assert _disabled(hass, entry) == {
+        ("sensor", "scheduled_test_calls_2"),
+        ("sensor", "scheduled_test_calls_3"),
+    }
 
 
 async def test_the_choice_of_the_user_stays(
@@ -754,24 +805,200 @@ async def test_the_choice_of_the_user_stays(
     freezer: FrozenDateTimeFactory,
     mock_config_entry: MockConfigEntry,
 ) -> None:
-    """What the user hid stays hidden, what the user showed stays visible."""
+    """What the user disabled or hid stays so, in every transition."""
     entry = mock_config_entry
     registry = er.async_get(hass)
     await async_setup_entry(hass, entry)
-    shown = _entity_id(hass, entry, "simulate_scheduled_test")
-    hidden = _entity_id(hass, entry, "last_scheduled_test")
-    registry.async_update_entity(shown, hidden_by=None)
-    registry.async_update_entity(hidden, hidden_by=er.RegistryEntryHider.USER)
+    enabled = _entity_id(hass, entry, "reset_scheduled_test")
+    disabled = _entity_id(hass, entry, "last_scheduled_test")
+    hidden = _entity_id(hass, entry, "simulate_scheduled_test")
+    registry.async_update_entity(enabled, disabled_by=None)
+    registry.async_update_entity(disabled, disabled_by=DISABLED.USER)
+    registry.async_update_entity(hidden, hidden_by=HIDDEN.USER)
+
+    def _check(expected: er.RegistryEntryDisabler | None) -> None:
+        """Check what the user chose; the hidden one is still disabled as needed."""
+        assert registry.async_get(disabled).disabled_by is DISABLED.USER
+        assert hass.states.get(disabled) is None
+        assert registry.async_get(hidden).hidden_by is HIDDEN.USER
+        assert registry.async_get(hidden).disabled_by is expected
 
     # Without a change of the test times nothing happens.
     await _change(hass, entry, {})
-    assert registry.async_get(shown).hidden_by is None
+    await _restart(hass, freezer, entry)
+    _check(DISABLED.INTEGRATION)
+    assert registry.async_get(enabled).disabled_by is None
+    assert hass.states.get(enabled) is not None
 
     await _change(hass, entry, {"1": WEEKLY})
+    _check(None)
     await _restart(hass, freezer, entry)
-    assert registry.async_get(hidden).hidden_by is er.RegistryEntryHider.USER
+    _check(None)
+
     await _change(hass, entry, {})
-    assert registry.async_get(hidden).hidden_by is er.RegistryEntryHider.USER
+    _check(DISABLED.INTEGRATION)
+    await _restart(hass, freezer, entry)
+    _check(DISABLED.INTEGRATION)
+    # Nobody knows who enabled it, so it follows the test times again.
+    assert registry.async_get(enabled).disabled_by is DISABLED.INTEGRATION
+
+
+@pytest.mark.parametrize("with_time", [False, True])
+@pytest.mark.parametrize("hidden_by", [HIDDEN.INTEGRATION, HIDDEN.USER, None])
+@pytest.mark.parametrize("disabled_by", [None, DISABLED.USER])
+async def test_hidden_entities_of_unreleased_versions(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    with_time: bool,
+    hidden_by: er.RegistryEntryHider | None,
+    disabled_by: er.RegistryEntryDisabler | None,
+) -> None:
+    """What the integration hid is disabled instead, the rest stays as it is."""
+    schedules = {"1": WEEKLY} if with_time else {}
+    entry = entry_with_schedules(mock_config_entry, schedules)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_or_create(
+        "button",
+        DOMAIN,
+        f"{entry.entry_id}_simulate_scheduled_test",
+        config_entry=entry,
+        hidden_by=hidden_by,
+        disabled_by=disabled_by,
+    ).entity_id
+    ours = hidden_by is HIDDEN.INTEGRATION
+    expected = (
+        None if ours else hidden_by,
+        DISABLED.INTEGRATION
+        if ours and not with_time and disabled_by is None
+        else disabled_by,
+    )
+
+    # The second setup changes nothing.
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    for _ in range(2):
+        entity = registry.async_get(entity_id)
+        assert (entity.hidden_by, entity.disabled_by) == expected
+        assert (hass.states.get(entity_id) is None) == (expected[1] is not None)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    # Home Assistant does not reload once more.
+    loaded = entry.runtime_data
+    await _go_to(hass, freezer, 31)
+    assert entry.runtime_data is loaded
+
+
+async def test_home_assistant_reloads_once_more_after_a_new_time(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Exactly one more reload after 30 seconds, and only if a time is added."""
+    entry = mock_config_entry
+    with patch(
+        "custom_components.ff_agent.parse_schedules", wraps=parse_schedules
+    ) as setups:
+        await async_setup_entry(hass, entry)
+        await _go_to(hass, freezer, 40)
+        assert setups.call_count == 1
+
+        await _change(hass, entry, {"1": WEEKLY})
+        assert setups.call_count == 2
+        await _go_to(hass, freezer, 71)
+        assert setups.call_count == 3
+        await _go_to(hass, freezer, 110)
+        assert setups.call_count == 3
+
+        # Changed, restarted, deleted: only the reload itself.
+        await _change(hass, entry, {"1": {**WEEKLY, "duration": 9}})
+        await _go_to(hass, freezer, 150)
+        assert setups.call_count == 4
+        await _restart(hass, freezer, entry)
+        await _go_to(hass, freezer, 190)
+        assert setups.call_count == 5
+        await _change(hass, entry, {})
+        await _go_to(hass, freezer, 230)
+        assert setups.call_count == 6
+
+
+async def test_the_second_reload_keeps_the_count(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The call over the limit is a mission, even with the reload in between."""
+    entry = mock_config_entry
+    await async_setup_entry(hass, entry)
+    await _change(hass, entry, {"1": WEEKLY})
+    for _ in range(4):
+        await _call_webhook(hass)
+    assert _states(hass, entry) == ("off", "on")
+
+    loaded = entry.runtime_data
+    await _go_to(hass, freezer, 31)
+    assert entry.runtime_data is not loaded
+    assert _states(hass, entry) == ("off", "off")
+    assert _value(hass, entry, "scheduled_test_calls_1") == "4"
+
+    await _call_webhook(hass)
+    assert _states(hass, entry) == ("on", "off")
+
+
+@pytest.mark.parametrize("had_a_test", [False, True])
+async def test_last_scheduled_test_after_deleting_and_adding(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    had_a_test: bool,
+) -> None:
+    """Home Assistant keeps the last value of a removed entity for some days."""
+    entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    await async_setup_entry(hass, entry)
+    if had_a_test:
+        await _call_webhook(hass)
+    expected = TEST_START.isoformat() if had_a_test else "unknown"
+    assert _value(hass, entry, "last_scheduled_test") == expected
+
+    await _change(hass, entry, {})
+    assert hass.states.get(_entity_id(hass, entry, "last_scheduled_test")) is None
+    freezer.tick(timedelta(days=6))
+    await _change(hass, entry, {"1": WEEKLY})
+
+    assert _value(hass, entry, "last_scheduled_test") == expected
+
+
+async def test_everything_works_without_the_entities(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Limit, counters and replies do not need the entities the user disabled."""
+    aioclient_mock.get(ACCEPT_URL)
+    entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    await async_setup_entry(hass, entry)
+    entries = _entries(hass, entry)
+    for key in COMMON_ENTITIES | CALL_SENSORS:
+        er.async_get(hass).async_update_entity(
+            entries[key].entity_id, disabled_by=DISABLED.USER
+        )
+    await hass.async_block_till_done()
+    alarm = entry.runtime_data.alarm
+
+    for number in range(1, 5):
+        await _call_webhook(hass)
+        assert entry.runtime_data.store.count(1) == number
+    assert (alarm.active, alarm.test_active) == (False, True)
+    assert _value(hass, entry, "alarms_total") == "0"
+
+    await _call_webhook(hass)
+    assert _value(hass, entry, "alarm") == "on"
+    assert _value(hass, entry, "alarms_total") == "1"
+    await _press(hass, entry, "accept")
+    assert aioclient_mock.call_count == 1
+    assert _value(hass, entry, "accepted_total") == "1"
 
 
 async def test_an_update_keeps_the_entity_id(
@@ -793,7 +1020,7 @@ async def test_an_update_keeps_the_entity_id(
 
     assert _entity_id(hass, entry, "alarm") == old_id
     await _call_webhook(hass)
-    assert _states(hass, entry) == ("on", "off")
+    assert _value(hass, entry, "alarm") == "on"
 
 
 # --- The stored counts ---------------------------------------------------------------

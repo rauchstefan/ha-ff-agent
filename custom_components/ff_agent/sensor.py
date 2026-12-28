@@ -153,7 +153,7 @@ class LastScheduledTestSensor(LastTimeSensor):
     def __init__(self, entry: FFAgentConfigEntry) -> None:
         """Initialize the sensor."""
         super().__init__(
-            entry, KEY_LAST_SCHEDULED_TEST, visible=bool(entry.runtime_data.schedules)
+            entry, KEY_LAST_SCHEDULED_TEST, enabled=bool(entry.runtime_data.schedules)
         )
 
     @property
@@ -176,7 +176,7 @@ class ScheduledTestCallsSensor(FFAgentEntity, SensorEntity):
         super().__init__(
             entry,
             KEY_SCHEDULED_TEST_CALLS.format(slot=slot),
-            visible=slot in entry.runtime_data.schedules,
+            enabled=slot in entry.runtime_data.schedules,
         )
         self._slot = slot
         self._store = entry.runtime_data.store

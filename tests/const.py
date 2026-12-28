@@ -48,8 +48,7 @@ NTFY_SERVER: Final = "https://ntfy.sh/"
 NTFY_PUBLISH_URL: Final = f"https://ntfy.sh/{NTFY_TOPIC}/trigger"
 OWN_NTFY_SERVER: Final = "https://ntfy.example.com/"
 
-# A regular test time: 4 of the calls count as a test. TEST_START is the start of one
-# of its windows, 19:00 in Berlin.
+# A regular test time: 4 of the calls count as a test.
 WEEKLY: Final[dict[str, Any]] = {
     "frequency": "weekly",
     "weekday": "wed",
@@ -57,4 +56,8 @@ WEEKLY: Final[dict[str, Any]] = {
     "duration": 5,
     "test_calls": 4,
 }
+# On another day than TEST_START: the entities of the regular tests exist, but no call
+# at that time is a test.
+OTHER_DAY: Final[dict[str, Any]] = {**WEEKLY, "weekday": "mon"}
+# The start of a window of WEEKLY, 19:00 in Berlin.
 TEST_START: Final = datetime(2026, 10, 14, 17, 0, tzinfo=UTC)

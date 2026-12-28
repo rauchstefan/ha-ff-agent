@@ -12,6 +12,7 @@ import voluptuous as vol
 from homeassistant.components import webhook
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -21,13 +22,14 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.models import ReplyAction
 
-from .common import async_setup_entry
+from .common import async_setup_entry, entry_with_schedules
 from .const import (
     ACCEPT_URL,
     LATITUDE,
     LOCATION_ENTITY,
     LONGITUDE,
     OTHER_ACCEPT_URL,
+    OTHER_DAY,
     OTHER_REPLY_ID,
     REJECT_URL,
     REPLY_ID,
@@ -562,6 +564,94 @@ async def test_simulate_alarm_is_refused_during_a_real_alarm(
     assert mock_config_entry.runtime_data.alarm.simulated is False
     await _call(hass, "accept", data)
     assert aioclient_mock.call_count == 1
+
+
+async def test_simulate_scheduled_test_without_a_test_time(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """No automation could start, so it is refused and changes nothing."""
+    aioclient_mock.get(ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    alarm = mock_config_entry.runtime_data.alarm
+    entry_id = {"config_entry_id": mock_config_entry.entry_id}
+    test = {**entry_id, "kind": "scheduled_test"}
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _call(hass, "simulate_alarm", test)
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "scheduled_test_not_set_up"
+    assert (alarm.active, alarm.test_active, alarm.simulated) == (False, False, False)
+    # Replies are not blocked.
+    await _call(hass, "accept", entry_id)
+    assert aioclient_mock.call_count == 1
+
+    # A running simulation of a mission goes on.
+    await _call(hass, "simulate_alarm", {**entry_id, "kind": "mission"})
+    until = alarm.active_until
+    with pytest.raises(ServiceValidationError) as error:
+        await _call(hass, "simulate_alarm", test)
+    assert error.value.translation_key == "scheduled_test_not_set_up"
+    assert (alarm.active, alarm.test_active, alarm.simulated) == (True, False, True)
+    assert alarm.active_until == until
+
+    # A real alarm is the more important reason.
+    await _alarm_comes_in(hass)
+    with pytest.raises(ServiceValidationError) as error:
+        await _call(hass, "simulate_alarm", test)
+    assert error.value.translation_key == "real_alarm_active"
+
+
+@pytest.mark.parametrize("by_hand", [False, True], ids=["test time", "by hand"])
+@pytest.mark.usefixtures("berlin")
+async def test_simulate_scheduled_test_with_its_event(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, by_hand: bool
+) -> None:
+    """It works with a test time and with an event that the user enabled."""
+    entry = mock_config_entry
+    if not by_hand:
+        entry = entry_with_schedules(entry, {"1": OTHER_DAY})
+    await async_setup_entry(hass, entry)
+    registry = er.async_get(hass)
+    event = registry.async_get_entity_id(
+        "event", DOMAIN, f"{entry.entry_id}_scheduled_test"
+    )
+    if by_hand:
+        registry.async_update_entity(event, disabled_by=None)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert hass.states.get(event).state == "unknown"
+
+    data = {"config_entry_id": entry.entry_id, "kind": "scheduled_test"}
+    await _call(hass, "simulate_alarm", data)
+    await hass.async_block_till_done()
+
+    assert entry.runtime_data.alarm.test_active is True
+    assert hass.states.get(event).attributes["event_type"] == "scheduled_test"
+
+
+async def test_simulate_scheduled_test_before_its_event_is_loaded(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Right after enabling the event by hand, it could not fire yet."""
+    entry = mock_config_entry
+    await async_setup_entry(hass, entry)
+    registry = er.async_get(hass)
+    event = registry.async_get_entity_id(
+        "event", DOMAIN, f"{entry.entry_id}_scheduled_test"
+    )
+    registry.async_update_entity(event, disabled_by=None)
+    await hass.async_block_till_done()
+    assert hass.states.get(event) is None
+
+    data = {"config_entry_id": entry.entry_id, "kind": "scheduled_test"}
+    with pytest.raises(ServiceValidationError) as error:
+        await _call(hass, "simulate_alarm", data)
+
+    assert error.value.translation_key == "scheduled_test_not_set_up"
+    alarm = entry.runtime_data.alarm
+    assert (alarm.active, alarm.test_active, alarm.simulated) == (False, False, False)
 
 
 async def test_a_simulation_blocks_its_own_entry_only(

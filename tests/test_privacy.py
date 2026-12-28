@@ -150,7 +150,9 @@ async def test_replies_leave_no_secret_anywhere(
         registry, location_entry.entry_id
     ):
         state = hass.states.get(registry_entry.entity_id)
-        assert state is not None
+        assert (state is None) == registry_entry.disabled
+        if state is None:
+            continue
         dumped = json.dumps(state.as_dict(), default=str)
         for secret in (REPLY_ID, *COORDINATES):
             assert secret not in dumped

@@ -12,13 +12,13 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   **Wichtig: Auch ein echter Einsatz im Zeitfenster eines Termins meldet sich nur über
   „Probealarm“.** Eine Automation, die nur auf „Alarm“ hört, bleibt dann still, bis die eingestellte
   Zahl an Eingängen überschritten ist. Soll sie auch dann laufen, wähle beide Ereignisse. Ohne
-  Probealarm-Termin ändert sich nichts, und das neue Ereignis ist versteckt. Was wann auslöst, steht
+  Probealarm-Termin ändert sich nichts, und das neue Ereignis ist deaktiviert. Was wann auslöst, steht
   in der README unter „Was löst was aus?“. / **Event "Scheduled test":** A scheduled test is now
   reported by its own event entity "Scheduled test" and no longer by "Alarm". "Alarm" therefore stands
   for missions. **Important: a real mission in the time window of a scheduled test is only reported by
   "Scheduled test", too.** An automation that only listens to "Alarm" stays silent then, until the set
   number of calls is exceeded. If it should run then as well, choose both events. Without a scheduled
-  test time nothing changes, and the new event is hidden. See "What triggers what?" in the README.
+  test time nothing changes, and the new event is disabled. See "What triggers what?" in the README.
 
 - **Beispiel-Dashboard in der README:** Eine Karte zum Kopieren, nur mit Bordmitteln von Home
   Assistant, mit Status, Zusagen und Absagen (mit Rückfrage), Zählern und getrennt davon den Tests.
@@ -46,7 +46,11 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   „Probealarm testen“. Die Termine richtest du unter „Konfigurieren“ ein. Ein echter Einsatz im
   Zeitfenster wird als Probealarm gewertet; das ist eine technische Grenze, weil FF Agent keine
   Einsatzdaten liefert. Speichern schaltet beide Zustände aus, die Zähler bleiben. Zwei
-  ntfy-Meldungen mit gleichem Zeitstempel zählen als eine. Details unter „Geplante Probealarme“
+  ntfy-Meldungen mit gleichem Zeitstempel zählen als eine. **Ohne Termin sind alle
+  Probealarm-Entitäten deaktiviert**, der erste Termin aktiviert sie von selbst. Was du selbst
+  deaktivierst, bleibt deaktiviert. Nach einem neuen Termin lädt Home Assistant die Integration etwa
+  30 Sekunden später noch einmal; teste erst danach. „Probealarm testen“ ohne Termin meldet einen
+  Fehler, statt ohne Wirkung zu laufen. Details unter „Geplante Probealarme“
   in der README. / **Scheduled test alarms:** Up to three fixed times, for example every
   Wednesday at 19:00 or on the last Saturday of the month at 11:00, each with an adjustable time
   window. An alarm from FF Agent in a time window counts as a scheduled test: "Scheduled test
@@ -56,7 +60,10 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   "Simulate scheduled test". You set up the times under "Configure". A real mission in the time
   window counts as a scheduled test; this is a technical limit, because FF Agent provides no
   mission data. Saving switches both states off; the counters stay. Two ntfy messages with the
-  same timestamp count as one. Details under "Scheduled tests" in the README.
+  same timestamp count as one. **Without a time all scheduled-test entities are disabled**; the first
+  time enables them by itself. What you disable yourself stays disabled. After a new time Home
+  Assistant reloads the integration once more about 30 seconds later; wait for that before you test.
+  "Simulate scheduled test" without a time reports an error instead of running without effect. Details under "Scheduled tests" in the README.
 
 - **Blueprints für Automationen:** Drei fertige Vorlagen zum Import per Knopf in der README:
   „Licht bei Alarm“, „Durchsage bei Alarm“ und „Handy-Meldung mit Zusagen und Absagen“ (mit den

@@ -234,7 +234,7 @@
       },
       "add_schedule": {
         "title": "FF Agent: Termin hinzufügen",
-        "description": "Alarme von FF Agent in diesem Zeitfenster gelten als Probealarm. Wähle es etwas länger als nötig: Ein Nachzügler nach dem Ende gilt als echter Einsatz.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\nDas Ereignis „Alarm“ bleibt dabei still, stattdessen meldet sich das Ereignis „Probealarm“. Automationen, die auch dann laufen sollen, brauchen beide.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
+        "description": "Alarme von FF Agent in diesem Zeitfenster gelten als Probealarm. Wähle es etwas länger als nötig: Ein Nachzügler nach dem Ende gilt als echter Einsatz.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\nDas Ereignis „Alarm“ bleibt dabei still, stattdessen meldet sich das Ereignis „Probealarm“. Automationen, die auch dann laufen sollen, brauchen beide.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.** Etwa 30 Sekunden später lädt Home Assistant die Integration noch einmal. Teste erst danach.",
         "data": {
           "frequency": "Häufigkeit",
           "weekday": "Wochentag",
@@ -453,6 +453,9 @@
     },
     "scheduled_test_active": {
       "message": "Gerade läuft ein geplanter Probealarm von FF Agent. Warte das Ende des Zeitfensters ab."
+    },
+    "scheduled_test_not_set_up": {
+      "message": "Es ist kein Probealarm-Termin eingerichtet, deshalb ist das Ereignis „Probealarm“ deaktiviert und keine Automation würde starten. Lege unter „Konfigurieren > Regelmäßige Probealarme“ einen Termin an oder aktiviere das Ereignis und warte rund 30 Sekunden."
     }
   },
   "selector": {

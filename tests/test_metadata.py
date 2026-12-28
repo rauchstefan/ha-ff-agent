@@ -290,6 +290,7 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
         "simulated_alarm_active",
         "real_alarm_active",
         "scheduled_test_active",
+        "scheduled_test_not_set_up",
     ):
         assert texts["exceptions"][key]["message"]
     last_reply = entity["sensor"]["last_reply"]
@@ -482,6 +483,9 @@ def test_the_dialogs_name_both_risks_of_regular_tests(
     for step in ("test_schedules", "add_schedule", "edit_schedule"):
         assert risk in steps[step]["description"]
         assert silent in steps[step]["description"]
+    # Only a new time enables entities, so only then Home Assistant reloads once more.
+    assert " 30 " in steps["add_schedule"]["description"]
+    assert " 30 " not in steps["edit_schedule"]["description"]
     assert groups in steps["test_schedules"]["description"]
     assert "{schedules}" in steps["test_schedules"]["description"]
     assert "{schedule}" in steps["delete_schedule"]["description"]

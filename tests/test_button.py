@@ -619,3 +619,26 @@ async def test_simulate_button_is_refused_during_a_real_alarm(
     await _press(hass, mock_config_entry, "accept")
     assert aioclient_mock.call_count == 1
     assert _last_reply(hass, mock_config_entry) == "accepted"
+
+
+async def test_simulate_scheduled_test_button_without_a_test_time(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Enabled by hand, it says why nothing happens and blocks no reply."""
+    aioclient_mock.get(ACCEPT_URL)
+    await async_setup_entry(hass, mock_config_entry)
+    button = _entity_id(hass, mock_config_entry, "button", "simulate_scheduled_test")
+    assert hass.states.get(button) is None
+    er.async_get(hass).async_update_entity(button, disabled_by=None)
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _press(hass, mock_config_entry, "simulate_scheduled_test")
+
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "scheduled_test_not_set_up"
+    await _press(hass, mock_config_entry, "accept")
+    assert aioclient_mock.call_count == 1

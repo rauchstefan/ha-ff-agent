@@ -29,7 +29,7 @@ from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.entry_store import DATA_STORES
 
 from .common import async_setup_entry, entry_with_schedules
-from .const import TEST_START, WEBHOOK_ID, WEEKLY
+from .const import OTHER_DAY, TEST_START, WEBHOOK_ID, WEEKLY
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -159,14 +159,15 @@ async def test_simulations_do_not_count(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, scheduled_test: bool
 ) -> None:
     """A simulated alarm of either kind changes nothing, the real one after it does."""
-    await async_setup_entry(hass, mock_config_entry)
+    entry = entry_with_schedules(mock_config_entry, {"1": OTHER_DAY})
+    await async_setup_entry(hass, entry)
 
-    mock_config_entry.runtime_data.alarm.async_simulate(scheduled_test=scheduled_test)
+    entry.runtime_data.alarm.async_simulate(scheduled_test=scheduled_test)
     await hass.async_block_till_done()
-    assert _counts(hass, mock_config_entry) == (0, 0, 0, 0)
+    assert _counts(hass, entry) == (0, 0, 0, 0)
 
-    await _alarm(hass, mock_config_entry)
-    assert _counts(hass, mock_config_entry) == (1, 1, 1, 1)
+    await _alarm(hass, entry)
+    assert _counts(hass, entry) == (1, 1, 1, 1)
 
 
 async def test_only_calls_over_the_limit_of_a_test_time_count(

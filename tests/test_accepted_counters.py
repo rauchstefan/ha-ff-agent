@@ -27,7 +27,7 @@ from custom_components.ff_agent.models import ReplyAction
 from custom_components.ff_agent.reply import async_send_reply
 
 from .common import async_setup_entry, entry_with_schedules
-from .const import ACCEPT_URL, REJECT_URL, TEST_START, WEEKLY
+from .const import ACCEPT_URL, OTHER_DAY, REJECT_URL, TEST_START, WEEKLY
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -441,15 +441,16 @@ async def test_simulations_do_not_count(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, scheduled_test: bool
 ) -> None:
     """The reply is blocked; the real alarm that ends the simulation counts."""
-    await async_setup_entry(hass, mock_config_entry)
-    mock_config_entry.runtime_data.alarm.async_simulate(scheduled_test=scheduled_test)
+    entry = entry_with_schedules(mock_config_entry, {"1": OTHER_DAY})
+    await async_setup_entry(hass, entry)
+    entry.runtime_data.alarm.async_simulate(scheduled_test=scheduled_test)
     with pytest.raises(ServiceValidationError):
-        await _reply(hass, mock_config_entry, ACCEPT)
-    assert _accepted(hass, mock_config_entry) == (0, 0, 0, 0)
+        await _reply(hass, entry, ACCEPT)
+    assert _accepted(hass, entry) == (0, 0, 0, 0)
 
-    await _alarm(hass, mock_config_entry)
-    await _reply(hass, mock_config_entry, ACCEPT)
-    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+    await _alarm(hass, entry)
+    await _reply(hass, entry, ACCEPT)
+    assert _accepted(hass, entry) == (1, 1, 1, 1)
 
 
 async def test_scheduled_tests_do_not_count(

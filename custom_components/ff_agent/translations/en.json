@@ -234,7 +234,7 @@
       },
       "add_schedule": {
         "title": "FF Agent: Add a time",
-        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\nThe event \"Alarm\" stays silent then; the event \"Scheduled test\" reports instead. Automations that should run then as well need both.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\nThe event \"Alarm\" stays silent then; the event \"Scheduled test\" reports instead. Automations that should run then as well need both.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.** About 30 seconds later Home Assistant reloads the integration once more. Wait for that before you test.",
         "data": {
           "frequency": "Frequency",
           "weekday": "Weekday",
@@ -453,6 +453,9 @@
     },
     "scheduled_test_active": {
       "message": "A scheduled test from FF Agent is running. Wait for the end of the time window."
+    },
+    "scheduled_test_not_set_up": {
+      "message": "No time for a scheduled test is set up, so the event \"Scheduled test\" is disabled and no automation would start. Add a time under \"Configure > Regular tests\" or enable the event and wait about 30 seconds."
     }
   },
   "selector": {

@@ -72,7 +72,7 @@ PLATFORMS: list[Platform] = [
 # with every message) are ignored.
 NTFY_RELOAD_CHANGES = frozenset({"entity_id", "disabled_by"})
 
-# Entities that are hidden as long as there is no regular test time at all. The
+# Entities that are disabled as long as there is no regular test time at all. The
 # counter of each test time follows its own schedule.
 SCHEDULE_ENTITIES: tuple[tuple[Platform, str], ...] = (
     (Platform.BINARY_SENSOR, KEY_SCHEDULED_TEST),
@@ -124,10 +124,15 @@ def _async_follow_schedules(
     store: EntryStore,
     configured: frozenset[int],
 ) -> None:
-    """Show the entities of new test times and hide those of deleted ones.
+    """Enable the entities of new test times and disable those of deleted ones.
 
-    Only a change since the last setup has an effect. So an entity that the user hid
-    stays hidden, and one that the user made visible stays visible.
+    Only a change since the last setup has an effect, and only on what the integration
+    itself disabled or what is enabled. So an entity that the user disabled stays
+    disabled, and one that the user enabled without a test time stays enabled.
+
+    This runs before the platforms are set up, so the entities are there right away.
+    Home Assistant notices the enabling as well and reloads the entry once more after 30
+    seconds. That second setup sees no change.
     """
     before = store.configured
     registry = er.async_get(hass)
@@ -136,22 +141,42 @@ def _async_follow_schedules(
     def _async_follow(
         platform: Platform, key: str, was_set_up: bool, is_set_up: bool
     ) -> None:
-        """Hide or show one entity, if its function was set up or deleted."""
+        """Enable or disable one entity, if its function was set up or deleted."""
         entity_id = registry.async_get_entity_id(
             platform, DOMAIN, f"{entry.entry_id}_{key}"
         )
         registry_entry = registry.async_get(entity_id) if entity_id else None
-        if registry_entry is None or was_set_up == is_set_up:
+        if registry_entry is None:
             return
-        hidden_by = registry_entry.hidden_by
-        if is_set_up and hidden_by is er.RegistryEntryHider.INTEGRATION:
-            registry.async_update_entity(registry_entry.entity_id, hidden_by=None)
-        elif was_set_up and hidden_by is None:
-            registry.async_update_entity(
-                registry_entry.entity_id, hidden_by=er.RegistryEntryHider.INTEGRATION
-            )
+        entity_id = registry_entry.entity_id
+        disabled_by = registry_entry.disabled_by
+        disable = was_set_up and not is_set_up and disabled_by is None
 
-    # An unknown state before (no file) counts as "not set up": that only shows.
+        if registry_entry.hidden_by is er.RegistryEntryHider.INTEGRATION:
+            # Unreleased versions hid these entities instead of disabling them.
+            disable = not is_set_up and disabled_by is None
+            registry.async_update_entity(
+                entity_id,
+                hidden_by=None,
+                disabled_by=(
+                    er.RegistryEntryDisabler.INTEGRATION if disable else disabled_by
+                ),
+            )
+        elif disable:
+            registry.async_update_entity(
+                entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+            )
+        if disable:
+            # Unloading left the state "unavailable", which would stay until a restart.
+            hass.states.async_remove(entity_id)
+        elif (
+            is_set_up
+            and not was_set_up
+            and disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        ):
+            registry.async_update_entity(entity_id, disabled_by=None)
+
+    # An unknown state before (no file) counts as "not set up": that only enables.
     for platform, key in SCHEDULE_ENTITIES:
         _async_follow(platform, key, bool(before), bool(configured))
     for slot in SCHEDULE_SLOTS:
@@ -163,6 +188,25 @@ def _async_follow_schedules(
         )
     store.async_forget([slot for slot in SCHEDULE_SLOTS if slot not in configured])
     store.async_set_configured(configured)
+
+
+@callback
+def _async_test_event_enabled(hass: HomeAssistant, entry: FFAgentConfigEntry) -> bool:
+    """Return True if the event "scheduled test" is enabled and loaded.
+
+    Home Assistant loads an entity only about 30 seconds after the user enabled it.
+    Until then it has no state, and no automation would start.
+    """
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        Platform.EVENT, DOMAIN, f"{entry.entry_id}_{KEY_SCHEDULED_TEST}"
+    )
+    registry_entry = registry.async_get(entity_id) if entity_id else None
+    return (
+        registry_entry is not None
+        and not registry_entry.disabled
+        and hass.states.get(registry_entry.entity_id) is not None
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> bool:
@@ -179,6 +223,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
         entry.options.get(CONF_RESET_MINUTES, DEFAULT_RESET_MINUTES),
         schedules,
         store,
+        can_simulate_test=lambda: (
+            bool(schedules) or _async_test_event_enabled(hass, entry)
+        ),
     )
     reply = ReplyClient(
         hass,

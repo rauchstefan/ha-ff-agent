@@ -19,7 +19,7 @@ Nothing here knows mission data: neither the calls nor the alarms carry any.
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
@@ -77,8 +77,13 @@ class AlarmManager:
         reset_minutes: float = DEFAULT_RESET_MINUTES,
         schedules: Mapping[int, AlarmSchedule] | None = None,
         store: EntryStore | None = None,
+        can_simulate_test: Callable[[], bool] = lambda: True,
     ) -> None:
-        """Initialize the manager with the reset time and the regular test times."""
+        """Initialize the manager with the reset time and the regular test times.
+
+        can_simulate_test tells whether a simulated scheduled test would reach any
+        automation.
+        """
         self._hass = hass
         self._signal_accepted = SIGNAL_ACCEPTED_COUNT.format(entry_id=entry_id)
         self._signal_alarm = SIGNAL_ALARM.format(entry_id=entry_id)
@@ -88,6 +93,7 @@ class AlarmManager:
         self._signal_test_calls = SIGNAL_TEST_CALLS.format(entry_id=entry_id)
         self._schedules = dict(schedules or {})
         self._store = store or EntryStore(hass, entry_id)
+        self._can_simulate_test = can_simulate_test
         self._reset = timedelta(minutes=clamp_reset_minutes(reset_minutes))
         self._cancel_reset: CALLBACK_TYPE | None = None
         self._cancel_test_end: CALLBACK_TYPE | None = None
@@ -276,7 +282,9 @@ class AlarmManager:
 
         It changes neither a "last ..." time nor a counter. Raises
         ServiceValidationError while an alarm of FF Agent is active: a simulation
-        blocks the replies, and there may be a real mission to reply to.
+        blocks the replies, and there may be a real mission to reply to. The same goes
+        for a scheduled test whose event is disabled because no test time is set up: no
+        automation would start, but the replies would be blocked.
         """
         if self._closed:
             return
@@ -286,6 +294,11 @@ class AlarmManager:
                 translation_key=(
                     "real_alarm_active" if self.active else "scheduled_test_active"
                 ),
+            )
+        if scheduled_test and not self._can_simulate_test():
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="scheduled_test_not_set_up",
             )
 
         if self.simulated and self.test_active != scheduled_test:
