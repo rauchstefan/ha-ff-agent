@@ -130,7 +130,7 @@ Du brauchst dafür kein Custom Repository.
 
 1. In Home Assistant *HACS* öffnen, zu *Integrationen* wechseln und oben nach „FF Agent“
    suchen.
-2. „FF Agent“ öffnen, die neueste Version (aktuell 1.0.0) wählen, herunterladen und
+2. „FF Agent“ öffnen, die neueste Version (aktuell 1.1.0) wählen, herunterladen und
    Home Assistant neu starten.
 3. Unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „FF Agent“ wählen.
 
@@ -488,8 +488,8 @@ Probealarm.
   Eingang x+1, wenn „Einsatz aktiv“ angeht.
 - **Automationen auf das Ereignis „Alarm“** starten im Zeitfenster ebenfalls erst beim Eingang
   x+1, ohne Zahl x gar nicht. **Das gilt auch, wenn der Eingang ein echter Einsatz ist.** Soll eine
-  Automation auch dann laufen, wähle „Alarm“ **und** „Probealarm“ (Auslöser ab der Version nach
-  1.0.0):
+  Automation auch dann laufen, wähle „Alarm“ **und** „Probealarm“ (Auslöser ab Version
+  1.1.0):
 
 ```yaml
 automation:
@@ -758,7 +758,7 @@ automation:
 
 ### Auslöser „Alarm eingegangen“
 
-Ab der Version nach 1.0.0 gibt es für Automationen den Auslöser „Alarm eingegangen“
+Ab Version 1.1.0 gibt es für Automationen den Auslöser „Alarm eingegangen“
 (`ff_agent.alarm_received`). Er ist der **empfohlene Weg**: Er startet bei jedem neuen Alarm der
 gewählten Ereignisse und braucht keine Filter. Reload, Neustart, Deaktivieren und Umbenennen lösen ihn nicht aus. Im
 Automations-Editor findest du ihn unter „FF Agent“, in YAML sieht er so aus:
@@ -781,9 +781,6 @@ triggers:
 - **Nur „Alarm“ kann einen echten Einsatz auslassen:** Im Zeitfenster eines geplanten
   Probealarms gilt auch ein echter Einsatz als Probealarm, bis die Zahl x überschritten ist (siehe
   [Geplante Probealarme](#geplante-probealarme)).
-- **Zwischenstand nach 1.0.0 mit „Art des Alarms“ (`alarm_type`) benutzt?** Diese Option ist
-  entfallen, eine Automation damit ist ungültig. Lege den Auslöser neu an und wähle die
-  Ereignisse.
 - **Tests starten ihn auch**, damit du deine Automation prüfen kannst. Soll ein Tor oder eine
   Sirene dabei nicht anlaufen, ergänze die Bedingung `{{ not trigger.simulated }}`.
 - **Daten für Vorlagen:** `trigger.entity_id` (welche Entität, also welche Person),
@@ -792,12 +789,11 @@ triggers:
   Prüfe die Art des Alarms mit diesen Daten und nicht mit „Einsatz aktiv“: Die Entität schaltet
   erst kurz nach dem Auslöser um.
 
-### Beispiel für Version 1.0.0
+### Beispiel mit `state`-Trigger
 
-Version 1.0.0 kennt den Auslöser noch nicht. Eine Automation damit ist dort ungültig und startet
-nicht. Nimm dort einen `state`-Trigger mit diesen Filtern; er funktioniert auch in neueren
-Versionen. Dort bleibt „Alarm“ im Zeitfenster eines Probealarm-Termins still, bis die Zahl x
-überschritten ist. Soll die Automation auch dann laufen, trage zusätzlich
+Statt des Auslösers „Alarm eingegangen“ geht auch ein `state`-Trigger auf die Event-Entität. Er
+braucht die folgenden Filter. „Alarm“ bleibt im Zeitfenster eines Probealarm-Termins still, bis die
+Zahl x überschritten ist. Soll die Automation auch dann laufen, trage zusätzlich
 `event.ff_agent_probealarm` ein:
 
 ```yaml
@@ -950,9 +946,7 @@ Für alle drei Vorlagen gilt:
   [Entitäten](#entitäten)).
 
 **Aktualisieren:** Die Blueprints kommen nicht über HACS. Öffne das Blueprint in Home Assistant
-und wähle „Erneut importieren“. Hattest du die Blueprints vor der Trennung von „Alarm“ und
-„Probealarm“ importiert, ergänze danach in deinen Automationen das Ereignis „Probealarm“. Der
-frühere Schalter „Auch beim geplanten Probealarm“ entfällt.
+und wähle „Erneut importieren“.
 
 ## Beispiel-Automationen
 
@@ -963,8 +957,8 @@ Automations-Oberfläche aus.
 
 ### 1. Bei Alarm Licht einschalten
 
-Der Auslöser `ff_agent.alarm_received` gilt ab der Version nach 1.0.0. Für 1.0.0 nimm das
-[Beispiel mit `state`-Trigger](#beispiel-für-version-100). Dieses Beispiel startet bei Einsätzen und
+Der Auslöser `ff_agent.alarm_received` gilt ab Version 1.1.0. Es geht auch mit einem
+[`state`-Trigger](#beispiel-mit-state-trigger). Dieses Beispiel startet bei Einsätzen und
 „Einsatz testen“, nicht beim geplanten Probealarm. **Auch ein echter Einsatz im
 Zeitfenster eines Termins bleibt hier still, bis die Zahl x überschritten ist**, ohne Zahl x im
 ganzen Zeitfenster. Soll das Licht auch dann angehen, ergänze `event.ff_agent_probealarm` (siehe
@@ -1011,7 +1005,7 @@ Für eigene Automationen mit `ff_agent.accept` und `ff_agent.reject` gilt:
 
 Eine Karte zum Kopieren, nur mit Bordmitteln von Home Assistant (keine Custom Cards): Status,
 Verkehrsmittel, Zusagen und Absagen mit Rückfrage, Zähler, Probealarm und getrennt davon die Tests.
-Das Beispiel gilt ab der Version nach 1.0.0.
+Das Beispiel gilt ab Version 1.1.0.
 
 **Einfügen:** Dashboard öffnen, *Bearbeiten* (Stift), *Karte hinzufügen*, ganz unten *Manuell*
 wählen, den Inhalt durch das YAML ersetzen und speichern.
@@ -1211,7 +1205,7 @@ zählen in Home Assistant wie jeder andere Eingang von FF Agent.
 ### Echten Alarm von Tests und geplanten Probealarmen unterscheiden
 
 Eine Automation, die nur beim echten Alarm läuft, wählt im Auslöser nur das Ereignis „Alarm“ und
-lässt Tests mit `trigger.simulated` aus (ab der Version nach 1.0.0). Ein echter Einsatz im
+lässt Tests mit `trigger.simulated` aus (ab Version 1.1.0). Ein echter Einsatz im
 Zeitfenster eines Probealarm-Termins startet sie erst, wenn die Zahl x überschritten ist:
 
 ```yaml
@@ -1477,9 +1471,8 @@ und Home Assistant neu starten.
 „Einsatz aktiv“. Wähle zusätzlich das Ereignis „Probealarm“ (siehe
 [Was löst was aus?](#was-löst-was-aus)).
 
-**Automation mit „Alarm eingegangen“ ist nicht verfügbar:** Entweder ist Version 1.0.0 installiert,
-die den Auslöser nicht kennt, oder die Automation enthält noch die entfallene Option `alarm_type`.
-Lege den Auslöser dann neu an.
+**Automation mit „Alarm eingegangen“ ist nicht verfügbar:** Vermutlich ist eine Version vor
+1.1.0 installiert, die den Auslöser nicht kennt.
 
 **„Einsatz aktiv“ ging unerwartet aus:** Ein Neustart, Reload, Speichern der Optionen oder
 ein Reconfigure setzt den Zustand zurück. Auch der Button oder die Action „Alarm
@@ -1635,7 +1628,7 @@ from FF Agent; nothing is polled.
 store. You do not need a custom repository.
 
 1. In Home Assistant open *HACS*, go to *Integrations* and search for "FF Agent" at the top.
-2. Open "FF Agent", choose the latest version (currently 1.0.0), download it and restart
+2. Open "FF Agent", choose the latest version (currently 1.1.0), download it and restart
    Home Assistant.
 3. Under *Settings → Devices & services → Add integration* choose "FF Agent".
 
@@ -1971,7 +1964,7 @@ add a new time within 7 days, otherwise "Unknown" until the next scheduled test.
   when "Mission active" turns on.
 - **Automations on the event "Alarm"** also start only at call x+1 in the time window, and without a
   number x not at all. **This also applies if the call is a real mission.** If an automation should
-  run then as well, choose "Alarm" **and** "Scheduled test" (trigger from the version after 1.0.0
+  run then as well, choose "Alarm" **and** "Scheduled test" (trigger from version 1.1.0
   on):
 
 ```yaml
@@ -2236,7 +2229,7 @@ automation:
 
 ### Trigger "Alarm received"
 
-From the version after 1.0.0 on there is the automation trigger "Alarm received"
+From version 1.1.0 on there is the automation trigger "Alarm received"
 (`ff_agent.alarm_received`). It is the **recommended way**: it fires on every new alarm of the
 chosen events and needs no filters. A reload, a restart, disabling and renaming do not fire it. In the automation editor
 you find it under "FF Agent"; in YAML it looks like this:
@@ -2259,8 +2252,6 @@ triggers:
 - **"Alarm" only can leave out a real mission:** in the time window of a scheduled test a real
   mission counts as a test as well, until the number x is exceeded (see
   [Scheduled tests](#scheduled-tests)).
-- **Did you use a development state after 1.0.0 with "Kind of alarm" (`alarm_type`)?** This option is
-  gone, and an automation with it is invalid. Create the trigger again and choose the events.
 - **Simulations fire it too**, so you can check your automation. If a gate or siren should not
   start then, add the condition `{{ not trigger.simulated }}`.
 - **Data for templates:** `trigger.entity_id` (which entity, so which person),
@@ -2269,12 +2260,11 @@ triggers:
   interface. Check the kind of alarm with these data and not with "Mission active": that entity
   switches shortly after the trigger.
 
-### Example for version 1.0.0
+### Example with a `state` trigger
 
-Version 1.0.0 does not know the trigger yet. An automation with it is invalid there and does not
-start. Use a `state` trigger with these filters there; it works in newer versions as well. There,
-"Alarm" stays silent in the time window of a scheduled test until the number x is exceeded. If the
-automation should run then as well, add `event.ff_agent_scheduled_test`:
+Instead of the trigger "Alarm received" you can use a `state` trigger on the event entity. It needs
+the filters below. "Alarm" stays silent in the time window of a scheduled test until the number x is
+exceeded. If the automation should run then as well, add `event.ff_agent_scheduled_test`:
 
 ```yaml
 automation:
@@ -2423,9 +2413,7 @@ For all three templates:
 - The templates use the same filter as the examples below (see [Entities](#entities)).
 
 **Updating:** The blueprints do not come through HACS. Open the blueprint in Home Assistant and
-choose "Re-import blueprint". If you imported the blueprints before "Alarm" and "Scheduled test" were
-separated, add the event "Scheduled test" to your automations afterwards. The former switch "Also for
-a scheduled test" is gone.
+choose "Re-import blueprint".
 
 ## Example automations
 
@@ -2434,8 +2422,8 @@ interface.
 
 ### 1. Turn on a light on alarm
 
-The trigger `ff_agent.alarm_received` works from the version after 1.0.0 on. For 1.0.0 use the
-[example with a `state` trigger](#example-for-version-100). This example runs for missions and
+The trigger `ff_agent.alarm_received` works from version 1.1.0 on. A
+[`state` trigger](#example-with-a-state-trigger) works, too. This example runs for missions and
 "Simulate mission", not for a scheduled test. **A real mission in the time window of a
 regular test stays silent here, too, until the number x is exceeded**, without a number x for the
 whole time window. If the light should turn on then as well, add `event.ff_agent_scheduled_test` (see
@@ -2486,7 +2474,7 @@ For your own automations with `ff_agent.accept` and `ff_agent.reject`:
 A card to copy, built only from cards that come with Home Assistant (no custom cards): status, mode
 of transport, accept and decline with a confirmation, counters, scheduled test and, separate from
 these, the simulations.
-The example works from the version after 1.0.0 on.
+The example works from version 1.1.0 on.
 
 **How to add it:** open a dashboard, *Edit* (pencil), *Add card*, choose *Manual* at the bottom,
 replace the content with the YAML and save.
@@ -2684,7 +2672,7 @@ real path and count in Home Assistant like every other call from FF Agent.
 ### Telling a real alarm apart from tests and scheduled tests
 
 An automation that should only run for a real alarm chooses only the event "Alarm" in the trigger and
-leaves out tests with `trigger.simulated` (from the version after 1.0.0 on). A real mission in the
+leaves out tests with `trigger.simulated` (from version 1.1.0 on). A real mission in the
 time window of a scheduled test only starts it once the number x is exceeded:
 
 ```yaml
@@ -2936,9 +2924,8 @@ trigger does not need these filters.
 "Mission active". Choose the event "Scheduled test" as well (see
 [What triggers what?](#what-triggers-what)).
 
-**An automation with "Alarm received" is unavailable:** Either version 1.0.0 is installed, which does
-not know the trigger, or the automation still contains the removed option `alarm_type`. Create the
-trigger again then.
+**An automation with "Alarm received" is unavailable:** Probably a version before 1.1.0 is installed,
+which does not know the trigger.
 
 **"Mission active" turned off unexpectedly:** A restart, reload, saving the options or a
 reconfigure resets the state. The button or action "Reset alarm" also turns it off if
