@@ -36,13 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261228-ereignis-probealarm – Eigenes Ereignis „Probealarm“
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-28)
-- **Priorität:** hoch
-- **Rolle(n):** architekt, entwickler, tester, reviewer
-- **Beschreibung:** Testfeedback des Nutzers. „Alarm“ feuert nur beim echten Einsatz, bei „Einsatz testen“ und bei Eingängen über der Zahl x; das neue Ereignis „Probealarm“ beim geplanten Probealarm und bei „Probealarm testen“. Auslöser, Blueprints, Beispiel-Dashboard, README, CHANGELOG nachziehen. Ohne Termine ändert sich für Bestandsnutzer nichts.
-- **Definition of Done:** Verhalten wie in der Tabelle oben, tester PASS, reviewer freigegeben, CI grün.
-
 ### 261228-probealarm-deaktivieren – Probealarm-Entitäten ohne Termin deaktivieren
 - **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-28)
 - **Priorität:** hoch
@@ -193,6 +186,10 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261228-ereignis-probealarm – Eigenes Ereignis „Probealarm“
+- **Status:** erledigt (2026-12-28, rauchstefan/ha-ff-agent#39)
+- **Ergebnis:** Ereignis „Probealarm“ neben „Alarm“; der Auslöser hört auf die gewählten Ereignisse, die Option „Art“ ist entfallen; Blueprints wählen die Ereignisse aus. Plan: docs/plaene/261228-testfeedback.md.
 
 ### 261226-wiederholschutz-neuer-alarm – Wiederholschutz bei neuem Alarm zurücksetzen
 - **Status:** erledigt (2026-12-27, rauchstefan/ha-ff-agent#38)
