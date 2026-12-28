@@ -565,7 +565,7 @@
         },
         "kind": {
           "name": "Kind",
-          "description": "Mission turns on \"Mission active\", Scheduled test turns on \"Scheduled test active\" for 5 minutes. Mission is the default."
+          "description": "Mission triggers the event \"Alarm\" and turns on \"Mission active\". Scheduled test triggers the event \"Scheduled test\" and turns on \"Scheduled test active\" for 5 minutes. Mission is the default."
         }
       }
     },

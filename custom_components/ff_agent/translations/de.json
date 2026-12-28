@@ -565,7 +565,7 @@
         },
         "kind": {
           "name": "Art",
-          "description": "Einsatz schaltet „Einsatz aktiv“, Probealarm schaltet für 5 Minuten „Probealarm aktiv“. Ohne Angabe gilt Einsatz."
+          "description": "Einsatz löst das Ereignis „Alarm“ aus und schaltet „Einsatz aktiv“ ein. Probealarm löst das Ereignis „Probealarm“ aus und schaltet für 5 Minuten „Probealarm aktiv“ ein. Ohne Angabe gilt Einsatz."
         }
       }
     },

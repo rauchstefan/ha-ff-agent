@@ -34,7 +34,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `docs-high-level-description` | done | README, Abschnitt „Was die Integration tut und was nicht“ |
 | `docs-installation-instructions` | done | README, Abschnitte „Voraussetzungen“ und „Installation“ |
 | `docs-removal-instructions` | done | README, Abschnitt „Entfernen“ |
-| `docs-triggers` | exempt | Keine eigenen Trigger. Ein State-Trigger auf die Event-Entität ist kein Trigger der Integration. |
+| `docs-triggers` | done | README, Abschnitt „Auslöser „Alarm eingegangen““ (`ff_agent.alarm_received`: Zweck, Ziel, Daten für Vorlagen, YAML-Beispiel; Optionen hat er nicht) und „Was löst was aus?“, je de und en; `trigger.py`, Test `tests/test_trigger.py` |
 | `entity-event-setup` | done | Dispatcher-Anmeldung in `async_added_to_hass` mit `async_on_remove`: `binary_sensor.py`, `event.py`, `sensor.py`; `tests/test_entities.py` |
 | `entity-unique-id` | done | `entity.py`: `unique_id = "{entry_id}_{key}"`; `tests/test_entities.py` (keine Rückmelde-UUID in der `unique_id`) |
 | `has-entity-name` | done | `entity.py`: `_attr_has_entity_name = True` |

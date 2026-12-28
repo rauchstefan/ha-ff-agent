@@ -1,7 +1,7 @@
 blueprint:
   name: "FF Agent: Light on alarm"
   description: |-
-    Turns on lights for every new FF Agent alarm. It does not turn them off again.
+    Turns on lights for every new alarm of the selected events. It does not turn them off again.
     One automation is enough, also for several people.
 
     Unofficial community project, no replacement for the official alerting.

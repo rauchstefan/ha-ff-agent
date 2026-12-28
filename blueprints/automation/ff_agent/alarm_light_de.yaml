@@ -1,7 +1,8 @@
 blueprint:
   name: "FF Agent: Licht bei Alarm"
   description: |-
-    Schaltet bei jedem neuen FF-Agent-Alarm Lichter ein. Ausgeschaltet werden sie nicht.
+    Schaltet bei jedem neuen Alarm der gewählten Ereignisse Lichter ein. Ausgeschaltet
+    werden sie nicht.
     Eine Automation genügt, auch für mehrere Personen.
 
     Inoffizielles Community-Projekt, kein Ersatz für die offizielle Alarmierung.

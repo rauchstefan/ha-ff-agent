@@ -527,7 +527,7 @@ ausgelöst hast.
 | Vorfall | Ereignis | Schaltet an | Zähler und „Letzter …“ | Geht etwas an FF Agent? |
 |---|---|---|---|---|
 | **Alarm von FF Agent außerhalb eines Zeitfensters** (echter Einsatz, auch Testalarm oder stiller Einsatz) | „Alarm“, `simulated: false` | „Einsatz aktiv“, bis zur Rücksetzzeit | Alarmzähler +1, „Letzter Alarm“ neu. Eine Zusage zählt bei „Zugesagte Einsätze“ | Ja, Zusage und Absage werden gesendet |
-| **Geplanter Probealarm:** Eingang im Zeitfenster, höchstens die Zahl x oder ohne Zahl. **Auch ein echter Einsatz zählt hier so** | „Probealarm“, `simulated: false` | „Probealarm aktiv“, bis zum Ende des Zeitfensters | Alarmzähler und „Letzter Alarm“ bleiben. „Letzter Probealarm“ neu, „Eingänge beim letzten Probealarm“ +1. Eine Zusage zählt nicht als zugesagter Einsatz | Ja, Zusage und Absage werden **wirklich** gesendet |
+| **Geplanter Probealarm:** Eingang im Zeitfenster, höchstens die Zahl x oder ohne Zahl. **Auch ein echter Einsatz zählt hier so** | „Probealarm“, `simulated: false` | „Probealarm aktiv“, bis zum Ende des Zeitfensters | Alarmzähler und „Letzter Alarm“ bleiben. „Letzter Probealarm“ neu, „Eingänge beim letzten Probealarm“ +1. Eine Zusage zählt nicht als zugesagter Einsatz, außer es läuft gleichzeitig noch ein echter Einsatz („Einsatz aktiv“ ist an): Dann zählt sie für diesen | Ja, Zusage und Absage werden **wirklich** gesendet |
 | **Eingang über der Zahl x** im Zeitfenster | „Alarm“, `simulated: false` | „Einsatz aktiv“, zusätzlich zu „Probealarm aktiv“ | wie beim Einsatz, dazu „Eingänge beim letzten Probealarm“ +1 | Ja |
 | **„Einsatz testen“** oder `ff_agent.simulate_alarm` mit `kind: mission` (Standard) | „Alarm“, `simulated: true` | „Einsatz aktiv“, bis zur Rücksetzzeit | nichts ändert sich | Nein, Zusage und Absage sind bis zum Ende gesperrt |
 | **„Probealarm testen“** oder `ff_agent.simulate_alarm` mit `kind: scheduled_test` | „Probealarm“, `simulated: true` | „Probealarm aktiv“, 5 Minuten | nichts ändert sich | Nein, Zusage und Absage sind bis zum Ende gesperrt |
@@ -943,8 +943,10 @@ Automations-Oberfläche aus.
 
 Der Auslöser `ff_agent.alarm_received` gilt ab der Version nach 1.0.0. Für 1.0.0 nimm das
 [Beispiel mit `state`-Trigger](#beispiel-für-version-100). Dieses Beispiel startet bei Einsätzen und
-„Einsatz testen“, nicht beim geplanten Probealarm. Dafür ergänzt du `event.ff_agent_probealarm`
-(siehe [Was löst was aus?](#was-löst-was-aus)).
+„Einsatz testen“, nicht beim geplanten Probealarm. **Auch ein echter Einsatz im
+Zeitfenster eines Termins bleibt hier still, bis die Zahl x überschritten ist**, ohne Zahl x im
+ganzen Zeitfenster. Soll das Licht auch dann angehen, ergänze `event.ff_agent_probealarm` (siehe
+[Was löst was aus?](#was-löst-was-aus)).
 
 ```yaml
 automation:
@@ -1971,7 +1973,7 @@ test". The attribute `simulated` tells whether you triggered it yourself in Home
 | Case | Event | Turns on | Counters and "Last …" | Does anything go to FF Agent? |
 |---|---|---|---|---|
 | **Alarm from FF Agent outside a time window** (real mission, also a test alarm or a silent mission) | "Alarm", `simulated: false` | "Mission active", until the reset time | alarm counters +1, new "Last alarm". Accepting counts for "Accepted missions" | Yes, accepting and declining are sent |
-| **Scheduled test:** call in the time window, up to the number x or without a number. **A real mission counts as one here, too** | "Scheduled test", `simulated: false` | "Scheduled test active", until the end of the time window | alarm counters and "Last alarm" stay. New "Last scheduled test", "Calls during the last test" +1. Accepting does not count as an accepted mission | Yes, accepting and declining are **really** sent |
+| **Scheduled test:** call in the time window, up to the number x or without a number. **A real mission counts as one here, too** | "Scheduled test", `simulated: false` | "Scheduled test active", until the end of the time window | alarm counters and "Last alarm" stay. New "Last scheduled test", "Calls during the last test" +1. Accepting does not count as an accepted mission, unless a real mission is still running at the same time ("Mission active" is on): then it counts for that one | Yes, accepting and declining are **really** sent |
 | **Call above the number x** in the time window | "Alarm", `simulated: false` | "Mission active", in addition to "Scheduled test active" | as for a mission, plus "Calls during the last test" +1 | Yes |
 | **"Simulate mission"** or `ff_agent.simulate_alarm` with `kind: mission` (default) | "Alarm", `simulated: true` | "Mission active", until the reset time | nothing changes | No, accepting and declining are blocked until it ends |
 | **"Simulate scheduled test"** or `ff_agent.simulate_alarm` with `kind: scheduled_test` | "Scheduled test", `simulated: true` | "Scheduled test active", 5 minutes | nothing changes | No, accepting and declining are blocked until it ends |
@@ -2376,7 +2378,9 @@ interface.
 
 The trigger `ff_agent.alarm_received` works from the version after 1.0.0 on. For 1.0.0 use the
 [example with a `state` trigger](#example-for-version-100). This example runs for missions and
-"Simulate mission", not for a scheduled test. For that, add `event.ff_agent_scheduled_test` (see
+"Simulate mission", not for a scheduled test. **A real mission in the time window of a
+regular test stays silent here, too, until the number x is exceeded**, without a number x for the
+whole time window. If the light should turn on then as well, add `event.ff_agent_scheduled_test` (see
 [What triggers what?](#what-triggers-what)).
 
 ```yaml

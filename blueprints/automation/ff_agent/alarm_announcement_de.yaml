@@ -1,7 +1,7 @@
 blueprint:
   name: "FF Agent: Durchsage bei Alarm"
   description: |-
-    Spricht bei jedem neuen FF-Agent-Alarm einen Text auf Lautsprechern.
+    Spricht bei jedem neuen Alarm der gewählten Ereignisse einen Text auf Lautsprechern.
     Eine Automation genügt, auch für mehrere Personen. Werden zwei Personen kurz
     nacheinander alarmiert, beginnt die Durchsage von vorn. Auch ein Probealarm einer
     zweiten Person kann eine laufende Durchsage abbrechen.

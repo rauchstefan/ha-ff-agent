@@ -1,7 +1,7 @@
 blueprint:
   name: "FF Agent: Announcement on alarm"
   description: |-
-    Speaks a text on speakers for every new FF Agent alarm.
+    Speaks a text on speakers for every new alarm of the selected events.
     One automation is enough, also for several people. If two people are alerted shortly
     after each other, the announcement starts over. A test of a second person can cut off
     a running announcement, too.
