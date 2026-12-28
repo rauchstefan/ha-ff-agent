@@ -339,7 +339,6 @@ async def test_entities_have_no_content_attributes(
         "event_type",
         "event_types",
         "simulated",
-        "scheduled_test",
     }
     assert _state(hass, ids["event"]).attributes["event_types"] == [EVENT_TYPE_ALARM]
     assert set(_state(hass, ids["sensor"]).attributes) == {
