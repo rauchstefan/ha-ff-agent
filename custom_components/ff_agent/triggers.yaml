@@ -3,14 +3,3 @@ alarm_received:
     entity:
       integration: ff_agent
       domain: event
-  fields:
-    alarm_type:
-      required: true
-      default: all
-      selector:
-        select:
-          translation_key: alarm_type
-          options:
-            - all
-            - mission
-            - scheduled_test

@@ -301,9 +301,11 @@ def _phone(
     return device.id, async_mock_service(hass, "notify", f"mobile_app_{name}")
 
 
-def _alarm_entity(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+def _event_entity(
+    hass: HomeAssistant, entry: MockConfigEntry, key: str = "alarm"
+) -> str:
     entity_id = er.async_get(hass).async_get_entity_id(
-        "event", DOMAIN, f"{entry.entry_id}_alarm"
+        "event", DOMAIN, f"{entry.entry_id}_{key}"
     )
     assert entity_id is not None
     return entity_id
@@ -312,7 +314,7 @@ def _alarm_entity(hass: HomeAssistant, entry: MockConfigEntry) -> str:
 async def _person(hass: HomeAssistant, entry: MockConfigEntry) -> str:
     """Set up the entry of a person and return its alarm event entity."""
     await async_setup_entry(hass, entry)
-    return _alarm_entity(hass, entry)
+    return _event_entity(hass, entry)
 
 
 async def _spin() -> None:
@@ -401,16 +403,16 @@ def _announcement_inputs(*entities: str, **extra: Any) -> dict[str, Any]:
 
 
 def _inputs_and_calls(
-    hass: HomeAssistant, phones: dict[str, str], kind: str, entity_id: str
+    hass: HomeAssistant, phones: dict[str, str], kind: str, *entity_ids: str
 ) -> tuple[dict[str, Any], list[ServiceCall]]:
     """Return minimal inputs of a blueprint and the calls it makes."""
     if kind == "alarm_light":
-        return _light_inputs(entity_id), async_mock_service(hass, "light", "turn_on")
+        return _light_inputs(*entity_ids), async_mock_service(hass, "light", "turn_on")
     if kind == "alarm_announcement":
         calls = async_mock_service(hass, "tts", "speak")
-        return _announcement_inputs(entity_id), calls
+        return _announcement_inputs(*entity_ids), calls
     device_id, calls = _phone(hass, phones, "one")
-    return {"alarm_entity": entity_id, "notify_device": device_id}, calls
+    return {"alarm_entity": list(entity_ids), "notify_device": device_id}, calls
 
 
 # --- Behaviour: all blueprints ---------------------------------------------------
@@ -573,11 +575,19 @@ async def test_one_automation_for_two_persons(
 async def test_alarm_without_the_attributes_is_real(
     hass: HomeAssistant,
 ) -> None:
-    """Earlier versions lack the attributes: such an alarm counts as real."""
+    """Earlier versions lack the attributes: such an alarm counts as real.
+
+    The automation still has the value of a switch that no longer exists. It must load
+    and the value must have no effect.
+    """
     hass.states.async_set("event.old_alarm", "unknown")
+    hass.states.async_set("event.test", "unknown")
     calls = async_mock_service(hass, "light", "turn_on")
     inputs = _light_inputs(
-        "event.old_alarm", run_on_simulated=False, run_on_scheduled_test=False
+        "event.old_alarm",
+        "event.test",
+        run_on_simulated=False,
+        run_on_scheduled_test=False,
     )
     await _automate(hass, ("alarm_light_de.yaml", inputs))
 
@@ -585,8 +595,13 @@ async def test_alarm_without_the_attributes_is_real(
         "event.old_alarm", dt_util.utcnow().isoformat(), {"event_type": "alarm"}
     )
     await _spin()
-
     assert len(calls) == 1
+
+    hass.states.async_set(
+        "event.test", dt_util.utcnow().isoformat(), {"event_type": "scheduled_test"}
+    )
+    await _spin()
+    assert len(calls) == 2
 
 
 # --- Behaviour: regular tests ------------------------------------------------------
@@ -600,37 +615,38 @@ def scheduled_entry(
     return entry_with_schedules(mock_config_entry, {"1": {**WEEKLY, "test_calls": 1}})
 
 
-@pytest.mark.parametrize("kind", ["alarm_light", "alarm_announcement"])
-@pytest.mark.parametrize("on_simulated", [True, False])
-@pytest.mark.parametrize("on_scheduled", [True, False])
-async def test_the_two_switches_are_independent(
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("both", [True, False], ids=["both events", "alarm only"])
+async def test_the_selection_decides_about_scheduled_tests(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     scheduled_entry: MockConfigEntry,
     phones: dict[str, str],
     kind: str,
-    on_simulated: bool,
-    on_scheduled: bool,
+    both: bool,
 ) -> None:
-    """Each switch has its kind of alarm; the call over the limit always runs."""
-    entity_id = await _person(hass, scheduled_entry)
-    inputs, calls = _inputs_and_calls(hass, phones, kind, entity_id)
-    inputs["run_on_simulated"] = on_simulated
-    inputs["run_on_scheduled_test"] = on_scheduled
-    await _automate(hass, (f"{kind}_en.yaml", inputs))
+    """Without the event "scheduled test" only the call over the limit runs."""
+    entity_ids = [await _person(hass, scheduled_entry)]
+    if both:
+        entity_ids.append(_event_entity(hass, scheduled_entry, "scheduled_test"))
+    inputs, calls = _inputs_and_calls(hass, phones, kind, *entity_ids)
+    if kind != "alarm_notification":
+        # This switch is about "simulate mission" only.
+        inputs["run_on_simulated"] = False
+        await _automate(hass, (f"{kind}_en.yaml", inputs))
+        await _simulate(hass, scheduled_entry)
+        assert not calls
+        freezer.tick(timedelta(seconds=1))
+    else:
+        await _automate(hass, (f"{kind}_en.yaml", inputs))
 
-    await _simulate(hass, scheduled_entry)
-    assert len(calls) == on_simulated
-    calls.clear()
-
-    freezer.tick(timedelta(seconds=1))
     await _simulate_test(hass, scheduled_entry)
-    assert len(calls) == on_scheduled
+    assert len(calls) == both
     calls.clear()
 
     freezer.tick(timedelta(seconds=1))
     await _alarm(hass, scheduled_entry)
-    assert len(calls) == on_scheduled
+    assert len(calls) == both
     calls.clear()
 
     freezer.tick(timedelta(seconds=1))
@@ -646,10 +662,11 @@ async def test_announcement_names_the_scheduled_test(
     language: str,
 ) -> None:
     """Simulated or not, a scheduled test has its own prefix."""
-    entity_id = await _person(hass, scheduled_entry)
+    alarm = await _person(hass, scheduled_entry)
+    test = _event_entity(hass, scheduled_entry, "scheduled_test")
     calls = async_mock_service(hass, "tts", "speak")
     name = f"alarm_announcement_{language}.yaml"
-    await _automate(hass, (name, _announcement_inputs(entity_id)))
+    await _automate(hass, (name, _announcement_inputs(alarm, test)))
 
     await _simulate_test(hass, scheduled_entry)
     for _ in range(2):
@@ -674,10 +691,16 @@ async def _setup_notification(
     language: str = "de",
     **extra: Any,
 ) -> list[ServiceCall]:
-    """Set up a person with a phone and the notification; return what it receives."""
-    entity_id = await _person(hass, entry)
+    """Set up a person with a phone and the notification; return what it receives.
+
+    Both events of the person are selected.
+    """
+    entity_ids = [
+        await _person(hass, entry),
+        _event_entity(hass, entry, "scheduled_test"),
+    ]
     device_id, notifications = _phone(hass, phones, "one")
-    inputs = {"alarm_entity": entity_id, "notify_device": device_id, **extra}
+    inputs = {"alarm_entity": entity_ids, "notify_device": device_id, **extra}
     await _automate(hass, (f"alarm_notification_{language}.yaml", inputs))
     return notifications
 
@@ -767,7 +790,10 @@ async def test_answer_goes_to_the_person_who_tapped(
     other_entry: MockConfigEntry,
     phones: dict[str, str],
 ) -> None:
-    """Two persons: a tap of the second only reaches her own reply URL."""
+    """Two persons: a tap of the second only reaches her own reply URL.
+
+    The entity is a single value here, as the field stored it before it was a list.
+    """
     aioclient_mock.get(ACCEPT_URL)
     aioclient_mock.get(OTHER_ACCEPT_URL)
     first = await _person(hass, mock_config_entry)
@@ -942,16 +968,54 @@ async def test_simulated_scheduled_test_never_sends(
     assert notifications[1].data["message"] == TEXTS[language]["simulated"]
 
 
+@pytest.mark.usefixtures("berlin")
+async def test_the_event_that_fired_decides_who_answers(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    other_entry: MockConfigEntry,
+    phones: dict[str, str],
+) -> None:
+    """The entry follows from the trigger, not from the first selected entity."""
+    aioclient_mock.get(OTHER_ACCEPT_URL)
+    second = entry_with_schedules(other_entry, {"1": WEEKLY})
+    first_alarm = await _person(hass, mock_config_entry)
+    second_alarm = await _person(hass, second)
+    second_test = _event_entity(hass, second, "scheduled_test")
+    inputs, notifications = _inputs_and_calls(
+        hass, phones, "alarm_notification", first_alarm, second_alarm, second_test
+    )
+    await _automate(hass, ("alarm_notification_de.yaml", inputs))
+
+    await _alarm(hass, second)
+    assert notifications[0].data["title"] == TEXTS["de"]["title_scheduled"]
+    assert notifications[0].data["data"]["tag"] == f"ff_agent_{second.entry_id}"
+    await _tap(hass, _action_ids(notifications[0])[0])
+
+    assert aioclient_mock.call_count == 1
+    assert aioclient_mock.mock_calls[0][1].path == (
+        f"/app2/missionreplies/{second.data['reply_id']}/accept"
+    )
+
+
+@pytest.mark.parametrize("single", [False, True], ids=["list", "single value"])
 async def test_start_by_hand_never_sends(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
     phones: dict[str, str],
+    single: bool,
 ) -> None:
-    """A start through "Run actions" counts as a simulated alarm."""
-    notifications = await _setup_notification(hass, mock_config_entry, phones)
+    """A start through "Run actions" counts as a simulated alarm.
+
+    It has no entity that fired: the first selected one tells the person.
+    """
+    extra = {"alarm_entity": "event.ff_agent_test_alarm"} if single else {}
+    notifications = await _setup_notification(hass, mock_config_entry, phones, **extra)
     await _run_by_hand(hass)
     assert notifications[0].data["title"] == TEXTS["de"]["title_simulated"]
+    tag = f"ff_agent_{mock_config_entry.entry_id}"
+    assert notifications[0].data["data"]["tag"] == tag
 
     await _tap(hass, _action_ids(notifications[0])[0])
 

@@ -225,7 +225,7 @@
       },
       "test_schedules": {
         "title": "FF Agent: Regular tests",
-        "description": "{schedules}\n\nAlarms from FF Agent at these times turn on \"Scheduled test active\" instead of \"Mission active\". You can add up to three times.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\nOne test can cause several calls, for example one per group. How many depends on FF Agent and your dispatch centre. For each time you can set how many calls count as a test; every further one then counts as a real mission.",
+        "description": "{schedules}\n\nAlarms from FF Agent at these times turn on \"Scheduled test active\" instead of \"Mission active\". You can add up to three times.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\nThe event \"Alarm\" stays silent then; the event \"Scheduled test\" reports instead. Automations that should run then as well need both.\n\nOne test can cause several calls, for example one per group. How many depends on FF Agent and your dispatch centre. For each time you can set how many calls count as a test; every further one then counts as a real mission.",
         "menu_options": {
           "add_schedule": "Add a time",
           "edit_schedule": "Change a time",
@@ -234,7 +234,7 @@
       },
       "add_schedule": {
         "title": "FF Agent: Add a time",
-        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\nThe event \"Alarm\" stays silent then; the event \"Scheduled test\" reports instead. Automations that should run then as well need both.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
         "data": {
           "frequency": "Frequency",
           "weekday": "Weekday",
@@ -254,7 +254,7 @@
       },
       "edit_schedule": {
         "title": "FF Agent: Change a time",
-        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "description": "Alarms from FF Agent in this time window count as a scheduled test. Make it a bit longer than needed: a late call after the end counts as a real mission.\n\n**A real mission in this time window counts as a scheduled test, too.** Home Assistant gets no mission data and cannot tell them apart. If in doubt, check FF Agent or your pager. Accepting and declining are sent to FF Agent as with every alarm.\n\nThe event \"Alarm\" stays silent then; the event \"Scheduled test\" reports instead. Automations that should run then as well need both.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
         "data": {
           "frequency": "Frequency",
           "weekday": "Weekday",
@@ -358,9 +358,19 @@
           },
           "simulated": {
             "name": "Simulated alarm"
+          }
+        }
+      },
+      "scheduled_test": {
+        "name": "Scheduled test",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "scheduled_test": "Scheduled test"
+            }
           },
-          "scheduled_test": {
-            "name": "Scheduled test"
+          "simulated": {
+            "name": "Simulated alarm"
           }
         }
       }
@@ -446,13 +456,6 @@
     }
   },
   "selector": {
-    "alarm_type": {
-      "options": {
-        "all": "Missions and scheduled tests",
-        "mission": "Missions only",
-        "scheduled_test": "Scheduled tests only"
-      }
-    },
     "alarm_source": {
       "options": {
         "webhook": "Through Home Assistant Cloud or your own internet address (recommended). Requires a Home Assistant Cloud subscription or an address of your Home Assistant that is reachable from the internet (IP address or domain).",
@@ -580,13 +583,7 @@
   "triggers": {
     "alarm_received": {
       "name": "Alarm received",
-      "description": "Triggers on every new alarm, including a test from Home Assistant. A reload or restart does not trigger it.",
-      "fields": {
-        "alarm_type": {
-          "name": "Kind of alarm",
-          "description": "In the time window of a scheduled test, a real mission counts as a test as well. \"Missions only\" then stays silent until the set number of calls is exceeded."
-        }
-      }
+      "description": "Triggers on every new alarm of the selected events, including a test from Home Assistant. \"Alarm\" reports missions, \"Scheduled test\" everything that counts as a test in the time window of a regular test, including a real mission. A reload or restart does not trigger it."
     }
   },
   "issues": {

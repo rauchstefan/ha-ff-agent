@@ -25,15 +25,18 @@ blueprint:
     min_version: 2026.3.0
   input:
     alarm_entity:
-      name: Alarm-Entität der Person
+      name: Ereignisse der Person
       description: >-
-        Die Event-Entität "Alarm" der Person, die antwortet. Ihre Antwort wird für genau
-        diese Person gesendet.
+        Wähle "Alarm" der Person, die antwortet. Soll die Meldung auch beim geplanten
+        Probealarm kommen, wähle zusätzlich "Probealarm" derselben Person. **Ohne
+        "Probealarm" bleibt es auch bei einem echten Einsatz im Zeitfenster still**, bis
+        die eingestellte Zahl an Eingängen überschritten ist.
       selector:
         entity:
           filter:
             - integration: ff_agent
               domain: event
+          multiple: true
     notify_device:
       name: Handy der Person
       description: Ein Gerät mit der Home-Assistant-App.
@@ -136,17 +139,21 @@ conditions:
 
 variables:
   alarm_entity: !input alarm_entity
-  # Der Eintrag folgt aus der Entität; so passt die Antwort immer zur alarmierten Person.
-  entry_id: "{{ config_entry_id(alarm_entity) }}"
+  # Der Eintrag folgt aus der auslösenden Entität; so passt die Antwort immer zur
+  # alarmierten Person. Nur ein Start von Hand hat keine, dann zählt die erste Auswahl.
+  # Ältere Automationen haben eine einzelne Entität statt einer Liste gespeichert.
+  entry_id: >-
+    {{ config_entry_id(trigger.entity_id | default(
+         (alarm_entity if alarm_entity is list else [alarm_entity]) | first)) }}
   # Ein Start von Hand gilt wie "Einsatz testen".
   is_simulated: >-
     {{ trigger.to_state is not defined
        or (trigger.to_state is not none
            and trigger.to_state.attributes.get('simulated', false)) }}
-  # Fehlt das Attribut, gilt der Alarm als echt.
+  # Alles außer dem Ereignis "Probealarm" gilt als Einsatz.
   is_scheduled_test: >-
     {{ trigger.to_state is defined and trigger.to_state is not none
-       and trigger.to_state.attributes.get('scheduled_test', false) }}
+       and trigger.to_state.attributes.get('event_type') == 'scheduled_test' }}
   valid_minutes: !input valid_minutes
   alarm_title: !input alarm_title
   simulated_title_prefix: !input simulated_title_prefix
