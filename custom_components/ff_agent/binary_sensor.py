@@ -77,7 +77,7 @@ class ScheduledTestBinarySensor(ManagerBinarySensor):
     def __init__(self, entry: FFAgentConfigEntry) -> None:
         """Initialize the binary sensor."""
         super().__init__(
-            entry, KEY_SCHEDULED_TEST, visible=bool(entry.runtime_data.schedules)
+            entry, KEY_SCHEDULED_TEST, enabled=bool(entry.runtime_data.schedules)
         )
 
     @property

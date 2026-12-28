@@ -87,7 +87,7 @@ class ResetScheduledTestButton(FFAgentEntity, ButtonEntity):
         super().__init__(
             entry,
             SERVICE_RESET_SCHEDULED_TEST,
-            visible=bool(entry.runtime_data.schedules),
+            enabled=bool(entry.runtime_data.schedules),
         )
 
     async def async_press(self) -> None:
@@ -119,7 +119,7 @@ class SimulateScheduledTestButton(FFAgentEntity, ButtonEntity):
         super().__init__(
             entry,
             KEY_SIMULATE_SCHEDULED_TEST,
-            visible=bool(entry.runtime_data.schedules),
+            enabled=bool(entry.runtime_data.schedules),
         )
 
     async def async_press(self) -> None:

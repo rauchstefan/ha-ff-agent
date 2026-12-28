@@ -681,6 +681,28 @@ async def test_announcement_names_the_scheduled_test(
     ]
 
 
+async def test_after_the_last_test_time_is_deleted(
+    hass: HomeAssistant, scheduled_entry: MockConfigEntry
+) -> None:
+    """The event "scheduled test" is disabled; the next alarm runs once, as real."""
+    entry = scheduled_entry
+    alarm = await _person(hass, entry)
+    test = _event_entity(hass, entry, "scheduled_test")
+    calls = async_mock_service(hass, "tts", "speak")
+    inputs = _announcement_inputs(alarm, test)
+    await _automate(hass, ("alarm_announcement_de.yaml", inputs))
+
+    options = {k: v for k, v in entry.options.items() if k != "test_schedules"}
+    hass.config_entries.async_update_entry(entry, options=options)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await _spin()
+    assert hass.states.get(test) is None
+    assert not calls
+
+    await _alarm(hass, entry)
+    assert [call.data["message"] for call in calls] == [TEXTS["de"]["announcement"]]
+
+
 # --- Behaviour: notification -----------------------------------------------------
 
 
@@ -953,13 +975,13 @@ async def test_buttons_really_send_for_a_scheduled_test(
 async def test_simulated_scheduled_test_never_sends(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
-    mock_config_entry: MockConfigEntry,
+    scheduled_entry: MockConfigEntry,
     phones: dict[str, str],
     language: str,
 ) -> None:
     """It looks like a scheduled test, but nothing leaves Home Assistant."""
-    notifications = await _setup_notification(hass, mock_config_entry, phones, language)
-    await _simulate_test(hass, mock_config_entry)
+    notifications = await _setup_notification(hass, scheduled_entry, phones, language)
+    await _simulate_test(hass, scheduled_entry)
     assert notifications[0].data["title"] == TEXTS[language]["title_scheduled"]
 
     await _tap(hass, _action_ids(notifications[0])[0])
