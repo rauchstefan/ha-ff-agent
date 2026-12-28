@@ -3,11 +3,10 @@
 Was ist der aktuelle Stand der Integration? Diese Datei beantwortet das für jede neue
 Session. Von Hand gepflegt.
 
-- **Version:** 1.0.0. GitHub-Release `v1.0.0` (Latest; 2026-10-18, Tag auf 1b22692,
-  rauchstefan/ha-ff-agent#15). Funktionsumfang wie 0.4.0. Der Nutzer hat das Release
-  ausdrücklich freigegeben, obwohl Zusage und Absage nicht real getestet sind. Davor
-  `v0.4.0` (e05621a, regulär), `v0.3.0` (619a53e), `v0.2.0` (dabe583) und `v0.1.0`
-  (Vorabversionen).
+- **Version:** 1.1.0. GitHub-Release `v1.1.0` (Latest; 2026-12-28, Tag auf e7083eb,
+  rauchstefan/ha-ff-agent#42), vom Nutzer freigegeben, nachdem er den Stand 7053f4d in
+  seiner HA-Instanz getestet hat. Davor `v1.0.0` (2026-10-18), `v0.4.0`, `v0.3.0`,
+  `v0.2.0` und `v0.1.0`.
 - **HACS-Standardliste:** PR hacs/default#12188 wurde am 2026-10-25 von @frenck gemerged.
   Laut hacs-bot erscheint die Integration binnen 8 Stunden im HACS-Store, direkt per Suche
   installierbar (nicht mehr nur als Custom Repository). Folgearbeit TODO
@@ -58,7 +57,7 @@ Session. Von Hand gepflegt.
   - `tests.yml`: ruff, pytest mit pytest-homeassistant-custom-component, Python 3.14,
     Abdeckungs-Gate 95 %, aktuell 100 %
   - Dependabot
-- **Letzte Änderung:** 2026-12-28 – nach dem Testfeedback eigenes Ereignis „Probealarm“ (#39) und Probealarm-Entitäten ohne Termin deaktiviert (#40); davor #30 bis #38. Auf main, noch in keinem Release. Der Stand a9e8635 wurde vom Nutzer in seiner HA-Instanz erfolgreich getestet, #39 und #40 noch nicht.
+- **Letzte Änderung:** 2026-12-28 – Release 1.1.0 mit den Änderungen aus #30 bis #42. Der Nutzer hat die Stände a9e8635 und 7053f4d in seiner HA-Instanz erfolgreich getestet.
   HACS-Store
 
 ## Was funktioniert

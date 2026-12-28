@@ -180,6 +180,10 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ## Erledigt
 
+### 261228-release-1-1-0 – Release 1.1.0
+- **Status:** erledigt (2026-12-28, rauchstefan/ha-ff-agent#42, Tag v1.1.0)
+- **Ergebnis:** Veröffentlicht nach Freigabe des Nutzers. Offen beim Nutzer: öffentliche Beiträge aktualisieren.
+
 ### 261228-probealarm-deaktivieren – Probealarm-Entitäten ohne Termin deaktivieren
 - **Status:** erledigt (2026-12-28, rauchstefan/ha-ff-agent#40)
 - **Ergebnis:** Acht Probealarm-Entitäten sind ohne Termin deaktiviert und folgen den Terminen; eigene Wahl des Nutzers bleibt. Offen: Sichtbarkeitsbedingung im Beispiel-Dashboard vom Nutzer prüfen lassen.

@@ -18,6 +18,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-28 – claude/homeassistant-integration-improvements-a23e23 – Release 1.1.0
+- **Nutzer-Auftrag:** „Dann lass uns doch mal das Release 1.1 anstoßen“, Freigabe nach Test von 7053f4d: „Starte die Veröffentlichung“.
+- **Delegiert:** entwickler (sonnet), tester, reviewer.
+- **Erledigt:** #42 gemergt, Tag und GitHub-Release v1.1.0 (Latest).
+- **Offen / Übergabe:** Beiträge (simon42, Reddit) aktualisiert der Nutzer. Kleine Reviewpunkte: CHANGELOG ohne Eintrag zu #41, Cloud-Adresse dort unter „Neu“.
+
 ## 2026-12-28 – claude/homeassistant-integration-improvements-a23e23 – Kategorien im Manifest
 - **Nutzer-Auftrag:** Warnung der HACS-Prüfung klären und beheben.
 - **Delegiert:** entwickler (sonnet, Einzeiler), tester, reviewer (sonnet).
