@@ -55,10 +55,10 @@ custom_components/ff_agent/
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
   services.yaml      Felder und Selektoren der Actions
   trigger.py         Automations-Auslöser ff_agent.alarm_received
-  triggers.yaml      Ziel, Feld und Selektor des Auslösers
+  triggers.yaml      Ziel des Auslösers (keine Felder)
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
   binary_sensor.py   alarm, scheduled_test, alarm_path_connected
-  event.py           alarm
+  event.py           alarm, scheduled_test
   sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3, alarms_*, accepted_*
   select.py          transport
   button.py          accept, reject, reset_alarm, simulate_alarm, reset_scheduled_test, simulate_scheduled_test
@@ -119,7 +119,8 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Entität | Key | Verhalten | Recorder |
 |---|---|---|---|
 | Binary-Sensor „Einsatz aktiv“ (bis 1.0.0 „Alarm aktiv“, Key unverändert) | `alarm` | an beim echten Alarm; aus nach der Rücksetzzeit (Option, Standard 30 min); nach einem Neustart **oder Reload** aus (der AlarmManager startet leer, auch das Dedup-Fenster) | Zustand |
-| Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem Alarm und je Probealarm; Attribute `simulated` (selbst ausgelöst) und `scheduled_test` (geplanter Probealarm, auch simuliert); primärer Trigger | Zeitstempel, `event_type`, `simulated`, `scheduled_test` |
+| Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem echten Alarm und bei „Einsatz testen“; Attribut `simulated` (selbst ausgelöst); primärer Trigger; siehe „Zwei Ereignisse“ | Zeitstempel, `event_type`, `simulated` |
+| Event „Probealarm“ (V) | `scheduled_test` | Event-Typ `scheduled_test` je geplantem Probealarm, auch bei einem echten Einsatz im Zeitfenster bis zur Zahl, und bei „Probealarm testen“; Attribut `simulated` | Zeitstempel, `event_type`, `simulated` |
 | Sensor „Letzter Alarm“ | `last_alarm` | nur echte Alarme; `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
 | Sensor „Alarme gesamt“ | `alarms_total` | Zahl der echten Alarme; `TOTAL_INCREASING`; Wert aus dem Store; siehe „Alarme zählen“ | Zahl |
 | Sensoren „Alarme heute / diesen Monat / dieses Jahr“ | `alarms_day`, `alarms_month`, `alarms_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset`; ab Mitternacht 0 | Zahl, `last_reset` |
@@ -140,7 +141,7 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 
 (V): versteckt, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
 eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem sind versteckt“. Insgesamt sind es
-25 Entitäten.
+26 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
 `latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
@@ -293,6 +294,24 @@ eingestellte Zahl überschritten ist, ohne eingestellte Zahl im ganzen Zeitfenst
   Andere Dauer oder Zahl: Die Zählung läuft weiter. Anderer Start: Sie beginnt neu. Termin
   gelöscht: Eingänge gelten sofort als echt, der Zähler ist weg.
 
+## Zwei Ereignisse: „Alarm“ und „Probealarm“
+
+Plan `docs/plaene/261228-testfeedback.md`, PR 1 (Entscheidung des Nutzers, 2026-12-28). Jeder
+gemeldete Alarm löst genau eine der beiden Event-Entitäten aus. Die Art steht im Event-Typ, das
+Attribut `scheduled_test` gibt es nicht mehr. Beide Entitäten hören auf `SIGNAL_ALARM` und
+`SIGNAL_SIMULATED_ALARM` und übergehen die andere Art; der `AlarmManager` weiß davon nichts.
+
+| Vorfall | Event | Binary-Sensor | Zähler, „Letzter …“ | Rückmeldung |
+|---|---|---|---|---|
+| Alarm außerhalb eines Zeitfensters | `alarm` | `alarm` | Alarmzähler, `last_alarm` | wird gesendet |
+| Eingang im Zeitfenster bis zur Zahl, oder ohne Zahl | `scheduled_test` | `scheduled_test` | `last_scheduled_test`, `scheduled_test_calls_<n>` | wird gesendet |
+| Eingang über der Zahl | `alarm` | `alarm` | Alarmzähler, `last_alarm`, `scheduled_test_calls_<n>` | wird gesendet |
+| „Einsatz testen“, `kind: mission` | `alarm`, `simulated` | `alarm` | unverändert | gesperrt |
+| „Probealarm testen“, `kind: scheduled_test` | `scheduled_test`, `simulated` | `scheduled_test` | unverändert | gesperrt |
+
+**Folge:** Ein echter Einsatz im Zeitfenster meldet sich nur über „Probealarm“. Wer nur auf „Alarm“
+hört, verpasst ihn, bis die Zahl überschritten ist. Darauf weisen Dialoge, Blueprints und README hin.
+
 ## Entitäten zu nicht Konfiguriertem sind versteckt
 
 **Verbindlicher Grundsatz, auch für künftige Entitäten** (Entscheidung des Nutzers,
@@ -318,16 +337,16 @@ testen“. Sie heißen nie „Testalarm“: Die Testalarme von FF Agent kommen �
 an und zählen wie jeder andere Eingang.
 
 - Der `AlarmManager` merkt sich `simulated` zum aktiven Zustand. Der Test nutzt ein
-  eigenes Dispatcher-Signal (`SIGNAL_SIMULATED_ALARM`), auf das nur die Event-Entität hört.
+  eigenes Dispatcher-Signal (`SIGNAL_SIMULATED_ALARM`), auf das nur die Event-Entitäten hören.
   `SIGNAL_ALARM`, „Letzter Alarm“, „Letzter Probealarm“, die Zähler und das Dedup-Fenster
   bleiben Eingängen von FF Agent vorbehalten.
 - „Einsatz testen“ nutzt die normale Rücksetzzeit, „Probealarm testen“ dauert 5 Minuten. Der
-  passende Reset, Reload und Neustart beenden den Test. Gespeichert wird nichts; nur die Event-Entität stellt ihr letztes
-  Event samt Attributen wieder her. Sie beschreiben also das letzte Event.
+  passende Reset, Reload und Neustart beenden den Test. Gespeichert wird nichts; nur die Event-Entitäten stellen ihr letztes
+  Event samt Attribut wieder her. Sie beschreiben also das letzte Event.
 
 | Lage | Verhalten |
 |---|---|
-| Test, nichts aktiv | Event mit `simulated: true` (und `scheduled_test` je Art), passender Zustand an, Zusage und Absage gesperrt |
+| Test, nichts aktiv | Event der passenden Entität mit `simulated: true`, passender Zustand an, Zusage und Absage gesperrt |
 | Test während eines Tests | Neues Event, die Zeit beginnt neu; die andere Art endet vorher |
 | Test während eines Alarms von FF Agent | `ServiceValidationError` (`real_alarm_active` bzw. `scheduled_test_active`), nichts ändert sich |
 | Eingang von FF Agent während eines Tests | Gewinnt immer: keine Dedup-Prüfung, Sperre weg; der Zustand des Tests geht aus, der des Eingangs an |
@@ -340,18 +359,23 @@ Rückmeldung an der Reihe ist; eine bereits laufende Anfrage wird nicht zurückg
 ## Auslöser
 
 `ff_agent.alarm_received` (`trigger.py`, Plan `docs/plaene/261227-ausloeser.md`) hört auf die
-Event-Entitäten „Alarm“ des Ziels. Andere Entitäten eines Geräts, Bereichs oder Labels und
+Event-Entitäten „Alarm“ und „Probealarm“ des Ziels. Andere Entitäten eines Geräts, Bereichs oder Labels und
 fremde Event-Entitäten filtert er über die Registry heraus.
 
 - **Er feuert nur**, wenn alter und neuer Zustand vorhanden sind, der alte nicht `unavailable`
   und der neue weder `unavailable` noch `unknown` ist, der Zeitstempel sich geändert hat,
-  `event_type` gleich `alarm` ist und `alarm_type` passt. `unknown` als alter Zustand ist
+  `event_type` gleich `alarm` oder `scheduled_test` ist. `unknown` als alter Zustand ist
   erlaubt: Das ist der erste Alarm.
-- **Option `alarm_type`:** `all` (Standard), `mission`, `scheduled_test`. Der Standard verpasst
-  keinen echten Einsatz im Zeitfenster eines Termins. Selbst ausgelöste Tests feuern immer,
-  passend zu ihrer Art; wer sie auslassen will, prüft `trigger.simulated`.
-- **Daten:** `entity_id`, `simulated`, `scheduled_test`, `from_state`, `to_state`. Fehlende
-  Attribute ergeben `false`. Die Daten landen im Automations-Trace; der Auslöser protokolliert
+- **Das Ziel entscheidet, keine Option.** Der Auslöser hört wörtlich auf die gewählten Entitäten und
+  ergänzt nie die Schwester-Entität. Nur „Alarm“ gewählt heißt: kein Start beim geplanten
+  Probealarm, auch nicht bei einem echten Einsatz im Zeitfenster. Die frühere, nie veröffentlichte
+  Option `alarm_type` ist entfallen und macht die Konfiguration ungültig, damit niemand glaubt, sie
+  wirke noch. Selbst ausgelöste Tests feuern immer, passend zu ihrer Art; wer sie auslassen will,
+  prüft `trigger.simulated`.
+- **Gerät, Bereich, Label:** Home Assistant lässt versteckte Entitäten dabei aus. Ohne Termin gehört
+  „Probealarm“ also nicht dazu, direkt gewählt immer.
+- **Daten:** `entity_id`, `simulated`, `scheduled_test` (aus dem Event-Typ), `from_state`,
+  `to_state`. Fehlt `simulated`, gilt `false`. Die Daten landen im Automations-Trace; der Auslöser protokolliert
   nichts.
 - **Keine eigene Dedup:** Eine Wiederholung erzeugt kein Event, also feuert auch nichts.
 - **Grenze:** Die Event-Entität meldet sich vor den Binary-Sensoren. Eine Bedingung auf „Einsatz
@@ -380,10 +404,13 @@ Nutzer importieren sie über Home Assistant.
 - **Ein selbst ausgelöster Test sendet nie**, auch nicht nach seinem Ende: Der Lauf merkt sich
   `is_simulated` und ruft `ff_agent.accept`/`reject` dann nicht auf. Beim geplanten
   Probealarm von FF Agent wird dagegen wirklich gesendet.
-- **Zwei Schalter:** `run_on_simulated` gilt für „Einsatz testen“, `run_on_scheduled_test`
-  für geplante Probealarme, auch simulierte. Fehlt ein Attribut, zählt der Alarm als echt.
-- **Der Config-Eintrag wird aus der Entität abgeleitet** (`config_entry_id`), damit eine
-  Antwort immer zur alarmierten Person gehört.
+- **Die Auswahl der Ereignisse entscheidet** über geplante Probealarme, auch simulierte. Die Vorlagen
+  erkennen die Art am `event_type`; alles außer `scheduled_test` zählt als Einsatz. Der Schalter
+  `run_on_simulated` gilt nur für „Einsatz testen“. Ein gespeicherter Wert des entfallenen
+  `run_on_scheduled_test` stört nicht.
+- **Der Config-Eintrag wird aus der auslösenden Entität abgeleitet** (`config_entry_id`), damit eine
+  Antwort immer zur alarmierten Person gehört. Beim Start von Hand gilt die erste gewählte. Die
+  Eingabe `alarm_entity` der Handy-Meldung ist eine Liste; ein alter Einzelwert geht weiter.
 - **Import vom Branch `main`:** Änderungen sind sofort öffentlich. Neue Funktionen der
   Integration dürfen die Vorlagen nur mit Rückfall für das letzte Release nutzen.
 - **Kein `ff_agent.`-Auslöser in den Vorlagen.** `min_version` prüft nur Home Assistant, nicht

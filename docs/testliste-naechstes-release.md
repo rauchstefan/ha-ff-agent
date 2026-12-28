@@ -34,14 +34,21 @@ mit dem Auslöser „Alarm eingegangen“ vorher entfernen.
 - [ ] *Konfigurieren*: Allgemeine Einstellungen öffnen und speichern.
 - [ ] Probealarm-Termin hinzufügen, ändern, löschen. Probealarm-Entitäten erscheinen und
       verschwinden passend.
-- [ ] „Einsatz testen“: „Einsatz aktiv“ geht an, Zähler bleiben gleich.
-- [ ] „Probealarm testen“: nur „Probealarm aktiv“ geht an; Zurücksetzen funktioniert.
-- [ ] Automations-Editor: Auslöser „Alarm eingegangen“ ist da, Ziel und Art wählbar.
-- [ ] „Einsatz testen“ startet eine Automation mit diesem Auslöser; Neustart startet sie nicht.
+- [ ] „Einsatz testen“: „Einsatz aktiv“ geht an, das Ereignis „Alarm“ bekommt eine neue Zeit,
+      „Probealarm“ nicht. Zähler bleiben gleich.
+- [ ] „Probealarm testen“: nur „Probealarm aktiv“ geht an, nur das Ereignis „Probealarm“ bekommt
+      eine neue Zeit; Zurücksetzen funktioniert.
+- [ ] Automations-Editor: Auslöser „Alarm eingegangen“ ist da, als Ziel sind „Alarm“ und
+      „Probealarm“ wählbar. Eine Auswahl „Art des Alarms“ gibt es nicht mehr.
+- [ ] Test-Automationen mit der früheren „Art des Alarms“ sind nicht verfügbar: Auslöser neu
+      anlegen.
+- [ ] Auslöser nur auf „Alarm“: „Einsatz testen“ startet die Automation, „Probealarm testen“
+      nicht. Mit beiden Ereignissen starten beide. Neustart startet sie nicht.
 - [ ] „Alarmweg verbunden“ zeigt den erwarteten Wert (eigene Adresse: „Unbekannt“).
 - [ ] „Verkehrsmittel“ wählen, Home Assistant neu starten: Auswahl bleibt.
 - [ ] Beispiel-Dashboard aus der README einfügen, IDs anpassen: keine Karte fehlt.
-- [ ] Blueprints aus der README neu importieren; Handy-Meldung mit Knöpfen kommt an.
+- [ ] Blueprints aus der README neu importieren und in den Automationen „Probealarm“ ergänzen;
+      Handy-Meldung mit Knöpfen kommt an, auch bei „Probealarm testen“ (mit eigenem Vorspann).
 
 ## Mit echtem Alarm oder Testalarm von FF Agent
 
@@ -53,9 +60,11 @@ sprich sie vorher ab.
 - [ ] Anderes Verkehrsmittel wählen, erneut zusagen: Übernimmt FF Agent das neue? Zähler
       bleiben gleich.
 - [ ] Absagen, solange der Einsatz aktiv ist: Zusagezähler sinken um 1.
-- [ ] Termin auf die nächsten Minuten legen, Testalarm auslösen: „Probealarm aktiv“, Zähler
-      bleiben gleich, „Eingänge beim letzten Probealarm“ steigt.
-- [ ] Mit Zahl x = 1 zwei Testalarme im Fenster: Der zweite ist ein Einsatz.
+- [ ] Termin auf die nächsten Minuten legen, Testalarm auslösen: „Probealarm aktiv“ und
+      Ereignis „Probealarm“, „Alarm“ bleibt still, Zähler bleiben gleich, „Eingänge beim letzten
+      Probealarm“ steigt.
+- [ ] Mit Zahl x = 1 zwei Testalarme im Fenster: Der zweite ist ein Einsatz und meldet sich über
+      das Ereignis „Alarm“.
 - [ ] Rückmeldung ohne aktiven Einsatz: Was zeigt „Letzte Rückmeldung“?
 
 ## Am nächsten Tag
