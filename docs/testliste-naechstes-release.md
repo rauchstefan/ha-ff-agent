@@ -1,6 +1,6 @@
 # Testliste vor dem nächsten Release
 
-Stand: Commit `a9e863590ced08fad1a4eabe0ed7bcf159a7a340` auf `main`.
+Stand: Commit `7053f4d16883e34c0bf932fed5a80f5538258bd5` auf `main`.
 
 ## Diesen Stand installieren (ohne Release)
 
@@ -13,7 +13,7 @@ Stand: Commit `a9e863590ced08fad1a4eabe0ed7bcf159a7a340` auf `main`.
    target:
      entity_id: update.ff_agent_update
    data:
-     version: a9e863590ced08fad1a4eabe0ed7bcf159a7a340
+     version: 7053f4d16883e34c0bf932fed5a80f5538258bd5
    ```
 
 3. Home Assistant neu starten.
@@ -21,7 +21,7 @@ Stand: Commit `a9e863590ced08fad1a4eabe0ed7bcf159a7a340` auf `main`.
 HACS zeigt danach die Commit-Nummer als Version, die Integration selbst meldet weiter 1.0.0.
 
 **Falls HACS die Version ablehnt:** Den Ordner `custom_components/ff_agent` aus
-`https://github.com/rauchstefan/ha-ff-agent/archive/a9e863590ced08fad1a4eabe0ed7bcf159a7a340.zip`
+`https://github.com/rauchstefan/ha-ff-agent/archive/7053f4d16883e34c0bf932fed5a80f5538258bd5.zip`
 nach `/config/custom_components/ff_agent` kopieren (alten Ordner ersetzen) und neu starten.
 
 **Zurück zu 1.0.0:** Dieselbe Aktion mit `version: v1.0.0`, dann neu starten. Automationen

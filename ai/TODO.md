@@ -36,13 +36,6 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
-### 261228-probealarm-deaktivieren – Probealarm-Entitäten ohne Termin deaktivieren
-- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-28)
-- **Priorität:** hoch
-- **Rolle(n):** architekt, entwickler, tester, reviewer
-- **Beschreibung:** Testfeedback des Nutzers. Alle Probealarm-Entitäten (auch „Probealarm testen“ und das neue Ereignis) ohne Termin deaktivieren statt verstecken, mit Termin automatisch aktivieren (je Termin der Eingangs-Sensor). Vom Nutzer selbst Deaktiviertes bleibt aus. Bestehende versteckte Einträge werden umgestellt. „Einsatz testen“ bleibt immer.
-- **Definition of Done:** wie oben, mit Tests für Anlegen/Löschen eines Termins, Bestandsinstallation und Nutzer-Deaktivierung.
-
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
 - **Priorität:** niedrig
@@ -186,6 +179,10 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
 ## Erledigt
+
+### 261228-probealarm-deaktivieren – Probealarm-Entitäten ohne Termin deaktivieren
+- **Status:** erledigt (2026-12-28, rauchstefan/ha-ff-agent#40)
+- **Ergebnis:** Acht Probealarm-Entitäten sind ohne Termin deaktiviert und folgen den Terminen; eigene Wahl des Nutzers bleibt. Offen: Sichtbarkeitsbedingung im Beispiel-Dashboard vom Nutzer prüfen lassen.
 
 ### 261228-ereignis-probealarm – Eigenes Ereignis „Probealarm“
 - **Status:** erledigt (2026-12-28, rauchstefan/ha-ff-agent#39)

@@ -58,7 +58,7 @@ Session. Von Hand gepflegt.
   - `tests.yml`: ruff, pytest mit pytest-homeassistant-custom-component, Python 3.14,
     Abdeckungs-Gate 95 %, aktuell 100 %
   - Dependabot
-- **Letzte Änderung:** 2026-12-27 – Probealarm (#30), Blueprints (#31), geplante Probealarme (#32), Auslöser „Alarm eingegangen“ (#33) Sensor „Alarmweg verbunden“ (#34) Auswahl „Verkehrsmittel“ (#35) Alarmzähler (#36) Zusagezähler (#37) Beispiel-Dashboard und Korrektur des Wiederholschutzes (#38) auf main, noch in keinem Release; nichts davon in einer echten HA-Instanz getestet
+- **Letzte Änderung:** 2026-12-28 – nach dem Testfeedback eigenes Ereignis „Probealarm“ (#39) und Probealarm-Entitäten ohne Termin deaktiviert (#40); davor #30 bis #38. Auf main, noch in keinem Release. Der Stand a9e8635 wurde vom Nutzer in seiner HA-Instanz erfolgreich getestet, #39 und #40 noch nicht.
   HACS-Store
 
 ## Was funktioniert

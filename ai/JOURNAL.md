@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-28 – claude/homeassistant-integration-improvements-a23e23 – Testfeedback umgesetzt
+- **Nutzer-Auftrag:** Testfeedback (Probealarm als eigenes Ereignis, Entitäten ohne Termin nicht zeigen), Auslöse-Entscheidungen genau dokumentieren.
+- **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle). entwickler einmal durch Nutzungslimit unterbrochen und fortgesetzt.
+- **Erledigt:** rauchstefan/ha-ff-agent#39 und #40 gemergt; Testliste auf Stand 7053f4d.
+- **Offen / Übergabe:** Nutzer testet den neuen Stand; Release nur nach Freigabe.
+- **Für die nächste Session:** Auslöser ohne Option `alarm_type`. In Bash-Aufrufen nie `cat > datei` ohne Eingabe (hängt).
+
 ## 2026-12-26 – claude/new-pr-95f36c – Dependabot-PR #29 mergen
 - **Nutzer-Auftrag:** „Es gibt einen neuen PR“, danach „Ja, mergen“
 - **Delegiert:** keine Agenten (einzeiliger Patch-Bump).
