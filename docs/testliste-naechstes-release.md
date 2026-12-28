@@ -32,11 +32,18 @@ mit dem Auslöser „Alarm eingegangen“ vorher entfernen.
 - [ ] Start ohne Fehler im Log; Einrichtung und Zugangsdaten sind unverändert.
 - [ ] Bestehende Automationen auf „Einsatz aktiv“ (früher „Alarm aktiv“) laufen noch.
 - [ ] *Konfigurieren*: Allgemeine Einstellungen öffnen und speichern.
-- [ ] Probealarm-Termin hinzufügen, ändern, löschen. Probealarm-Entitäten erscheinen und
-      verschwinden passend.
+- [ ] Ohne Termin: Die acht Probealarm-Entitäten sind deaktiviert, keine ist nur versteckt.
+      `ff_agent.simulate_alarm` mit Art „Probealarm“ meldet „Es ist kein Probealarm-Termin
+      eingerichtet …“, eine Automation startet nicht.
+- [ ] Probealarm-Termin hinzufügen: Die Probealarm-Entitäten sind sofort da, dazu nur der
+      Eingangs-Sensor dieses Termins. Nach etwa 30 Sekunden lädt Home Assistant die Integration noch
+      einmal, danach nicht mehr.
+- [ ] Termin ändern, dann löschen: Nach dem Löschen sind alle acht wieder deaktiviert, keine steht
+      auf „Nicht verfügbar“.
+- [ ] Eine Probealarm-Entität selbst deaktivieren, Termin hinzufügen: Sie bleibt deaktiviert.
 - [ ] „Einsatz testen“: „Einsatz aktiv“ geht an, das Ereignis „Alarm“ bekommt eine neue Zeit,
       „Probealarm“ nicht. Zähler bleiben gleich.
-- [ ] „Probealarm testen“: nur „Probealarm aktiv“ geht an, nur das Ereignis „Probealarm“ bekommt
+- [ ] „Probealarm testen“ (braucht einen Termin; nach dem Anlegen 30 Sekunden warten): nur „Probealarm aktiv“ geht an, nur das Ereignis „Probealarm“ bekommt
       eine neue Zeit; Zurücksetzen funktioniert.
 - [ ] Automations-Editor: Auslöser „Alarm eingegangen“ ist da, als Ziel sind „Alarm“ und
       „Probealarm“ wählbar. Eine Auswahl „Art des Alarms“ gibt es nicht mehr.
@@ -46,7 +53,9 @@ mit dem Auslöser „Alarm eingegangen“ vorher entfernen.
       nicht. Mit beiden Ereignissen starten beide. Neustart startet sie nicht.
 - [ ] „Alarmweg verbunden“ zeigt den erwarteten Wert (eigene Adresse: „Unbekannt“).
 - [ ] „Verkehrsmittel“ wählen, Home Assistant neu starten: Auswahl bleibt.
-- [ ] Beispiel-Dashboard aus der README einfügen, IDs anpassen: keine Karte fehlt.
+- [ ] Beispiel-Dashboard aus der README einfügen, IDs anpassen. Mit Termin: keine Karte fehlt. Ohne
+      Termin: Die Karte „Probealarm“ und der Knopf „Probealarm testen“ sind ausgeblendet, es
+      steht nirgends „Entität nicht gefunden“.
 - [ ] Blueprints aus der README neu importieren und in den Automationen „Probealarm“ ergänzen;
       Handy-Meldung mit Knöpfen kommt an, auch bei „Probealarm testen“ (mit eigenem Vorspann).
 

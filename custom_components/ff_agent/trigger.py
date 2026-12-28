@@ -3,7 +3,7 @@
 The trigger follows the targeted event entities "alarm" and "scheduled test" and fires
 once per new alarm. The choice of the entities alone decides which kinds of alarm start
 an automation. A device, an area or a label covers both, but Home Assistant leaves out
-hidden entities there. A reload, a restart or disabling an entity also changes its
+hidden and disabled entities there. A reload, a restart or disabling an entity also changes its
 state, but is never an alarm.
 
 The interface of Home Assistant for triggers is young. This module supports it as it is

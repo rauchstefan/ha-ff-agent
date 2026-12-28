@@ -469,6 +469,15 @@ testen“ und „Probealarm testen“ zählen dafür nicht mit.
 Speichern lädt die Integration neu. Dabei gehen „Einsatz aktiv“ und „Probealarm aktiv“ aus, die
 Zähler bleiben erhalten.
 
+**Nach einem neuen Termin lädt Home Assistant die Integration etwa 30 Sekunden später noch einmal**,
+weil dabei Entitäten aktiviert wurden. Ein Alarm oder Test, der in diesen 30 Sekunden beginnt, wird
+dann zurückgesetzt. Teste also erst danach. Beim Ändern und Löschen gibt es kein zweites Neuladen.
+
+Die Probealarm-Entitäten folgen den Terminen: Der erste Termin aktiviert sie, das Löschen des letzten
+deaktiviert sie wieder (siehe [Entitäten](#entitäten)). „Letzter Probealarm“ zeigt seinen alten Wert
+wieder, wenn du innerhalb von 7 Tagen einen neuen Termin anlegst, sonst „Unbekannt“ bis zum nächsten
+Probealarm.
+
 ### Hinweise
 
 - **Zeitfenster etwas länger wählen.** Ein Nachzügler nach dem Ende gilt als echter Einsatz.
@@ -530,7 +539,7 @@ ausgelöst hast.
 | **Geplanter Probealarm:** Eingang im Zeitfenster, höchstens die Zahl x oder ohne Zahl. **Auch ein echter Einsatz zählt hier so** | „Probealarm“, `simulated: false` | „Probealarm aktiv“, bis zum Ende des Zeitfensters | Alarmzähler und „Letzter Alarm“ bleiben. „Letzter Probealarm“ neu, „Eingänge beim letzten Probealarm“ +1. Eine Zusage zählt nicht als zugesagter Einsatz, außer es läuft gleichzeitig noch ein echter Einsatz („Einsatz aktiv“ ist an): Dann zählt sie für diesen | Ja, Zusage und Absage werden **wirklich** gesendet |
 | **Eingang über der Zahl x** im Zeitfenster | „Alarm“, `simulated: false` | „Einsatz aktiv“, zusätzlich zu „Probealarm aktiv“ | wie beim Einsatz, dazu „Eingänge beim letzten Probealarm“ +1 | Ja |
 | **„Einsatz testen“** oder `ff_agent.simulate_alarm` mit `kind: mission` (Standard) | „Alarm“, `simulated: true` | „Einsatz aktiv“, bis zur Rücksetzzeit | nichts ändert sich | Nein, Zusage und Absage sind bis zum Ende gesperrt |
-| **„Probealarm testen“** oder `ff_agent.simulate_alarm` mit `kind: scheduled_test` | „Probealarm“, `simulated: true` | „Probealarm aktiv“, 5 Minuten | nichts ändert sich | Nein, Zusage und Absage sind bis zum Ende gesperrt |
+| **„Probealarm testen“** oder `ff_agent.simulate_alarm` mit `kind: scheduled_test` (braucht einen Termin) | „Probealarm“, `simulated: true` | „Probealarm aktiv“, 5 Minuten | nichts ändert sich | Nein, Zusage und Absage sind bis zum Ende gesperrt |
 
 Dazu gilt:
 
@@ -539,7 +548,11 @@ Dazu gilt:
   Probealarm“ mit. Folgt auf einen Probealarm ein echter Alarm, meldet er sich immer.
 - **Ein Eingang von FF Agent beendet einen laufenden Test** und löst sein eigenes Ereignis aus. Läuft
   dagegen schon ein Alarm von FF Agent, wird ein Test abgelehnt, und es gibt kein Ereignis.
-- **Neustart, Neuladen, Zurücksetzen, Zusagen und Absagen** lösen kein Ereignis aus.
+- **Neustart, Neuladen, Zurücksetzen, Zusagen und Absagen** lösen kein Ereignis aus. Auch das
+  Anlegen und Löschen eines Termins nicht.
+- **Ohne Probealarm-Termin** gibt es keine geplanten Probealarme: Jeder Alarm von FF Agent löst
+  „Alarm“ aus. Das Ereignis „Probealarm“ ist deaktiviert, und „Probealarm testen“ wird mit einem
+  Fehler abgelehnt.
 
 ### Wann der Auslöser „Alarm eingegangen“ startet
 
@@ -554,9 +567,10 @@ Er hört genau auf die Ereignisse, die du als Ziel wählst, und startet je Alarm
 
 - **Nur „Alarm“ kann einen echten Einsatz auslassen:** Im Zeitfenster gilt er als Probealarm, bis die
   Zahl x überschritten ist. Wähle im Zweifel beide Ereignisse.
-- **Gerät, Bereich und Label** umfassen nur sichtbare Entitäten. Ohne Probealarm-Termin ist
-  „Probealarm“ versteckt; „Probealarm testen“ startet die Automation dann nur, wenn du das Ereignis
-  direkt wählst. Mit dem ersten Termin ist es dabei. Bei Bereich und Label müssen beide Ereignisse
+- **Gerät, Bereich und Label** umfassen nur aktive und sichtbare Entitäten. Ohne Probealarm-Termin ist
+  „Probealarm“ deaktiviert, und es gibt keine geplanten Probealarme. Mit dem ersten Termin ist es
+  dabei, ohne dass du die Automation änderst. Versteckst du ein Ereignis selbst, startet die
+  Automation nur noch, wenn du es direkt wählst. Bei Bereich und Label müssen beide Ereignisse
   dazugehören, über ihr Gerät oder selbst.
 - **Tests auslassen:** Die Bedingung `{{ not trigger.simulated }}` überspringt „Einsatz testen“ und
   „Probealarm testen“.
@@ -583,33 +597,41 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Entität | Art | Verhalten |
 |---|---|---|
 | Alarm | Event | Event-Typ `alarm` bei jedem neuen Einsatz, beim Eingang über der Zahl x und bei „Einsatz testen“. Bei einem geplanten Probealarm bleibt es still. Ziel des empfohlenen [Auslösers „Alarm eingegangen“](#auslöser-alarm-eingegangen) für Automationen. Attribut `simulated`: `true` bei „Einsatz testen“, sonst `false`. Siehe [Was löst was aus?](#was-löst-was-aus) |
-| Probealarm | Event | Event-Typ `scheduled_test` bei jedem geplanten Probealarm und bei „Probealarm testen“. **Auch ein echter Einsatz im Zeitfenster meldet sich hier**, bis die Zahl x überschritten ist. Attribut `simulated`: `true` bei „Probealarm testen“, sonst `false`. Versteckt, solange kein Termin eingerichtet ist. |
+| Probealarm | Event | Event-Typ `scheduled_test` bei jedem geplanten Probealarm und bei „Probealarm testen“. **Auch ein echter Einsatz im Zeitfenster meldet sich hier**, bis die Zahl x überschritten ist. Attribut `simulated`: `true` bei „Probealarm testen“, sonst `false`. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Einsatz aktiv (früher „Alarm aktiv“) | Binary-Sensor | An beim echten Einsatz und bei „Einsatz testen“. Aus nach der Rücksetzzeit, mit „Alarm zurücksetzen“, nach Neustart oder Reload. Ein geplanter Probealarm schaltet sie nicht ein, erst der Eingang nach der Zahl x. Bei neuen Installationen heißt die Entität `binary_sensor.ff_agent_einsatz_aktiv`; bestehende behalten `binary_sensor.ff_agent_alarm_aktiv`. |
-| Probealarm aktiv | Binary-Sensor | An beim geplanten Probealarm und bei „Probealarm testen“. Aus am Ende des Zeitfensters, bei „Probealarm testen“ nach 5 Minuten, mit „Geplanten Probealarm zurücksetzen“, nach Neustart oder Reload. Versteckt, solange kein Termin eingerichtet ist. |
+| Probealarm aktiv | Binary-Sensor | An beim geplanten Probealarm und bei „Probealarm testen“. Aus am Ende des Zeitfensters, bei „Probealarm testen“ nach 5 Minuten, mit „Geplanten Probealarm zurücksetzen“, nach Neustart oder Reload. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Letzter Alarm | Sensor (Zeitstempel) | Zeitpunkt des letzten als echt gewerteten Alarms. Geplante Probealarme und Tests zählen nicht. Bleibt nach einem Neustart erhalten. |
 | Alarme gesamt | Sensor (Zähler) | Zahl aller als echt gewerteten Alarme, beginnend bei 0. Siehe [Alarme zählen](#alarme-zählen). |
 | Alarme heute, Alarme diesen Monat, Alarme dieses Jahr | Sensor (Zähler) | Dieselbe Zählung für den laufenden Tag, Monat und das laufende Jahr. Springt um Mitternacht zum Beginn des nächsten Zeitraums auf 0. |
 | Zugesagte Einsätze gesamt | Sensor (Zähler) | Zahl der gezählten Alarme, die du über Home Assistant zugesagt hast, solange „Einsatz aktiv“ an war. Siehe [Zugesagte Einsätze zählen](#zugesagte-einsätze-zählen). |
 | Zugesagte Einsätze heute, diesen Monat, dieses Jahr | Sensor (Zähler) | Drei Sensoren mit derselben Zählung für den laufenden Tag, Monat und das laufende Jahr. Maßgeblich ist der Zeitpunkt des Alarms, nicht der Zusage. |
-| Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Versteckt, solange kein Termin eingerichtet ist. |
-| Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin versteckt, solange der Termin fehlt. |
+| Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Deaktiviert, solange kein Termin eingerichtet ist. |
+| Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin deaktiviert, solange der Termin fehlt. |
 | Letzte Rückmeldung | Sensor | `Zugesagt`, `Abgesagt` oder `Fehlgeschlagen` |
 | Verkehrsmittel | Select | „Auto“, „Zu Fuß“ oder „Fahrrad“: was beim Zusagen gesendet wird. Die Auswahl bleibt bis zur nächsten Änderung. Siehe [Verkehrsmittel wählen](#verkehrsmittel-wählen). |
 | Zusagen | Button | Sagt mit dem gewählten Verkehrsmittel und optional Standort zu |
 | Absagen | Button | Sagt ab |
 | Alarm zurücksetzen | Button | Schaltet „Einsatz aktiv“ sofort aus und beendet die Rücksetzzeit. „Letzter Alarm“ bleibt, und das 30-Sekunden-Fenster gegen Doppelalarme läuft weiter: Eine Wiederholung desselben Alarms schaltet „Einsatz aktiv“ nicht wieder ein, ein neuer Alarm danach schon. Beendet „Einsatz testen“ und hebt seine Sperre auf. Ohne aktiven Einsatz passiert nichts, an FF Agent wird nichts gesendet. |
-| Geplanten Probealarm zurücksetzen | Button | Schaltet „Probealarm aktiv“ sofort aus, vor dem Ende des Zeitfensters. Weitere Eingänge zählen weiter. Beendet „Probealarm testen“ und hebt seine Sperre auf. Ohne aktiven Probealarm passiert nichts. Versteckt, solange kein Termin eingerichtet ist. |
+| Geplanten Probealarm zurücksetzen | Button | Schaltet „Probealarm aktiv“ sofort aus, vor dem Ende des Zeitfensters. Weitere Eingänge zählen weiter. Beendet „Probealarm testen“ und hebt seine Sperre auf. Ohne aktiven Probealarm passiert nichts. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Einsatz testen | Button | Löst einen Einsatz nur in Home Assistant aus, damit du deine Automationen testen kannst. Zusagen und Absagen sind gesperrt, bis er endet. Kategorie Diagnose. Siehe [Automationen testen](#automationen-testen). |
-| Probealarm testen | Button | Löst einen Probealarm nur in Home Assistant aus, 5 Minuten lang. Sonst wie „Einsatz testen“. Kategorie Diagnose. Versteckt, solange kein Termin eingerichtet ist. |
+| Probealarm testen | Button | Löst einen Probealarm nur in Home Assistant aus, 5 Minuten lang. Sonst wie „Einsatz testen“. Kategorie Diagnose. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Alarmweg verbunden | Binary-Sensor | An, wenn Home Assistant auf dem eingerichteten Alarmweg empfangen kann, aus bei einem Ausfall, unbekannt bei einer eigenen Adresse. Prüft nicht die Einrichtung in FF Agent. Kategorie Diagnose. Versteckt, solange kein Alarmweg eingerichtet ist. Siehe [Alarmweg verbunden](#alarmweg-verbunden). |
 
-Das sind 26 Entitäten. Ohne Probealarm-Termin sind acht davon **versteckt**, nicht
-deaktiviert: das Ereignis „Probealarm“, „Probealarm aktiv“, „Letzter Probealarm“, die drei Eingangs-Sensoren, „Geplanten
-Probealarm zurücksetzen“ und „Probealarm testen“. Den Filter für versteckte Entitäten findest du
-unter *Einstellungen → Geräte & Dienste → Entitäten*. Mit dem ersten Termin erscheinen die
-übrigen Probealarm-Entitäten, und jeder Termin bringt seinen Eingangs-Sensor. Löschst du den
-letzten Termin, werden sie wieder versteckt; „Letzter Probealarm“ behält seinen Wert. Was du
-selbst ausgeblendet hast, bleibt ausgeblendet.
+Das sind 26 Entitäten. Ohne Probealarm-Termin sind acht davon **deaktiviert**: das Ereignis
+„Probealarm“, „Probealarm aktiv“, „Letzter Probealarm“, die drei Eingangs-Sensoren, „Geplanten
+Probealarm zurücksetzen“ und „Probealarm testen“. „Einsatz testen“ ist immer aktiv.
+
+- **Automatisch:** Der erste Termin aktiviert die Probealarm-Entitäten, und jeder Termin seinen
+  Eingangs-Sensor. Löschst du den letzten Termin, werden sie wieder deaktiviert.
+- **Was du selbst deaktiviert oder ausgeblendet hast, bleibt so**, auch mit einem neuen Termin.
+- **Von Hand aktivieren** geht auch ohne Termin, und es bleibt nach einem Neustart so. Legst du
+  danach einen Termin an und löschst ihn wieder, werden auch diese Entitäten deaktiviert.
+- **Finden:** *Einstellungen → Geräte & Dienste → Entitäten*, dort im Filter die deaktivierten
+  Entitäten anzeigen lassen.
+
+> **Deaktiviere das Ereignis „Probealarm“ nicht, solange ein Termin eingerichtet ist.** Im
+> Zeitfenster meldet sich sonst gar kein Ereignis, **auch nicht bei einem echten Einsatz**, bis die
+> Zahl x überschritten ist.
 
 Die Entity-IDs beginnen mit dem Namen des Eintrags, zum Beispiel
 `event.ff_agent_alarm` und `binary_sensor.ff_agent_einsatz_aktiv` (bei bestehenden Einträgen
@@ -751,7 +773,7 @@ triggers:
 ```
 
 - **Ziel (Pflicht):** das Ereignis „Alarm“, „Probealarm“ oder beide, auch von mehreren Personen.
-  Gerät, Bereich und Label gehen ebenfalls und umfassen beide, solange sie nicht versteckt sind. Je
+  Gerät, Bereich und Label gehen ebenfalls und umfassen beide, solange sie nicht versteckt oder deaktiviert sind. Je
   Alarm startet er einmal, bei mehreren Personen je Person einmal.
 - **Die Auswahl entscheidet über die Art des Alarms.** „Alarm“ steht für Einsätze, „Probealarm“ für
   geplante Probealarme. Eine weitere Einstellung gibt es nicht. Die Tabelle steht unter
@@ -838,8 +860,8 @@ Oberfläche über die Auswahl „Eintrag“.
     [Automationen testen](#automationen-testen).
   - `kind` (optional): `mission` (Einsatz, Standard) schaltet „Einsatz aktiv“ und löst das Ereignis
     „Alarm“ aus. `scheduled_test` (Probealarm) schaltet für 5 Minuten „Probealarm aktiv“ und löst
-    das Ereignis „Probealarm“ aus. Die Art `scheduled_test` geht auch
-    ohne eingerichteten Termin.
+    das Ereignis „Probealarm“ aus. Ohne eingerichteten
+    Termin ist dieses Ereignis deaktiviert: Dann kommt ein Fehler, und es ändert sich nichts.
 
 Die Rückmeldung bezieht sich auf den **aktuellen Einsatz** in FF Agent. Zu- und Absage
 funktionieren nur, wenn die Person für diesen Einsatz alarmiert wurde (wie in der
@@ -1004,9 +1026,9 @@ Deutsch.
 - Ältere Einträge behalten ihre alten IDs, zum Beispiel `binary_sensor.ff_agent_alarm_aktiv`.
 - Deine IDs findest du unter *Einstellungen → Geräte & Dienste → FF Agent → Gerät*.
 
-**Ohne Probealarm-Termin** sind die Probealarm-Entitäten nur versteckt, eine Karte zeigt sie
-trotzdem an. Lösche dann die Karte „Probealarm“ und im Test-Block den Knopf „Probealarm testen“.
-Ohne eingerichteten Alarmweg entfernst du die Zeile „Alarmweg verbunden“.
+**Ohne Probealarm-Termin** sind die Probealarm-Entitäten deaktiviert. Die Karte „Probealarm“ und der
+Knopf „Probealarm testen“ blenden sich dann über `visibility` aus und erscheinen mit dem ersten
+Termin. Siehst du sie trotzdem oder steht dort „Entität nicht gefunden“, lösche beide Teile. Ohne eingerichteten Alarmweg entfernst du die Zeile „Alarmweg verbunden“.
 
 ```yaml
 type: vertical-stack
@@ -1102,6 +1124,10 @@ cards:
         name: Letzter Probealarm
       - entity: button.ff_agent_geplanten_probealarm_zurucksetzen
         name: Probealarm zurücksetzen
+    visibility:
+      - condition: state
+        entity: binary_sensor.ff_agent_probealarm_aktiv
+        state: ["on", "off"]
   - type: markdown
     content: >-
       **Tests, nur in Home Assistant.** An FF Agent geht nichts, deine Automationen laufen aber
@@ -1134,6 +1160,10 @@ cards:
             text: Test starten? Deine Automationen laufen wirklich.
         hold_action:
           action: none
+        visibility:
+          - condition: state
+            entity: binary_sensor.ff_agent_probealarm_aktiv
+            state: ["on", "off"]
 ```
 
 Die Rückfrage gilt nur für diese Knöpfe im Dashboard. Auf der Geräteseite und in Automationen wird
@@ -1154,6 +1184,10 @@ zählen in Home Assistant wie jeder andere Eingang von FF Agent.
 - **Auslösen:** Button „Einsatz testen“ oder „Probealarm testen“ (Kategorie Diagnose, auf der
   Geräteseite) oder die Action `ff_agent.simulate_alarm` mit dem Eintrag der Person. Mit dem Feld
   `kind` wählst du Einsatz (Standard) oder Probealarm.
+- **„Probealarm testen“ braucht einen Termin.** Ohne Termin sind der Button und das Ereignis
+  „Probealarm“ deaktiviert, und keine Automation würde starten. Die Action meldet dann „Es ist kein
+  Probealarm-Termin eingerichtet …“; es ändert sich nichts, und Zusagen bleiben möglich. Nach einem
+  neuen Termin warte 30 Sekunden, bevor du testest. „Einsatz testen“ geht immer.
 - **Was passiert:** „Einsatz testen“ löst das Ereignis „Alarm“ aus, „Probealarm testen“ das Ereignis
   „Probealarm“, beide mit dem Attribut `simulated: true`. Die Rücksetzzeit gilt nicht für
   „Probealarm testen“. Den Vergleich mit echten Alarmen zeigt
@@ -1308,7 +1342,7 @@ passenden Namen ein oder liste die IDs einzeln unter `entities:` auf. So findest
 *Einstellungen → Geräte & Dienste → FF Agent → Gerät → Entitäten*, oder *Einstellungen →
 Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 26 Entitäten
 (drei Binary-Sensoren, zwei Events, ein Select, 14 Sensoren, sechs Buttons; acht davon sind ohne
-Probealarm-Termin versteckt).
+Probealarm-Termin deaktiviert).
 
 ## Bekannte Einschränkungen
 
@@ -1323,7 +1357,8 @@ Probealarm-Termin versteckt).
 - Ein Neustart, ein Reload, das Speichern der Optionen und ein Reconfigure setzen „Einsatz
   aktiv“ und „Probealarm aktiv“ zurück. Wiederhergestellt werden nur „Letzter Alarm“, „Letzter
   Probealarm“ und die Zähler der Probealarm-Termine. Das Speichern der Optionen oder eines Termins
-  schaltet beide Zustände aus; die Zähler bleiben.
+  schaltet beide Zustände aus; die Zähler bleiben. Nach einem neuen Termin geschieht das etwa
+  30 Sekunden später noch einmal.
 - Geplante Probealarme: Ein echter Einsatz im Zeitfenster wird bis zur Zahl x als Probealarm
   gewertet. Das ist eine technische Grenze, weil FF Agent keine Einsatzdaten liefert. Automationen
   nur auf „Alarm“ oder „Einsatz aktiv“ starten dann nicht.
@@ -1454,6 +1489,8 @@ Automation).
 **„Gerade läuft ein Test aus Home Assistant, deshalb wurde nichts an FF Agent gesendet.“:** Das ist gewollt, solange der Test läuft. Beende ihn mit „Alarm zurücksetzen“ (bei „Einsatz testen“) oder mit „Geplanten Probealarm zurücksetzen“ (bei „Probealarm testen“), dann kannst du wieder zu- oder absagen.
 
 **„Gerade ist ein echter Alarm aktiv.“:** Ein eigener Test ist erst möglich, wenn „Einsatz aktiv“ aus ist.
+
+**„Es ist kein Probealarm-Termin eingerichtet …“:** „Probealarm testen“ braucht einen Termin, sonst würde keine Automation starten. Lege unter *Konfigurieren → Regelmäßige Probealarme* einen an, warte 30 Sekunden und teste dann. Alternativ aktivierst du das Ereignis „Probealarm“ von Hand.
 
 **„Gerade läuft ein geplanter Probealarm von FF Agent.“:** Ein eigener Test ist erst nach dem Ende des Zeitfensters möglich.
 
@@ -1916,6 +1953,14 @@ scheduled test" are not counted.
 Saving reloads the integration. "Mission active" and "Scheduled test active" turn off; the counters
 stay.
 
+**After a new time Home Assistant reloads the integration once more, about 30 seconds later**, because
+entities were enabled. An alarm or a simulation that begins in these 30 seconds is reset then. So wait
+for that before you test. Changing and deleting a time cause no second reload.
+
+The scheduled-test entities follow the times: the first time enables them, deleting the last one
+disables them again (see [Entities](#entities)). "Last scheduled test" shows its old value again if you
+add a new time within 7 days, otherwise "Unknown" until the next scheduled test.
+
 ### Notes
 
 - **Choose the window a bit longer.** A late call after the end counts as a real mission.
@@ -1976,7 +2021,7 @@ test". The attribute `simulated` tells whether you triggered it yourself in Home
 | **Scheduled test:** call in the time window, up to the number x or without a number. **A real mission counts as one here, too** | "Scheduled test", `simulated: false` | "Scheduled test active", until the end of the time window | alarm counters and "Last alarm" stay. New "Last scheduled test", "Calls during the last test" +1. Accepting does not count as an accepted mission, unless a real mission is still running at the same time ("Mission active" is on): then it counts for that one | Yes, accepting and declining are **really** sent |
 | **Call above the number x** in the time window | "Alarm", `simulated: false` | "Mission active", in addition to "Scheduled test active" | as for a mission, plus "Calls during the last test" +1 | Yes |
 | **"Simulate mission"** or `ff_agent.simulate_alarm` with `kind: mission` (default) | "Alarm", `simulated: true` | "Mission active", until the reset time | nothing changes | No, accepting and declining are blocked until it ends |
-| **"Simulate scheduled test"** or `ff_agent.simulate_alarm` with `kind: scheduled_test` | "Scheduled test", `simulated: true` | "Scheduled test active", 5 minutes | nothing changes | No, accepting and declining are blocked until it ends |
+| **"Simulate scheduled test"** or `ff_agent.simulate_alarm` with `kind: scheduled_test` (needs a time) | "Scheduled test", `simulated: true` | "Scheduled test active", 5 minutes | nothing changes | No, accepting and declining are blocked until it ends |
 
 In addition:
 
@@ -1985,7 +2030,11 @@ In addition:
   test is always reported.
 - **A call from FF Agent ends a running simulation** and fires its own event. If an alarm from FF
   Agent is already active, a simulation is rejected and there is no event.
-- **A restart, a reload, a reset, accepting and declining** fire no event.
+- **A restart, a reload, a reset, accepting and declining** fire no event. Neither does adding or
+  deleting a time.
+- **Without a scheduled test time** there are no scheduled tests: every alarm from FF Agent fires
+  "Alarm". The event "Scheduled test" is disabled, and "Simulate scheduled test" is rejected with an
+  error.
 
 ### When the trigger "Alarm received" fires
 
@@ -2000,9 +2049,10 @@ It listens to exactly the events you choose as the target and fires once per ala
 
 - **"Alarm" only can leave out a real mission:** in the time window it counts as a scheduled test
   until the number x is exceeded. If in doubt, choose both events.
-- **Device, area and label** only cover visible entities. Without a scheduled test time the event
-  "Scheduled test" is hidden; "Simulate scheduled test" then only starts the automation if you choose
-  the event directly. The first time brings it in. With an area or a label, both events must belong to
+- **Device, area and label** only cover enabled and visible entities. Without a scheduled test time the
+  event "Scheduled test" is disabled, and there are no scheduled tests. The first time brings it in
+  without a change of the automation. If you hide an event yourself, the automation only starts if you
+  choose it directly. With an area or a label, both events must belong to
   it, through their device or on their own.
 - **Leaving out simulations:** the condition `{{ not trigger.simulated }}` skips "Simulate mission" and
   "Simulate scheduled test".
@@ -2027,32 +2077,40 @@ All entities belong to one device per entry (type service).
 | Entity | Kind | Behaviour |
 |---|---|---|
 | Alarm | Event | Event type `alarm` on every new mission, on a call above the number x and on "Simulate mission". It stays silent for a scheduled test. Target of the recommended [trigger "Alarm received"](#trigger-alarm-received) for automations. The attribute `simulated` is `true` for "Simulate mission", otherwise `false`. See [What triggers what?](#what-triggers-what) |
-| Scheduled test | Event | Event type `scheduled_test` on every scheduled test and on "Simulate scheduled test". **A real mission in the time window is reported here, too**, until the number x is exceeded. The attribute `simulated` is `true` for "Simulate scheduled test", otherwise `false`. Hidden while no time is set up. |
+| Scheduled test | Event | Event type `scheduled_test` on every scheduled test and on "Simulate scheduled test". **A real mission in the time window is reported here, too**, until the number x is exceeded. The attribute `simulated` is `true` for "Simulate scheduled test", otherwise `false`. Disabled while no time is set up. |
 | Mission active (earlier "Alarm active") | Binary sensor | On at a real mission and at "Simulate mission". Off after the reset time, with "Reset alarm", after a restart or reload. A scheduled test does not switch it on; only the call after the number x does. With the German interface the entity is `binary_sensor.ff_agent_einsatz_aktiv`; existing entries keep `binary_sensor.ff_agent_alarm_aktiv`. |
-| Scheduled test active | Binary sensor | On at a scheduled test and at "Simulate scheduled test". Off at the end of the time window, after 5 minutes for "Simulate scheduled test", with "Reset scheduled test", after a restart or reload. Hidden while no time is set up. |
+| Scheduled test active | Binary sensor | On at a scheduled test and at "Simulate scheduled test". Off at the end of the time window, after 5 minutes for "Simulate scheduled test", with "Reset scheduled test", after a restart or reload. Disabled while no time is set up. |
 | Last alarm | Sensor (timestamp) | Time of the last alarm counted as real. Scheduled tests and simulations do not count. Survives a restart. |
 | Total alarms | Sensor (counter) | Number of all alarms counted as real, starting at 0. See [Counting alarms](#counting-alarms). |
 | Alarms today, Alarms this month, Alarms this year | Sensor (counter) | The same count for the current day, month and year. Goes to 0 at midnight when the next period starts. |
 | Total accepted missions | Sensor (counter) | Number of counted alarms that you accepted through Home Assistant while "Mission active" was on. See [Counting accepted missions](#counting-accepted-missions). |
 | Accepted missions today, this month, this year | Sensor (counter) | Three sensors with the same count for the current day, month and year. What counts is the time of the alarm, not of the reply. |
-| Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Hidden while no time is set up. |
-| Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Hidden while its time is missing. |
+| Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Disabled while no time is set up. |
+| Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Disabled while its time is missing. |
 | Last reply | Sensor | `Accepted`, `Declined` or `Failed` |
 | Mode of transport | Select | "Car", "On foot" or "Bicycle": what is sent when you accept. The choice stays until you change it. See [Choosing the mode of transport](#choosing-the-mode-of-transport). |
 | Accept | Button | Accepts with the chosen mode of transport and optionally the location |
 | Decline | Button | Declines |
 | Reset alarm | Button | Turns "Mission active" off right away and stops the reset time. "Last alarm" stays, and the 30-second window against duplicate alarms keeps running: a repeat of the same alarm does not turn "Mission active" on again, a new alarm afterwards does. Ends "Simulate mission" and lifts its lock. Without an active mission nothing happens, and nothing is sent to FF Agent. |
-| Reset scheduled test | Button | Turns "Scheduled test active" off right away, before the time window ends. Further calls are still counted. Ends "Simulate scheduled test" and lifts its lock. Without an active scheduled test nothing happens. Hidden while no time is set up. |
+| Reset scheduled test | Button | Turns "Scheduled test active" off right away, before the time window ends. Further calls are still counted. Ends "Simulate scheduled test" and lifts its lock. Without an active scheduled test nothing happens. Disabled while no time is set up. |
 | Simulate mission | Button | Triggers a mission in Home Assistant only, so you can test your automations. Accepting and declining are blocked until it ends. Category diagnostic. See [Testing automations](#testing-automations). |
-| Simulate scheduled test | Button | Triggers a scheduled test in Home Assistant only, for 5 minutes. Otherwise like "Simulate mission". Category diagnostic. Hidden while no time is set up. |
+| Simulate scheduled test | Button | Triggers a scheduled test in Home Assistant only, for 5 minutes. Otherwise like "Simulate mission". Category diagnostic. Disabled while no time is set up. |
 | Alarm path connected | Binary sensor | On if Home Assistant can receive on the alarm path that is set up, off during an outage, unknown with an own address. Does not check the setup in FF Agent. Category diagnostic. Hidden while no alarm path is set up. See [Alarm path connected](#alarm-path-connected). |
 
-There are 26 entities. Without a scheduled test time, eight of them are **hidden**, not disabled:
-the event "Scheduled test", "Scheduled test active", "Last scheduled test", the three calls sensors, "Reset scheduled test" and
-"Simulate scheduled test". The filter for hidden entities is under *Settings → Devices & services →
-Entities*. The first time brings in the other scheduled-test entities, and each time brings its
-calls sensor. Deleting the last time hides them again; "Last scheduled test" keeps its value. What
-you have hidden yourself stays hidden.
+There are 26 entities. Without a scheduled test time, eight of them are **disabled**: the event
+"Scheduled test", "Scheduled test active", "Last scheduled test", the three calls sensors, "Reset
+scheduled test" and "Simulate scheduled test". "Simulate mission" is always enabled.
+
+- **Automatic:** the first time enables the scheduled-test entities, and each time its calls sensor.
+  Deleting the last time disables them again.
+- **What you disabled or hid yourself stays that way**, also with a new time.
+- **Enabling by hand** works without a time, too, and survives a restart. If you add a time after that
+  and delete it again, these entities are disabled as well.
+- **Finding them:** *Settings → Devices & services → Entities*, and let the filter show disabled
+  entities.
+
+> **Do not disable the event "Scheduled test" while a time is set up.** Otherwise no event at all
+> fires in the time window, **not even for a real mission**, until the number x is exceeded.
 
 Entity IDs start with the name of the entry, for example `event.ff_agent_alarm`. The rest
 depends on the name and the language (with the German interface, for example,
@@ -2193,7 +2251,7 @@ triggers:
 ```
 
 - **Target (required):** the event "Alarm", "Scheduled test" or both, also of several people. Device,
-  area and label work as well and cover both, as long as they are not hidden. It fires once per
+  area and label work as well and cover both, as long as they are not hidden or disabled. It fires once per
   alarm, with several people once per person.
 - **The choice decides about the kind of alarm.** "Alarm" stands for missions, "Scheduled test" for
   scheduled tests. There is no further setting. See the table under
@@ -2276,8 +2334,8 @@ through the "Entry" selector.
     [Testing automations](#testing-automations).
   - `kind` (optional): `mission` (Mission, default) turns on "Mission active" and fires the event
     "Alarm". `scheduled_test` (Scheduled test) turns on "Scheduled test active" for 5 minutes and
-    fires the event "Scheduled test". The kind `scheduled_test`
-    also works without a time set up.
+    fires the event "Scheduled test". Without a time set up this event
+    is disabled: then you get an error and nothing changes.
 
 The reply refers to the **current mission** in FF Agent. Accept and decline only work if the
 person was alerted for this mission (as in the FF Agent app). If it fails, the buttons and
@@ -2442,9 +2500,9 @@ replace the content with the YAML and save.
 - Older entries keep their old IDs, for example `binary_sensor.ff_agent_alarm_active`.
 - Find your IDs under *Settings → Devices & services → FF Agent → device*.
 
-**Without a scheduled test time** the scheduled-test entities are only hidden, a card still shows
-them. In that case delete the card "Scheduled test" and the button "Simulate scheduled test". Without
-an alarm path set up, remove the row "Alarm path connected".
+**Without a scheduled test time** the scheduled-test entities are disabled. The card "Scheduled test"
+and the button "Simulate scheduled test" then hide themselves through `visibility` and appear with the
+first time. If you still see them, or "Entity not found", delete both parts. Without an alarm path set up, remove the row "Alarm path connected".
 
 ```yaml
 type: vertical-stack
@@ -2540,6 +2598,10 @@ cards:
         name: Last scheduled test
       - entity: button.ff_agent_reset_scheduled_test
         name: Reset scheduled test
+    visibility:
+      - condition: state
+        entity: binary_sensor.ff_agent_scheduled_test_active
+        state: ["on", "off"]
   - type: markdown
     content: >-
       **Simulations, in Home Assistant only.** Nothing is sent to FF Agent, but your automations
@@ -2572,6 +2634,10 @@ cards:
             text: Start the simulation? Your automations really run.
         hold_action:
           action: none
+        visibility:
+          - condition: state
+            entity: binary_sensor.ff_agent_scheduled_test_active
+            state: ["on", "off"]
 ```
 
 The confirmation only applies to these dashboard buttons. The device page and automations send
@@ -2592,6 +2658,10 @@ real path and count in Home Assistant like every other call from FF Agent.
 - **Trigger it:** the buttons "Simulate mission" or "Simulate scheduled test" (category diagnostic,
   on the device page) or the action `ff_agent.simulate_alarm` with the entry of the person. The
   field `kind` chooses mission (default) or scheduled test.
+- **"Simulate scheduled test" needs a time.** Without one, the button and the event "Scheduled test"
+  are disabled, and no automation would start. The action then reports "No time for a scheduled test is
+  set up …"; nothing changes, and you can still accept and decline. After adding a time, wait 30
+  seconds before you test. "Simulate mission" always works.
 - **What happens:** "Simulate mission" fires the event "Alarm", "Simulate scheduled test" the event
   "Scheduled test", both with the attribute `simulated: true`. The reset time does not apply to
   "Simulate scheduled test". For a comparison with real alarms see
@@ -2742,7 +2812,7 @@ start with the name of the entry in lower case and with underscores. With the de
 list the IDs individually under `entities:`. This is how you find them: *Settings → Devices
 & services → FF Agent → device → entities*, or *Settings → Entities* with a search for the
 name of the entry. There are 26 entities (three binary sensors, two events, one select, 14
-sensors, six buttons; eight of them are hidden without a scheduled test time).
+sensors, six buttons; eight of them are disabled without a scheduled test time).
 
 ## Known limitations
 
@@ -2754,7 +2824,8 @@ sensors, six buttons; eight of them are hidden without a scheduled test time).
   diagnostics).
 - A restart, a reload, saving the options and a reconfigure reset "Mission active" and "Scheduled
   test active". Only "Last alarm", "Last scheduled test" and the counters of the times are
-  restored. Saving the options or a time switches both states off; the counters stay.
+  restored. Saving the options or a time switches both states off; the counters stay. After a new
+  time this happens once more about 30 seconds later.
 - Scheduled tests: a real mission in the time window counts as a scheduled test up to the number
   x. This is a technical limit, because FF Agent provides no mission data. Automations only on
   "Alarm" or "Mission active" do not start then.
@@ -2876,6 +2947,8 @@ someone triggered it (for example an automation).
 **"A test from Home Assistant is running, so nothing was sent to FF Agent.":** This is intended while the test runs. End it with "Reset alarm" (for "Simulate mission") or "Reset scheduled test" (for "Simulate scheduled test"), then you can accept or decline again.
 
 **"A real alarm is active.":** A test is only possible once "Mission active" is off.
+
+**"No time for a scheduled test is set up …":** "Simulate scheduled test" needs a time, otherwise no automation would start. Add one under *Configure → Regular tests*, wait 30 seconds and test then. Or enable the event "Scheduled test" by hand.
 
 **"A scheduled test from FF Agent is running.":** You can start your own test after the end of the time window.
 

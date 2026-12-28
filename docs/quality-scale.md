@@ -5,7 +5,8 @@ Stand 2026-10-17, PR 6 (`261017-mvp-6-doku-qualitaet`); Nachweise zu den Actions
 (`261226-blueprints`); geplante Probealarme ergänzt am 2026-12-27
 (`261227-probealarm-zeitfenster`); Sensor „Alarmweg verbunden“ ergänzt am 2026-12-27
 (`261226-verbindungssensor`); Select „Verkehrsmittel“ ergänzt am 2026-12-27
-(`261017-zusage-standort-transport`).
+(`261017-zusage-standort-transport`); deaktivierte Probealarm-Entitäten ergänzt am 2026-12-28
+(`261228-probealarm-deaktivieren`).
 
 **Quelle der Regelliste:** <https://contributors.home-assistant.io/core/quality-scale/rules/>,
 abgerufen am 2026-10-17 und vom Projektleiter geprüft. Die Liste umfasst 54 Regeln (Bronze
@@ -76,7 +77,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `dynamic-devices` | exempt | Ein festes Gerät je Eintrag |
 | `entity-category` | todo | Die Buttons „Einsatz testen“ und „Probealarm testen“ sowie die Sensoren für die Eingänge je Termin und „Alarmweg verbunden“ sind `diagnostic` (`button.py`, `sensor.py`, `binary_sensor.py`, `tests/test_button.py`, `tests/test_alarm_path.py`). Offen: Prüfen, ob „Letzte Rückmeldung“ als `diagnostic` eingestuft werden soll |
 | `entity-device-class` | done | `sensor.py`: `TIMESTAMP` und `ENUM`; `binary_sensor.py`: `CONNECTIVITY` („Alarmweg verbunden“) |
-| `entity-disabled-by-default` | exempt | Keine selten gebrauchten Entitäten. Entitäten zu nicht eingerichteten Probealarm-Terminen sind versteckt statt deaktiviert (`architektur.md`). |
+| `entity-disabled-by-default` | done | Die acht Probealarm-Entitäten sind ohne passenden Termin deaktiviert und werden mit dem Termin aktiviert (`entity.py`, `_async_follow_schedules` in `__init__.py`, `architektur.md`); `tests/test_scheduled_tests.py`. Alle übrigen Entitäten ändern sich selten und werden gebraucht. |
 | `entity-translations` | done | `translation_key` je Entität, `translations/de.json` und `en.json`; `tests/test_metadata.py` (gleiche Schlüssel) |
 | `exception-translations` | done | Abschnitt `exceptions` in den Übersetzungen, genutzt in `reply.py` und `alarm.py` |
 | `icon-translations` | done | `icons.json` |

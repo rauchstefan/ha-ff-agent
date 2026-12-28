@@ -2,7 +2,7 @@
 
 If the number of calls in a running window got lost, a real alarm after the test calls
 would count as a test. So it is stored, together with the schedules that were set up
-at the last start (needed to notice a change, see the visibility of the entities).
+at the last start (needed to notice a change, which enables or disables entities).
 The chosen mode of transport is kept here as well, because it has no time limit, and so
 are the numbers of real alarms and of the accepted ones: in total and in the last day,
 month and year with one.

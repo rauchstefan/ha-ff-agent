@@ -49,7 +49,7 @@ custom_components/ff_agent/
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
   alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
   schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
-  entry_store.py     Zähler je Termin, Merker für die Sichtbarkeit, gewähltes Verkehrsmittel, Zahl der Alarme und der Zusagen in .storage
+  entry_store.py     Zähler je Termin, zuletzt eingerichtete Termine, gewähltes Verkehrsmittel, Zahl der Alarme und der Zusagen in .storage
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
   transport.py       TransportSelection: gewähltes Verkehrsmittel, sonst Standard der Optionen
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
@@ -120,7 +120,7 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 |---|---|---|---|
 | Binary-Sensor „Einsatz aktiv“ (bis 1.0.0 „Alarm aktiv“, Key unverändert) | `alarm` | an beim echten Alarm; aus nach der Rücksetzzeit (Option, Standard 30 min); nach einem Neustart **oder Reload** aus (der AlarmManager startet leer, auch das Dedup-Fenster) | Zustand |
 | Event „Alarm“ | `alarm` | Event-Typ `alarm` je neuem echten Alarm und bei „Einsatz testen“; Attribut `simulated` (selbst ausgelöst); primärer Trigger; siehe „Zwei Ereignisse“ | Zeitstempel, `event_type`, `simulated` |
-| Event „Probealarm“ (V) | `scheduled_test` | Event-Typ `scheduled_test` je geplantem Probealarm, auch bei einem echten Einsatz im Zeitfenster bis zur Zahl, und bei „Probealarm testen“; Attribut `simulated` | Zeitstempel, `event_type`, `simulated` |
+| Event „Probealarm“ (D) | `scheduled_test` | Event-Typ `scheduled_test` je geplantem Probealarm, auch bei einem echten Einsatz im Zeitfenster bis zur Zahl, und bei „Probealarm testen“; Attribut `simulated` | Zeitstempel, `event_type`, `simulated` |
 | Sensor „Letzter Alarm“ | `last_alarm` | nur echte Alarme; `TIMESTAMP`, wird nach einem Neustart wiederhergestellt | Zeitstempel |
 | Sensor „Alarme gesamt“ | `alarms_total` | Zahl der echten Alarme; `TOTAL_INCREASING`; Wert aus dem Store; siehe „Alarme zählen“ | Zahl |
 | Sensoren „Alarme heute / diesen Monat / dieses Jahr“ | `alarms_day`, `alarms_month`, `alarms_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset`; ab Mitternacht 0 | Zahl, `last_reset` |
@@ -132,15 +132,15 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
 | Button „Alarm zurücksetzen“ | `reset_alarm` | schaltet „Einsatz aktiv“ sofort aus, stoppt den Timer; `last_alarm` bleibt, das Dedup-Fenster läuft weiter; ohne aktiven Alarm passiert nichts; kein Aufruf an FF Agent | Zeitstempel |
 | Button „Einsatz testen“ | `simulate_alarm` | simuliert einen Einsatz, nur in Home Assistant; `EntityCategory.DIAGNOSTIC`; Fehler, solange ein Alarm von FF Agent aktiv ist; kein Aufruf an FF Agent | Zeitstempel |
-| Binary-Sensor „Probealarm aktiv“ (V) | `scheduled_test` | an beim geplanten Probealarm; aus am Ende des Zeitfensters; nach Neustart oder Reload aus | Zustand |
-| Sensor „Letzter Probealarm“ (V) | `last_scheduled_test` | `TIMESTAMP`, wird wiederhergestellt; Tests von Hand ändern ihn nicht | Zeitstempel |
-| Sensoren „Eingänge beim letzten Probealarm (Termin 1..3)“ (V) | `scheduled_test_calls_<n>` | alle Eingänge im letzten Zeitfenster des Termins, auch Wiederholungen und echte; `DIAGNOSTIC`; Wert aus dem Store | Zahl |
-| Button „Geplanten Probealarm zurücksetzen“ (V) | `reset_scheduled_test` | schaltet „Probealarm aktiv“ aus; Zähler und „Einsatz aktiv“ bleiben | Zeitstempel |
-| Button „Probealarm testen“ (V) | `simulate_scheduled_test` | simuliert einen geplanten Probealarm für 5 Minuten; `DIAGNOSTIC`; sonst wie „Einsatz testen“ | Zeitstempel |
+| Binary-Sensor „Probealarm aktiv“ (D) | `scheduled_test` | an beim geplanten Probealarm; aus am Ende des Zeitfensters; nach Neustart oder Reload aus | Zustand |
+| Sensor „Letzter Probealarm“ (D) | `last_scheduled_test` | `TIMESTAMP`, wird wiederhergestellt; Tests von Hand ändern ihn nicht | Zeitstempel |
+| Sensoren „Eingänge beim letzten Probealarm (Termin 1..3)“ (D) | `scheduled_test_calls_<n>` | alle Eingänge im letzten Zeitfenster des Termins, auch Wiederholungen und echte; `DIAGNOSTIC`; Wert aus dem Store | Zahl |
+| Button „Geplanten Probealarm zurücksetzen“ (D) | `reset_scheduled_test` | schaltet „Probealarm aktiv“ aus; Zähler und „Einsatz aktiv“ bleiben | Zeitstempel |
+| Button „Probealarm testen“ (D) | `simulate_scheduled_test` | simuliert einen geplanten Probealarm für 5 Minuten; `DIAGNOSTIC`; sonst wie „Einsatz testen“ | Zeitstempel |
 | Binary-Sensor „Alarmweg verbunden“ (W) | `alarm_path_connected` | Seite von Home Assistant empfangsbereit; `CONNECTIVITY`, `DIAGNOSTIC`; bei eigener Adresse nie an, sondern unbekannt; Attribute `alarm_path` und `reason`; siehe „Zustand des Alarmwegs“ | Zustand, `alarm_path`, `reason` |
 
-(V): versteckt, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
-eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem sind versteckt“. Insgesamt sind es
+(D): deaktiviert, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
+eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem“. Insgesamt sind es
 26 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
@@ -312,22 +312,50 @@ Attribut `scheduled_test` gibt es nicht mehr. Beide Entitäten hören auf `SIGNA
 **Folge:** Ein echter Einsatz im Zeitfenster meldet sich nur über „Probealarm“. Wer nur auf „Alarm“
 hört, verpasst ihn, bis die Zahl überschritten ist. Darauf weisen Dialoge, Blueprints und README hin.
 
-## Entitäten zu nicht Konfiguriertem sind versteckt
+## Entitäten zu nicht Konfiguriertem
 
-**Verbindlicher Grundsatz, auch für künftige Entitäten** (Entscheidung des Nutzers,
-2026-12-27): Gehört eine Entität zu etwas, das der Nutzer nicht eingerichtet hat, wird sie
-angelegt, aber versteckt (`hidden_by: integration`), nicht deaktiviert.
+**Verbindlicher Grundsatz, auch für künftige Entitäten** (Entscheidung des Nutzers, 2026-12-28,
+Plan `docs/plaene/261228-testfeedback.md`, PR 2): Gehört eine Entität zu etwas, das der Nutzer nicht
+eingerichtet hat, wird sie angelegt, aber **deaktiviert** (`disabled_by: integration`).
 
-- Beim ersten Anlegen entscheidet `entity_registry_visible_default`.
-- Danach ändert `_async_follow_schedules` (`__init__.py`) die Sichtbarkeit nur, wenn sich
-  die eingerichteten Termine seit dem letzten Laden geändert haben. Einrichten blendet ein,
-  Löschen versteckt.
-- „Alarmweg verbunden“ ist beim Anlegen versteckt, wenn kein Alarmweg eingerichtet ist
-  (`no_external_address`). Sobald es einen gibt, blendet `AlarmPathMonitor` ihn ein und die
-  Integration versteckt ihn **nie wieder**: Fällt die externe Adresse weg, ist das ein Ausfall
-  und muss sichtbar bleiben.
-- Was der Nutzer selbst versteckt hat (`hidden_by: user`), bleibt unverändert. Was er
-  eingeblendet hat, bleibt bis zur nächsten Änderung der Termine sichtbar.
+**Ausnahme „Alarmweg verbunden“:** Er wird **versteckt** statt deaktiviert. Ein Alarmweg kann im
+laufenden Betrieb dazukommen, etwa mit einer externen Adresse. Einblenden geht ohne Neuladen,
+Aktivieren bräuchte immer eins. Sobald es einen Alarmweg gibt, blendet `AlarmPathMonitor` ihn ein und
+versteckt ihn **nie wieder**: Fällt die externe Adresse weg, ist das ein Ausfall und muss sichtbar
+bleiben.
+
+**Probealarm-Entitäten:** Fünf hängen daran, ob es überhaupt einen Termin gibt (`SCHEDULE_ENTITIES`),
+die drei Eingangs-Sensoren am eigenen Termin. Beim ersten Anlegen entscheidet
+`entity_registry_enabled_default`; das wirkt nicht auf vorhandene Einträge. Danach ändert
+`_async_follow_schedules` (`__init__.py`) die Registry, vor dem Laden der Plattformen und nur bei
+einem Wechsel der Termine seit dem letzten Laden:
+
+| Wechsel | `disabled_by` vorher | Aktion |
+|---|---|---|
+| Termin eingerichtet | `integration` | aktivieren |
+| Termin gelöscht | leer | deaktivieren (`integration`) |
+| beides | `user` oder anderer Wert | nichts |
+| kein Wechsel | beliebig | nichts |
+
+- **Die Wahl des Nutzers bleibt:** Von ihm Deaktiviertes und Verstecktes ändert die Integration nie.
+  Ohne Termin von Hand Aktiviertes bleibt über Reload und Neustart aktiv. Home Assistant speichert
+  aber nicht, wer aktiviert hat: Das Löschen eines später angelegten Termins deaktiviert auch das.
+- **Umstellung:** Unveröffentlichte Stände haben diese Entitäten versteckt. Bei `hidden_by:
+  integration` wird die Markierung geleert und ohne Termin stattdessen deaktiviert.
+- **Fallstrick Rest-Zustand:** Beim Entladen schreibt Home Assistant `unavailable`. Wird die Entität
+  erst danach deaktiviert, bliebe das bis zum Neustart stehen, deshalb `hass.states.async_remove`.
+- **Fallstrick 30 Sekunden:** Home Assistant bemerkt das Aktivieren (`EntityRegistryDisabledHandler`)
+  und lädt den Eintrag 30 s später noch einmal, zusätzlich zum Neuladen durch das Speichern. Das
+  passiert nach jedem neuen Termin, nicht beim Ändern, Löschen, Umstellen oder Neustart. Der zweite
+  Durchlauf sieht keinen Wechsel, also keine Schleife. Ein Alarm in diesen 30 s wird wie bei jedem
+  Neuladen zurückgesetzt, die Zähler der Eingänge bleiben. Das ist hingenommen und steht im
+  Termin-Dialog und in der README.
+- **„Letzter Probealarm“:** Home Assistant hält den Wert einer entfernten Entität 7 Tage. Kommt in
+  dieser Zeit ein neuer Termin, erscheint er wieder, sonst `unknown`.
+- **Keine Logik hängt an einer Entität:** Einordnung, Zahl, Zähler und Rückmeldung laufen weiter,
+  auch wenn der Nutzer alle Probealarm-Entitäten deaktiviert. Deaktiviert er aber das Event
+  „Probealarm“ trotz Termin, meldet im Zeitfenster kein Event, auch nicht bei einem echten Einsatz
+  bis zur Zahl. Davor warnt die README.
 
 ## Selbst ausgelöste Tests
 
@@ -348,6 +376,7 @@ an und zählen wie jeder andere Eingang.
 |---|---|
 | Test, nichts aktiv | Event der passenden Entität mit `simulated: true`, passender Zustand an, Zusage und Absage gesperrt |
 | Test während eines Tests | Neues Event, die Zeit beginnt neu; die andere Art endet vorher |
+| „Probealarm testen“ ohne Termin und mit deaktiviertem Event „Probealarm“ | `ServiceValidationError` (`scheduled_test_not_set_up`), nichts ändert sich: Keine Automation würde starten, Zusagen wären aber gesperrt. Mit Termin oder von Hand aktiviertem Event läuft der Test. Die Fehler der nächsten Zeile haben Vorrang |
 | Test während eines Alarms von FF Agent | `ServiceValidationError` (`real_alarm_active` bzw. `scheduled_test_active`), nichts ändert sich |
 | Eingang von FF Agent während eines Tests | Gewinnt immer: keine Dedup-Prüfung, Sperre weg; der Zustand des Tests geht aus, der des Eingangs an |
 
@@ -372,8 +401,9 @@ fremde Event-Entitäten filtert er über die Registry heraus.
   Option `alarm_type` ist entfallen und macht die Konfiguration ungültig, damit niemand glaubt, sie
   wirke noch. Selbst ausgelöste Tests feuern immer, passend zu ihrer Art; wer sie auslassen will,
   prüft `trigger.simulated`.
-- **Gerät, Bereich, Label:** Home Assistant lässt versteckte Entitäten dabei aus. Ohne Termin gehört
-  „Probealarm“ also nicht dazu, direkt gewählt immer.
+- **Gerät, Bereich, Label:** Home Assistant lässt versteckte und deaktivierte Entitäten dabei aus. Ohne
+  Termin gehört „Probealarm“ also nicht dazu. Mit dem ersten Termin feuert der Auslöser auch dafür,
+  ohne dass die Automation neu geladen wird; das Aktivieren selbst feuert nicht.
 - **Daten:** `entity_id`, `simulated`, `scheduled_test` (aus dem Event-Typ), `from_state`,
   `to_state`. Fehlt `simulated`, gilt `false`. Die Daten landen im Automations-Trace; der Auslöser protokolliert
   nichts.
