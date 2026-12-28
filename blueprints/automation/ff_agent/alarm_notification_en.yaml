@@ -24,15 +24,18 @@ blueprint:
     min_version: 2026.3.0
   input:
     alarm_entity:
-      name: Alarm entity of the person
+      name: Events of the person
       description: >-
-        The event entity "Alarm" of the person who answers. The answer is sent for exactly
-        this person.
+        Select "Alarm" of the person who answers. If the notification should also come for
+        a scheduled test, select "Scheduled test" of the same person as well. **Without
+        it, a real mission in the time window stays silent, too**, until the set number of
+        calls is exceeded.
       selector:
         entity:
           filter:
             - integration: ff_agent
               domain: event
+          multiple: true
     notify_device:
       name: Phone of the person
       description: A device with the Home Assistant app.
@@ -135,17 +138,21 @@ conditions:
 
 variables:
   alarm_entity: !input alarm_entity
-  # The entry follows from the entity, so the reply always matches the alerted person.
-  entry_id: "{{ config_entry_id(alarm_entity) }}"
+  # The entry follows from the entity that fired, so the reply always matches the alerted
+  # person. Only a manual start has none, then the first selected entity counts. Older
+  # automations have stored a single entity instead of a list.
+  entry_id: >-
+    {{ config_entry_id(trigger.entity_id | default(
+         (alarm_entity if alarm_entity is list else [alarm_entity]) | first)) }}
   # A manual start counts like "Simulate mission".
   is_simulated: >-
     {{ trigger.to_state is not defined
        or (trigger.to_state is not none
            and trigger.to_state.attributes.get('simulated', false)) }}
-  # Without the attribute the alarm counts as real.
+  # Everything but the event "Scheduled test" counts as a mission.
   is_scheduled_test: >-
     {{ trigger.to_state is defined and trigger.to_state is not none
-       and trigger.to_state.attributes.get('scheduled_test', false) }}
+       and trigger.to_state.attributes.get('event_type') == 'scheduled_test' }}
   valid_minutes: !input valid_minutes
   alarm_title: !input alarm_title
   simulated_title_prefix: !input simulated_title_prefix

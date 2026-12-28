@@ -1,7 +1,7 @@
 blueprint:
   name: "FF Agent: Light on alarm"
   description: |-
-    Turns on lights for every new FF Agent alarm. It does not turn them off again.
+    Turns on lights for every new alarm of the selected events. It does not turn them off again.
     One automation is enough, also for several people.
 
     Unofficial community project, no replacement for the official alerting.
@@ -12,8 +12,11 @@ blueprint:
     min_version: 2026.3.0
   input:
     alarm_entities:
-      name: Alarm entities
-      description: The event entity "Alarm" of every person who should turn on the light.
+      name: Events
+      description: >-
+        Select "Alarm" of each person. If the automation should also run for a scheduled
+        test, select "Scheduled test" as well. **Without it, a real mission in the time
+        window stays silent, too**, until the set number of calls is exceeded.
       selector:
         entity:
           filter:
@@ -43,15 +46,6 @@ blueprint:
       default: true
       selector:
         boolean:
-    run_on_scheduled_test:
-      name: Also for a scheduled test
-      description: >-
-        Applies to the regular test times you set up and to "Simulate scheduled test".
-        **If this is off, it also stays silent for a real mission in that time window**,
-        until the number of calls you set is exceeded.
-      default: true
-      selector:
-        boolean:
     extra_conditions:
       name: Additional conditions
       description: Only if these conditions are met, for example only at night.
@@ -76,23 +70,21 @@ conditions:
   # That is not an alarm.
   - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
   - >-
-    {{ run_on_scheduled_test if is_scheduled_test
-       else (run_on_simulated or not is_simulated) }}
+    {{ is_scheduled_test or run_on_simulated or not is_simulated }}
   - condition: and
     conditions: !input extra_conditions
 
 variables:
   run_on_simulated: !input run_on_simulated
-  run_on_scheduled_test: !input run_on_scheduled_test
   # A manual start counts like "Simulate mission".
   is_simulated: >-
     {{ trigger.to_state is not defined
        or (trigger.to_state is not none
            and trigger.to_state.attributes.get('simulated', false)) }}
-  # Without the attribute the alarm counts as real.
+  # Everything but the event "Scheduled test" counts as a mission.
   is_scheduled_test: >-
     {{ trigger.to_state is defined and trigger.to_state is not none
-       and trigger.to_state.attributes.get('scheduled_test', false) }}
+       and trigger.to_state.attributes.get('event_type') == 'scheduled_test' }}
 
 actions:
   - action: light.turn_on

@@ -76,6 +76,7 @@ NTFY_RELOAD_CHANGES = frozenset({"entity_id", "disabled_by"})
 # counter of each test time follows its own schedule.
 SCHEDULE_ENTITIES: tuple[tuple[Platform, str], ...] = (
     (Platform.BINARY_SENSOR, KEY_SCHEDULED_TEST),
+    (Platform.EVENT, KEY_SCHEDULED_TEST),
     (Platform.SENSOR, KEY_LAST_SCHEDULED_TEST),
     (Platform.BUTTON, SERVICE_RESET_SCHEDULED_TEST),
     (Platform.BUTTON, KEY_SIMULATE_SCHEDULED_TEST),

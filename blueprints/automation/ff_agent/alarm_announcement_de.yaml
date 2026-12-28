@@ -1,7 +1,7 @@
 blueprint:
   name: "FF Agent: Durchsage bei Alarm"
   description: |-
-    Spricht bei jedem neuen FF-Agent-Alarm einen Text auf Lautsprechern.
+    Spricht bei jedem neuen Alarm der gewählten Ereignisse einen Text auf Lautsprechern.
     Eine Automation genügt, auch für mehrere Personen. Werden zwei Personen kurz
     nacheinander alarmiert, beginnt die Durchsage von vorn. Auch ein Probealarm einer
     zweiten Person kann eine laufende Durchsage abbrechen.
@@ -14,8 +14,12 @@ blueprint:
     min_version: 2026.3.0
   input:
     alarm_entities:
-      name: Alarm-Entitäten
-      description: Die Event-Entität "Alarm" jeder Person, für die die Durchsage läuft.
+      name: Ereignisse
+      description: >-
+        Wähle "Alarm" jeder Person. Soll die Automation auch beim geplanten Probealarm
+        laufen, wähle zusätzlich "Probealarm". **Ohne "Probealarm" bleibt es auch bei
+        einem echten Einsatz im Zeitfenster still**, bis die eingestellte Zahl an
+        Eingängen überschritten ist.
       selector:
         entity:
           filter:
@@ -62,15 +66,6 @@ blueprint:
       default: true
       selector:
         boolean:
-    run_on_scheduled_test:
-      name: Auch beim geplanten Probealarm
-      description: >-
-        Gilt für deine eingerichteten Probealarm-Zeiten und für "Probealarm testen".
-        **Ist das aus, bleibt es auch bei einem echten Einsatz in diesem Zeitfenster
-        still**, bis die eingestellte Zahl an Eingängen überschritten ist.
-      default: true
-      selector:
-        boolean:
     extra_conditions:
       name: Zusätzliche Bedingungen
       description: Nur wenn diese Bedingungen erfüllt sind, zum Beispiel nicht nachts.
@@ -95,14 +90,12 @@ conditions:
   # umbenannt. Das ist kein Alarm.
   - "{{ trigger.from_state is not none and trigger.to_state is not none }}"
   - >-
-    {{ run_on_scheduled_test if is_scheduled_test
-       else (run_on_simulated or not is_simulated) }}
+    {{ is_scheduled_test or run_on_simulated or not is_simulated }}
   - condition: and
     conditions: !input extra_conditions
 
 variables:
   run_on_simulated: !input run_on_simulated
-  run_on_scheduled_test: !input run_on_scheduled_test
   message: !input message
   simulated_prefix: !input simulated_prefix
   scheduled_prefix: !input scheduled_prefix
@@ -111,10 +104,10 @@ variables:
     {{ trigger.to_state is not defined
        or (trigger.to_state is not none
            and trigger.to_state.attributes.get('simulated', false)) }}
-  # Fehlt das Attribut, gilt der Alarm als echt.
+  # Alles außer dem Ereignis "Probealarm" gilt als Einsatz.
   is_scheduled_test: >-
     {{ trigger.to_state is defined and trigger.to_state is not none
-       and trigger.to_state.attributes.get('scheduled_test', false) }}
+       and trigger.to_state.attributes.get('event_type') == 'scheduled_test' }}
 
 actions:
   - action: tts.speak

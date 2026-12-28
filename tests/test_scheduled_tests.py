@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components import webhook
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -360,14 +360,25 @@ def _states(hass: HomeAssistant, entry: MockConfigEntry) -> tuple[str, str]:
     return _value(hass, entry, "alarm"), _value(hass, entry, "scheduled_test")
 
 
-def _event_attributes(hass: HomeAssistant, entry: MockConfigEntry) -> tuple[bool, bool]:
+def _event(hass: HomeAssistant, entry: MockConfigEntry, key: str) -> State:
+    """Return the state of the event entity "alarm" or "scheduled_test"."""
     entity_id = er.async_get(hass).async_get_entity_id(
-        "event", DOMAIN, f"{entry.entry_id}_alarm"
+        "event", DOMAIN, f"{entry.entry_id}_{key}"
     )
     assert entity_id is not None
     state = hass.states.get(entity_id)
     assert state is not None
-    return state.attributes["simulated"], state.attributes["scheduled_test"]
+    return state
+
+
+def _last_event(hass: HomeAssistant, entry: MockConfigEntry) -> tuple[str, bool]:
+    """Return the type of the last event and whether it was simulated."""
+    states = [_event(hass, entry, key) for key in ("alarm", "scheduled_test")]
+    last = max(
+        (state for state in states if state.state != "unknown"),
+        key=lambda state: datetime.fromisoformat(state.state),
+    )
+    return last.attributes["event_type"], last.attributes["simulated"]
 
 
 async def _call_webhook(hass: HomeAssistant) -> int:
@@ -427,8 +438,10 @@ async def test_five_calls_through_both_sources(
         await call(hass)
         assert _value(hass, entry, "scheduled_test_calls_1") == str(number)
         assert _states(hass, entry) == ("off", "on")
-        assert _event_attributes(hass, entry) == (False, True)
+        assert _last_event(hass, entry) == ("scheduled_test", False)
     assert not calls
+    assert _event(hass, entry, "alarm").state == "unknown"
+    last_test_event = _event(hass, entry, "scheduled_test").state
     assert _value(hass, entry, "last_alarm") == "unknown"
     last_test = _value(hass, entry, "last_scheduled_test")
     assert last_test == _at(2).isoformat()
@@ -438,7 +451,8 @@ async def test_five_calls_through_both_sources(
 
     assert len(calls) == 1
     assert _states(hass, entry) == ("on", "on")
-    assert _event_attributes(hass, entry) == (False, False)
+    assert _last_event(hass, entry) == ("alarm", False)
+    assert _event(hass, entry, "scheduled_test").state == last_test_event
     assert _value(hass, entry, "scheduled_test_calls_1") == "5"
     assert _value(hass, entry, "last_alarm") == _at(10).isoformat()
     assert _value(hass, entry, "last_scheduled_test") == last_test
@@ -541,7 +555,7 @@ async def test_both_simulations(
     action: bool,
     scheduled_test: bool,
 ) -> None:
-    """Right state and attributes; nothing is sent until the simulation is over."""
+    """Right state and event; nothing is sent until the simulation is over."""
     aioclient_mock.get(ACCEPT_URL)
     # Also without a regular test time.
     await async_setup_entry(hass, mock_config_entry)
@@ -557,7 +571,9 @@ async def test_both_simulations(
 
     active = ("off", "on") if scheduled_test else ("on", "off")
     assert _states(hass, entry) == active
-    assert _event_attributes(hass, entry) == (True, scheduled_test)
+    fired, silent = ("alarm", "scheduled_test")[:: -1 if scheduled_test else 1]
+    assert _last_event(hass, entry) == (fired, True)
+    assert _event(hass, entry, silent).state == "unknown"
     assert _value(hass, entry, "last_alarm") == "unknown"
     assert _value(hass, entry, "last_scheduled_test") == "unknown"
     with pytest.raises(ServiceValidationError) as error:
@@ -682,13 +698,24 @@ async def test_changes_in_a_running_window(
 
 
 def _hidden(hass: HomeAssistant, entry: MockConfigEntry) -> set[str]:
-    """Return the keys of all hidden entities of the entry."""
+    """Return the keys of all hidden entities of the entry.
+
+    A binary sensor and an event share the key "scheduled_test"; both follow the times.
+    """
     registry = er.async_get(hass)
-    return {
-        entity.unique_id.removeprefix(f"{entry.entry_id}_")
+    hidden = [
+        entity
         for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
         if entity.hidden_by is not None
+    ]
+    keys = [entity.unique_id.removeprefix(f"{entry.entry_id}_") for entity in hidden]
+    shared = {
+        entity.domain
+        for entity, key in zip(hidden, keys, strict=True)
+        if key == "scheduled_test"
     }
+    assert shared in (set(), {"binary_sensor", "event"})
+    return set(keys)
 
 
 # With an alarm path, so that only the test times decide.

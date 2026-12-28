@@ -225,7 +225,7 @@
       },
       "test_schedules": {
         "title": "FF Agent: Regelmäßige Probealarme",
-        "description": "{schedules}\n\nAlarme von FF Agent zu diesen Zeiten schalten „Probealarm aktiv“ statt „Einsatz aktiv“. Du kannst bis zu drei Termine anlegen.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\nEin Probealarm kann mehrere Eingänge auslösen, zum Beispiel einen je Gruppe. Wie viele es sind, hängt von FF Agent und deiner Leitstelle ab. Je Termin kannst du festlegen, wie viele Eingänge als Probealarm gelten; jeder weitere gilt dann als echter Einsatz.",
+        "description": "{schedules}\n\nAlarme von FF Agent zu diesen Zeiten schalten „Probealarm aktiv“ statt „Einsatz aktiv“. Du kannst bis zu drei Termine anlegen.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\nDas Ereignis „Alarm“ bleibt dabei still, stattdessen meldet sich das Ereignis „Probealarm“. Automationen, die auch dann laufen sollen, brauchen beide.\n\nEin Probealarm kann mehrere Eingänge auslösen, zum Beispiel einen je Gruppe. Wie viele es sind, hängt von FF Agent und deiner Leitstelle ab. Je Termin kannst du festlegen, wie viele Eingänge als Probealarm gelten; jeder weitere gilt dann als echter Einsatz.",
         "menu_options": {
           "add_schedule": "Termin hinzufügen",
           "edit_schedule": "Termin ändern",
@@ -234,7 +234,7 @@
       },
       "add_schedule": {
         "title": "FF Agent: Termin hinzufügen",
-        "description": "Alarme von FF Agent in diesem Zeitfenster gelten als Probealarm. Wähle es etwas länger als nötig: Ein Nachzügler nach dem Ende gilt als echter Einsatz.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
+        "description": "Alarme von FF Agent in diesem Zeitfenster gelten als Probealarm. Wähle es etwas länger als nötig: Ein Nachzügler nach dem Ende gilt als echter Einsatz.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\nDas Ereignis „Alarm“ bleibt dabei still, stattdessen meldet sich das Ereignis „Probealarm“. Automationen, die auch dann laufen sollen, brauchen beide.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
         "data": {
           "frequency": "Häufigkeit",
           "weekday": "Wochentag",
@@ -254,7 +254,7 @@
       },
       "edit_schedule": {
         "title": "FF Agent: Termin ändern",
-        "description": "Alarme von FF Agent in diesem Zeitfenster gelten als Probealarm. Wähle es etwas länger als nötig: Ein Nachzügler nach dem Ende gilt als echter Einsatz.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
+        "description": "Alarme von FF Agent in diesem Zeitfenster gelten als Probealarm. Wähle es etwas länger als nötig: Ein Nachzügler nach dem Ende gilt als echter Einsatz.\n\n**Auch ein echter Einsatz in diesem Zeitfenster gilt als Probealarm.** Home Assistant bekommt keine Einsatzdaten und kann beides nicht unterscheiden. Prüfe im Zweifel FF Agent oder deinen Meldeempfänger. Zusagen und Absagen gehen wie bei jedem Alarm an FF Agent.\n\nDas Ereignis „Alarm“ bleibt dabei still, stattdessen meldet sich das Ereignis „Probealarm“. Automationen, die auch dann laufen sollen, brauchen beide.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
         "data": {
           "frequency": "Häufigkeit",
           "weekday": "Wochentag",
@@ -358,9 +358,19 @@
           },
           "simulated": {
             "name": "Selbst ausgelöster Test"
+          }
+        }
+      },
+      "scheduled_test": {
+        "name": "Probealarm",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "scheduled_test": "Probealarm"
+            }
           },
-          "scheduled_test": {
-            "name": "Geplanter Probealarm"
+          "simulated": {
+            "name": "Selbst ausgelöster Test"
           }
         }
       }
@@ -446,13 +456,6 @@
     }
   },
   "selector": {
-    "alarm_type": {
-      "options": {
-        "all": "Einsatz und Probealarm",
-        "mission": "Nur Einsatz",
-        "scheduled_test": "Nur Probealarm"
-      }
-    },
     "alarm_source": {
       "options": {
         "webhook": "Über Home Assistant Cloud oder eine eigene Internetadresse (empfohlen). Voraussetzung: ein Abo für Home Assistant Cloud oder eine aus dem Internet erreichbare Adresse deines Home Assistant (IP-Adresse oder Domain).",
@@ -562,7 +565,7 @@
         },
         "kind": {
           "name": "Art",
-          "description": "Einsatz schaltet „Einsatz aktiv“, Probealarm schaltet für 5 Minuten „Probealarm aktiv“. Ohne Angabe gilt Einsatz."
+          "description": "Einsatz löst das Ereignis „Alarm“ aus und schaltet „Einsatz aktiv“ ein. Probealarm löst das Ereignis „Probealarm“ aus und schaltet für 5 Minuten „Probealarm aktiv“ ein. Ohne Angabe gilt Einsatz."
         }
       }
     },
@@ -580,13 +583,7 @@
   "triggers": {
     "alarm_received": {
       "name": "Alarm eingegangen",
-      "description": "Startet bei jedem neuen Alarm, auch bei einem Test aus Home Assistant. Neuladen und Neustart lösen ihn nicht aus.",
-      "fields": {
-        "alarm_type": {
-          "name": "Art des Alarms",
-          "description": "Im Zeitfenster eines geplanten Probealarms gilt auch ein echter Einsatz als Probealarm. „Nur Einsatz“ bleibt dann still, bis die eingestellte Zahl an Eingängen überschritten ist."
-        }
-      }
+      "description": "Startet bei jedem neuen Alarm der gewählten Ereignisse, auch bei einem Test aus Home Assistant. „Alarm“ meldet Einsätze, „Probealarm“ alles, was im Zeitfenster eines Termins als Probealarm gilt, auch einen echten Einsatz. Neuladen und Neustart lösen ihn nicht aus."
     }
   },
   "issues": {

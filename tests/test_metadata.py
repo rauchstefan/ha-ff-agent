@@ -14,8 +14,6 @@ from homeassistant.util import yaml as yaml_util
 
 from custom_components.ff_agent.alarm_path import AlarmPath, PathReason
 from custom_components.ff_agent.const import (
-    ALARM_TYPES,
-    CONF_ALARM_TYPE,
     DOMAIN,
     FREQUENCIES,
     LOCATION_SOURCES,
@@ -427,6 +425,7 @@ def test_alarm_path_sensor_has_texts_and_icons(language: str, name: str) -> None
 # The entities of regular tests: platform -> keys.
 SCHEDULED_TEST_ENTITIES = {
     "binary_sensor": ["scheduled_test"],
+    "event": ["scheduled_test"],
     "sensor": [
         "last_scheduled_test",
         *(f"scheduled_test_calls_{slot}" for slot in SCHEDULE_SLOTS),
@@ -446,25 +445,43 @@ def test_regular_tests_have_names_and_icons(language: str) -> None:
         for key in keys:
             assert icons["entity"][platform][key]["default"].startswith("mdi:")
     assert icons["services"]["reset_scheduled_test"]["service"].startswith("mdi:")
-    attributes = entities["event"]["alarm"]["state_attributes"]
-    assert attributes["scheduled_test"]["name"]
+    # Both events have the same attribute, and the event type is named like its entity.
+    for key in ("alarm", "scheduled_test"):
+        event = entities["event"][key]
+        attributes = event["state_attributes"]
+        assert set(attributes) == {"event_type", "simulated"}
+        assert attributes["event_type"]["state"] == {key: event["name"]}
 
 
 @pytest.mark.parametrize(
-    ("language", "risk", "groups"),
+    ("language", "risk", "groups", "silent"),
     [
-        ("en", "**A real mission in this time window counts as a", "one per group"),
-        ("de", "**Auch ein echter Einsatz in diesem Zeitfenster", "einen je Gruppe"),
+        (
+            "en",
+            "**A real mission in this time window counts as a",
+            "one per group",
+            'The event "Alarm" stays silent then',
+        ),
+        (
+            "de",
+            "**Auch ein echter Einsatz in diesem Zeitfenster",
+            "einen je Gruppe",
+            "Das Ereignis „Alarm“ bleibt dabei still",
+        ),
     ],
 )
 def test_the_dialogs_name_both_risks_of_regular_tests(
-    language: str, risk: str, groups: str
+    language: str, risk: str, groups: str, silent: str
 ) -> None:
-    """A mission can be taken for a test, and one test can cause several calls."""
+    """A mission can be taken for a test, and one test can cause several calls.
+
+    Automations on "Alarm" alone do not run then.
+    """
     texts = _load(INTEGRATION / "translations" / f"{language}.json")
     steps = texts["options"]["step"]
     for step in ("test_schedules", "add_schedule", "edit_schedule"):
         assert risk in steps[step]["description"]
+        assert silent in steps[step]["description"]
     assert groups in steps["test_schedules"]["description"]
     assert "{schedules}" in steps["test_schedules"]["description"]
     assert "{schedule}" in steps["delete_schedule"]["description"]
@@ -537,37 +554,42 @@ def test_services_yaml_matches_the_translations_and_the_schemas() -> None:
 
 
 def test_triggers_yaml_describes_the_trigger() -> None:
-    """The editor offers the alarm entities only and every kind of alarm."""
+    """The editor offers the event entities only; there are no options."""
     triggers = yaml_util.load_yaml(str(INTEGRATION / "triggers.yaml"))
-    assert set(triggers) == {TRIGGER_ALARM_RECEIVED}
-    trigger = triggers[TRIGGER_ALARM_RECEIVED]
-    assert trigger["target"] == {"entity": {"integration": DOMAIN, "domain": "event"}}
-    assert set(trigger["fields"]) == {CONF_ALARM_TYPE}
-    field = trigger["fields"][CONF_ALARM_TYPE]
-    assert field["default"] == ALARM_TYPES[0] == "all"
-    select = field["selector"]["select"]
-    assert select["options"] == list(ALARM_TYPES)
-    assert select["translation_key"] == CONF_ALARM_TYPE
-    # Only known from Home Assistant 2027.1 on.
-    assert "visible" not in field
+    assert triggers == {
+        TRIGGER_ALARM_RECEIVED: {
+            "target": {"entity": {"integration": DOMAIN, "domain": "event"}}
+        }
+    }
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
 def test_trigger_has_texts_and_an_icon(language: str) -> None:
-    """Name, description, field and options are translated."""
+    """Name and description are translated; the description names both events."""
     texts = _load(INTEGRATION / "translations" / f"{language}.json")
     assert set(texts["triggers"]) == {TRIGGER_ALARM_RECEIVED}
     trigger = texts["triggers"][TRIGGER_ALARM_RECEIVED]
+    assert set(trigger) == {"name", "description"}
     assert trigger["name"]
-    assert trigger["description"]
-    assert set(trigger["fields"]) == {CONF_ALARM_TYPE}
-    assert trigger["fields"][CONF_ALARM_TYPE]["name"]
-    options = texts["selector"][CONF_ALARM_TYPE]["options"]
-    assert list(options) == list(ALARM_TYPES)
-    # The description of the field quotes the option.
-    assert options["mission"] in trigger["fields"][CONF_ALARM_TYPE]["description"]
+    for event in texts["entity"]["event"].values():
+        assert event["name"] in trigger["description"]
     icons = _load(INTEGRATION / "icons.json")
     assert icons["triggers"] == {TRIGGER_ALARM_RECEIVED: {"trigger": "mdi:alarm-light"}}
+
+
+def test_no_removed_option_is_left() -> None:
+    """The kind of alarm is chosen through the event entity, not through an option."""
+    files = [
+        *INTEGRATION.rglob("*.py"),
+        *INTEGRATION.rglob("*.json"),
+        *INTEGRATION.rglob("*.yaml"),
+        *(ROOT / "blueprints").rglob("*.yaml"),
+    ]
+    assert len(files) > 10
+    for path in files:
+        text = path.read_text("utf-8")
+        for removed in ("alarm_type", "run_on_scheduled_test"):
+            assert removed not in text, f"{removed} in {path.relative_to(ROOT)}"
 
 
 @pytest.mark.parametrize("language", ["en", "de"])

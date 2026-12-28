@@ -7,6 +7,19 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ### Neu
 
+- **Ereignis „Probealarm“:** Ein geplanter Probealarm meldet sich jetzt über die eigene
+  Event-Entität „Probealarm“ und nicht mehr über „Alarm“. „Alarm“ steht damit für Einsätze.
+  **Wichtig: Auch ein echter Einsatz im Zeitfenster eines Termins meldet sich nur über
+  „Probealarm“.** Eine Automation, die nur auf „Alarm“ hört, bleibt dann still, bis die eingestellte
+  Zahl an Eingängen überschritten ist. Soll sie auch dann laufen, wähle beide Ereignisse. Ohne
+  Probealarm-Termin ändert sich nichts, und das neue Ereignis ist versteckt. Was wann auslöst, steht
+  in der README unter „Was löst was aus?“. / **Event "Scheduled test":** A scheduled test is now
+  reported by its own event entity "Scheduled test" and no longer by "Alarm". "Alarm" therefore stands
+  for missions. **Important: a real mission in the time window of a scheduled test is only reported by
+  "Scheduled test", too.** An automation that only listens to "Alarm" stays silent then, until the set
+  number of calls is exceeded. If it should run then as well, choose both events. Without a scheduled
+  test time nothing changes, and the new event is hidden. See "What triggers what?" in the README.
+
 - **Beispiel-Dashboard in der README:** Eine Karte zum Kopieren, nur mit Bordmitteln von Home
   Assistant, mit Status, Zusagen und Absagen (mit Rückfrage), Zählern und getrennt davon den Tests.
   / **Example dashboard in the README:** A card to copy, built only from cards that come with Home
@@ -16,14 +29,14 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 - **Einsatz testen und Probealarm testen, nur in Home Assistant:** Die Buttons „Einsatz testen“
   (vorher „Probealarm auslösen“) und „Probealarm testen“ sowie die Action
   `ff_agent.simulate_alarm` lösen in Home Assistant einen Alarm aus, damit du deine Automationen
-  testen kannst. FF Agent erfährt davon nichts. Die Event-Entität „Alarm“ trägt dabei das
-  Attribut `simulated` (`true`), „Probealarm testen“ zusätzlich `scheduled_test` (`true`).
+  testen kannst. FF Agent erfährt davon nichts. „Einsatz testen“ löst das Ereignis „Alarm“ aus,
+  „Probealarm testen“ das Ereignis „Probealarm“, beide mit dem Attribut `simulated` (`true`).
   Zusagen und Absagen sind während eines Tests gesperrt, bis er endet. / **Simulate mission and
   simulate scheduled test, only in Home Assistant:** The buttons "Simulate mission" (before
   "Simulate alarm") and "Simulate scheduled test" and the action `ff_agent.simulate_alarm` trigger
-  an alarm in Home Assistant only, so you can test your automations. FF Agent is not notified. The
-  "Alarm" event entity carries the attribute `simulated` (`true`), "Simulate scheduled test" also
-  `scheduled_test` (`true`). Accepting and declining are blocked while a test runs.
+  an alarm in Home Assistant only, so you can test your automations. FF Agent is not notified.
+  "Simulate mission" fires the event "Alarm", "Simulate scheduled test" the event "Scheduled test",
+  both with the attribute `simulated` (`true`). Accepting and declining are blocked while a test runs.
 - **Geplante Probealarme:** Bis zu drei feste Termine, zum Beispiel jeden Mittwoch um 19:00 oder
   am letzten Samstag im Monat um 11:00, mit einstellbarem Zeitfenster. Ein Alarm von FF Agent in
   einem Zeitfenster gilt als Probealarm: „Probealarm aktiv“ geht an, „Einsatz aktiv“ nicht.
@@ -55,14 +68,14 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   German and an English file. HACS does not deliver them; update with
   "Re-import blueprint".
 - **Auslöser „Alarm eingegangen“ für Automationen:** `ff_agent.alarm_received` startet bei jedem
-  neuen Alarm und braucht keine Filter mehr: Reload und Neustart lösen ihn nicht aus. Wählbar ist
-  „Einsatz und Probealarm“ (Standard), „Nur Einsatz“ oder „Nur Probealarm“. `trigger.simulated`
+  neuen Alarm und braucht keine Filter mehr: Reload und Neustart lösen ihn nicht aus. Als Ziel
+  wählst du „Alarm“, „Probealarm“ oder beide; ein Gerät umfasst beide. `trigger.simulated`
   und `trigger.scheduled_test` stehen in Vorlagen bereit. Bestehende Automationen und die
   Blueprints laufen unverändert weiter. Nach einem Downgrade auf 1.0.0 sind Automationen mit
   diesem Auslöser ungültig. / **Trigger "Alarm received" for automations:**
   `ff_agent.alarm_received` fires on every new alarm and needs no filters: a reload or restart
-  does not fire it. You can choose "Missions and scheduled tests" (default), "Missions only" or
-  "Scheduled tests only". `trigger.simulated` and `trigger.scheduled_test` are available in
+  does not fire it. As the target you choose "Alarm", "Scheduled test" or both; a device covers both.
+  `trigger.simulated` and `trigger.scheduled_test` are available in
   templates. Existing automations and the blueprints keep working unchanged. After a downgrade to
   1.0.0, automations with this trigger are invalid.
 - **Diagnose-Sensor „Alarmweg verbunden“:** Er zeigt, ob Home Assistant auf dem eingerichteten
@@ -139,16 +152,21 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 - **Konfigurieren ist ein Menü:** „Allgemeine Einstellungen“ (das bisherige Formular) und
   „Regelmäßige Probealarme“ (Termine anlegen, ändern, löschen). / **Options are a menu:**
   "General settings" (the previous form) and "Regular tests" (add, change, delete times).
-- **Blueprints mit zwei Schaltern:** Licht und Durchsage haben „Auch bei „Einsatz testen““ und
-  „Auch beim geplanten Probealarm“ (beide standardmäßig an). Durchsage und Handy-Meldung haben
-  einen eigenen Vorspann für den geplanten Probealarm. Bestehende Automationen behalten den Wert
-  des bisherigen Schalters; er gilt jetzt nur für „Einsatz testen“. Der Standard-Vorspann dafür
-  lautet jetzt „Test“ statt „Probealarm“. Beides wirkt nach „Erneut importieren“. / **Blueprints with two switches:** Light and announcement have
-  "Also for "Simulate mission"" and "Also for a scheduled test" (both on by default). The
-  announcement and the phone notification have their own prefix for a scheduled test. Existing
-  automations keep the value of the previous switch; it now applies to "Simulate mission" only.
-  In the German files the default prefix for it is now "Test" instead of "Probealarm". Both take
-  effect after "Re-import blueprint".
+- **Blueprints: Auswahl statt Schalter für geplante Probealarme:** In allen drei Vorlagen wählst du
+  die Ereignisse „Alarm“ und, wenn die Automation auch beim geplanten Probealarm laufen soll,
+  „Probealarm“. **Ohne „Probealarm“ bleibt es auch bei einem echten Einsatz im Zeitfenster still**,
+  bis die eingestellte Zahl an Eingängen überschritten ist. Licht und Durchsage haben weiter den
+  Schalter „Auch bei „Einsatz testen““ (standardmäßig an). Durchsage und Handy-Meldung haben einen
+  eigenen Vorspann für den geplanten Probealarm; der Standard-Vorspann für „Einsatz testen“ lautet
+  jetzt „Test“ statt „Probealarm“. Wirkt nach „Erneut importieren“; ergänze danach „Probealarm“ in
+  deinen Automationen. / **Blueprints: a selection instead of a switch for scheduled tests:** In all
+  three templates you select the events "Alarm" and, if the automation should also run for a scheduled
+  test, "Scheduled test". **Without "Scheduled test", a real mission in the time window stays silent,
+  too**, until the set number of calls is exceeded. Light and announcement still have the switch "Also
+  for "Simulate mission"" (on by default). The announcement and the phone notification have their own
+  prefix for a scheduled test; in the German files the default prefix for "Einsatz testen" is now
+  "Test" instead of "Probealarm". It takes effect after "Re-import blueprint"; add "Scheduled test" to
+  your automations afterwards.
 
 ### Behoben
 

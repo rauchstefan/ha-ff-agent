@@ -386,7 +386,6 @@ async def test_recorded_states_carry_no_content(
         "event_type",
         "event_types",
         "simulated",
-        "scheduled_test",
     }
     assert set(states[0].attributes) == {"friendly_name"}
 

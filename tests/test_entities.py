@@ -234,12 +234,61 @@ async def test_unique_ids_contain_the_entry_id_but_no_secret(
         f"{mock_config_entry.entry_id}_accepted_month",
         f"{mock_config_entry.entry_id}_accepted_year",
     }
-    # Binary sensor and event share the key "alarm".
-    assert len(entries) == 25
+    # Binary sensor and event share the keys "alarm" and "scheduled_test".
+    assert len(entries) == 26
+    # The entity "alarm" is the one of version 1.0.0.
+    assert (
+        _entity_id(hass, mock_config_entry, "event", "alarm")
+        == "event.ff_agent_test_alarm"
+    )
     for entry in entries:
         for secret in (REPLY_ID, WEBHOOK_ID, HEADER_TOKEN):
             assert secret not in entry.unique_id
             assert secret not in entry.entity_id
+
+
+# --- The two event entities ------------------------------------------------------
+
+
+async def test_without_a_test_time_only_alarm_fires(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Each entity has its own event type; nothing is a scheduled test here."""
+    await _setup(hass, mock_config_entry)
+    alarm = _entity_id(hass, mock_config_entry, "event", "alarm")
+    scheduled_test = _entity_id(hass, mock_config_entry, "event", "scheduled_test")
+    assert _state(hass, alarm).attributes["event_types"] == ["alarm"]
+    assert _state(hass, scheduled_test).attributes["event_types"] == ["scheduled_test"]
+
+    await _call_webhook(hass)
+
+    assert _state(hass, alarm).state != "unknown"
+    assert _state(hass, scheduled_test).state == "unknown"
+
+
+async def test_old_attribute_of_the_event_disappears(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """An event stored with "scheduled_test" is restored, but fires nothing."""
+    mock_config_entry.add_to_hass(hass)
+    entity_id = "event.ff_agent_test_alarm"
+    restored = "2026-10-01T08:30:00.000+00:00"
+    extra = {
+        "last_event_type": "alarm",
+        "last_event_attributes": {"simulated": False, "scheduled_test": True},
+    }
+    mock_restore_cache_with_extra_data(hass, ((State(entity_id, restored), extra),))
+
+    await _load(hass, mock_config_entry)
+    assert _state(hass, entity_id).state == restored
+    scheduled_test = _entity_id(hass, mock_config_entry, "event", "scheduled_test")
+    assert _state(hass, scheduled_test).state == "unknown"
+
+    await _call_webhook(hass)
+    state = _state(hass, entity_id)
+    assert state.state != restored
+    assert state.attributes["simulated"] is False
+    assert "scheduled_test" not in state.attributes
 
 
 # --- A call arrives -------------------------------------------------------------
@@ -290,7 +339,6 @@ async def test_entities_have_no_content_attributes(
         "event_type",
         "event_types",
         "simulated",
-        "scheduled_test",
     }
     assert _state(hass, ids["event"]).attributes["event_types"] == [EVENT_TYPE_ALARM]
     assert set(_state(hass, ids["sensor"]).attributes) == {

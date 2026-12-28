@@ -44,6 +44,9 @@
     "event": {
       "alarm": {
         "default": "mdi:fire-truck"
+      },
+      "scheduled_test": {
+        "default": "mdi:calendar-clock"
       }
     },
     "select": {

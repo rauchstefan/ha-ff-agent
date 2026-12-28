@@ -29,7 +29,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache_with_extra_data,
 )
 
-from custom_components.ff_agent.const import ALARM_TYPES, DOMAIN
+from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.trigger import AlarmReceivedTrigger
 
 from .common import async_setup_entry, entry_with_schedules, fire_ntfy
@@ -40,6 +40,8 @@ if TYPE_CHECKING:
 
 AUTOMATION = "automation.alarm_test"
 TRIGGER = "ff_agent.alarm_received"
+# Both event entities; the key is also the event type.
+KEYS = ("alarm", "scheduled_test")
 # Longer than the time in which a second call is a repetition.
 NEXT_ALARM = timedelta(seconds=31)
 
@@ -123,6 +125,19 @@ async def _simulate(
     await hass.async_block_till_done()
 
 
+async def _fire(hass: HomeAssistant, entry: MockConfigEntry, key: str) -> None:
+    """Let the event entity with this key fire, also without a regular test time."""
+    if key == "alarm":
+        await _alarm(hass, entry)
+    else:
+        await _simulate(hass, entry, scheduled_test=True)
+
+
+def _device_id(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    return devices[0].id
+
+
 async def _reload(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
@@ -167,16 +182,18 @@ async def test_first_and_second_alarm(
     assert calls[1].data["new"] == _state(hass, entity_id).state
 
 
+@pytest.mark.parametrize("key", KEYS)
 async def test_reload_does_not_fire(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_config_entry: MockConfigEntry,
+    key: str,
 ) -> None:
     """A reload restores the time of the last alarm, which is no new alarm."""
     await async_setup_entry(hass, mock_config_entry)
-    entity_id = _entity_id(hass, mock_config_entry)
+    entity_id = _entity_id(hass, mock_config_entry, key=key)
     calls = await _automate(hass, {"entity_id": entity_id})
-    await _alarm(hass, mock_config_entry)
+    await _fire(hass, mock_config_entry, key)
     restored = _state(hass, entity_id).state
     assert len(calls) == 1
 
@@ -185,13 +202,14 @@ async def test_reload_does_not_fire(
     assert _state(hass, entity_id).state == restored
     assert len(calls) == 1
 
-    await _alarm(hass, mock_config_entry)
+    await _fire(hass, mock_config_entry, key)
     assert len(calls) == 2
 
 
+@pytest.mark.parametrize("key", KEYS)
 @pytest.mark.parametrize("late", [False, True], ids=["before start", "after start"])
 async def test_restart_does_not_fire(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry, late: bool
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, late: bool, key: str
 ) -> None:
     """After a restart the last alarm is restored, before or after the start."""
     hass.set_state(CoreState.not_running)
@@ -201,15 +219,15 @@ async def test_restart_does_not_fire(
         .async_get_or_create(
             "event",
             DOMAIN,
-            f"{mock_config_entry.entry_id}_alarm",
+            f"{mock_config_entry.entry_id}_{key}",
             config_entry=mock_config_entry,
         )
         .entity_id
     )
     restored = "2026-10-01T08:30:00.000+00:00"
     extra = {
-        "last_event_type": "alarm",
-        "last_event_attributes": {"simulated": False, "scheduled_test": False},
+        "last_event_type": key,
+        "last_event_attributes": {"simulated": False},
     }
     mock_restore_cache_with_extra_data(hass, ((State(entity_id, restored), extra),))
     # Home Assistant writes this for registered entities that are not loaded yet.
@@ -232,7 +250,7 @@ async def test_restart_does_not_fire(
             await _load()
     assert not calls
 
-    await _alarm(hass, mock_config_entry)
+    await _fire(hass, mock_config_entry, key)
     assert len(calls) == 1
     assert calls[0].data["old"] == restored
 
@@ -377,6 +395,14 @@ async def test_automation_turned_off(
 # --- Kind of the alarm and data --------------------------------------------------
 
 
+def _target(hass: HomeAssistant, entry: MockConfigEntry, target: str) -> dict[str, Any]:
+    """Return one event entity, both of them or the device as the target."""
+    if target == "device":
+        return {"device_id": _device_id(hass, entry)}
+    keys = KEYS if target == "both" else (target,)
+    return {"entity_id": [_entity_id(hass, entry, key=key) for key in keys]}
+
+
 @pytest.mark.parametrize(
     ("event", "simulated", "scheduled_test"),
     [
@@ -386,59 +412,60 @@ async def test_automation_turned_off(
         ("simulated scheduled test", True, True),
     ],
 )
-@pytest.mark.parametrize("alarm_type", [None, *ALARM_TYPES])
+@pytest.mark.parametrize("target", [*KEYS, "both", "device"])
 @pytest.mark.usefixtures("berlin")
-async def test_alarm_type(
+async def test_the_target_decides(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_config_entry: MockConfigEntry,
-    alarm_type: str | None,
+    target: str,
     event: str,
     simulated: bool,
     scheduled_test: bool,
 ) -> None:
-    """The option selects by kind; simulated alarms count like real ones."""
+    """Only the chosen event entities start a run, and one alarm is one run."""
     if event != "scheduled test":
         # Outside the time window.
         freezer.move_to(TEST_START - timedelta(hours=1))
     entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
     await async_setup_entry(hass, entry)
-    options = None if alarm_type is None else {"alarm_type": alarm_type}
-    calls = await _automate(hass, {"entity_id": _entity_id(hass, entry)}, options)
+    calls = await _automate(hass, _target(hass, entry, target))
 
     if simulated:
         await _simulate(hass, entry, scheduled_test=scheduled_test)
     else:
         await _alarm(hass, entry)
 
-    expected = alarm_type in (
-        None,
-        "all",
-        "scheduled_test" if scheduled_test else "mission",
-    )
+    key = "scheduled_test" if scheduled_test else "alarm"
+    source = _entity_id(hass, entry, key=key)
+    expected = target in (key, "both", "device")
     assert [
-        (call.data["simulated"], call.data["scheduled_test"]) for call in calls
-    ] == ([(simulated, scheduled_test)] if expected else [])
+        (call.data["source"], call.data["simulated"], call.data["scheduled_test"])
+        for call in calls
+    ] == ([(source, simulated, scheduled_test)] if expected else [])
 
 
 @pytest.mark.parametrize(
-    ("alarm_type", "expected"),
-    [("all", [1, 2, 3, 4, 5]), ("scheduled_test", [1, 2, 3, 4]), ("mission", [5])],
+    ("target", "expected"),
+    [
+        ("alarm", [5]),
+        ("scheduled_test", [1, 2, 3, 4]),
+        ("both", [1, 2, 3, 4, 5]),
+        ("device", [1, 2, 3, 4, 5]),
+    ],
 )
 @pytest.mark.usefixtures("berlin")
 async def test_call_above_the_limit_is_a_mission(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_config_entry: MockConfigEntry,
-    alarm_type: str,
+    target: str,
     expected: list[int],
 ) -> None:
     """Four calls of the window are tests, the fifth is a mission."""
     entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
     await async_setup_entry(hass, entry)
-    calls = await _automate(
-        hass, {"entity_id": _entity_id(hass, entry)}, {"alarm_type": alarm_type}
-    )
+    calls = await _automate(hass, _target(hass, entry, target))
 
     fired = []
     for number in range(1, 6):
@@ -467,12 +494,12 @@ async def test_call_of_ff_agent_during_a_simulation(
 
 
 async def test_missing_attributes_and_other_changes(hass: HomeAssistant) -> None:
-    """Missing attributes mean a real alarm; only the event type "alarm" counts."""
+    """The event type alone tells the kind; other event types do not count."""
     entity_id = (
         er.async_get(hass).async_get_or_create("event", DOMAIN, "placeholder").entity_id
     )
     hass.states.async_set(entity_id, "unknown")
-    calls = await _automate(hass, {"entity_id": entity_id}, {"alarm_type": "mission"})
+    calls = await _automate(hass, {"entity_id": entity_id})
 
     hass.states.async_set(
         entity_id, "2026-10-01T08:00:00.000+00:00", {"event_type": "alarm"}
@@ -482,9 +509,17 @@ async def test_missing_attributes_and_other_changes(hass: HomeAssistant) -> None
     assert calls[0].data["simulated"] is False
     assert calls[0].data["scheduled_test"] is False
 
+    hass.states.async_set(
+        entity_id, "2026-10-01T07:00:00.000+00:00", {"event_type": "scheduled_test"}
+    )
+    await hass.async_block_till_done()
+    assert len(calls) == 2
+    assert calls[1].data["simulated"] is False
+    assert calls[1].data["scheduled_test"] is True
+
     # The same time with another attribute, another event type, no value.
     for state, attributes in (
-        ("2026-10-01T08:00:00.000+00:00", {"event_type": "alarm", "extra": 1}),
+        ("2026-10-01T07:00:00.000+00:00", {"event_type": "alarm", "extra": 1}),
         ("2026-10-01T09:00:00.000+00:00", {"event_type": "other"}),
         ("unknown", {"event_type": "alarm"}),
         ("unavailable", {"event_type": "alarm"}),
@@ -492,7 +527,7 @@ async def test_missing_attributes_and_other_changes(hass: HomeAssistant) -> None
     ):
         hass.states.async_set(entity_id, state, attributes)
         await hass.async_block_till_done()
-    assert len(calls) == 1
+    assert len(calls) == 2
 
 
 # --- Target ----------------------------------------------------------------------
@@ -505,10 +540,8 @@ async def test_target_device(
 ) -> None:
     """One run per alarm; the buttons and sensors of the device do not fire."""
     await async_setup_entry(hass, mock_config_entry)
-    devices = dr.async_entries_for_config_entry(
-        dr.async_get(hass), mock_config_entry.entry_id
-    )
-    calls = await _automate(hass, {"device_id": devices[0].id})
+    device_id = _device_id(hass, mock_config_entry)
+    calls = await _automate(hass, {"device_id": device_id})
 
     for key, runs in (("simulate_alarm", 1), ("reset_alarm", 1)):
         button = _entity_id(hass, mock_config_entry, "button", key)
@@ -527,21 +560,71 @@ async def test_target_device(
     }
 
 
+async def test_hidden_and_renamed_scheduled_test(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A device covers the entity once it is visible; chosen directly it always counts.
+
+    Without a regular test time the entity is hidden, and Home Assistant leaves hidden
+    entities out of a device, an area or a label.
+    """
+    await async_setup_entry(hass, mock_config_entry)
+    entity_id = _entity_id(hass, mock_config_entry, key="scheduled_test")
+    registry = er.async_get(hass)
+    assert registry.async_get(entity_id).hidden_by is not None
+    calls = async_mock_service(hass, "test", "record")
+    automations = [
+        {**_config({"device_id": _device_id(hass, mock_config_entry)}), "alias": "A"},
+        {**_config({"entity_id": entity_id}), "alias": "B"},
+    ]
+    assert await async_setup_component(hass, "automation", {"automation": automations})
+    await hass.async_block_till_done()
+
+    await _simulate(hass, mock_config_entry, scheduled_test=True)
+    assert [call.data["source"] for call in calls] == [entity_id]
+    calls.clear()
+
+    registry.async_update_entity(entity_id, hidden_by=None)
+    await hass.async_block_till_done()
+    assert not calls
+    freezer.tick(timedelta(seconds=1))
+    await _simulate(hass, mock_config_entry, scheduled_test=True)
+    assert [call.data["source"] for call in calls] == [entity_id, entity_id]
+    calls.clear()
+
+    # The name does not matter: the event type tells the kind. The direct target keeps
+    # the old ID and stays silent.
+    renamed = "event.something_else"
+    registry.async_update_entity(entity_id, new_entity_id=renamed)
+    await hass.async_block_till_done()
+    assert not calls
+    freezer.tick(timedelta(seconds=1))
+    await _simulate(hass, mock_config_entry, scheduled_test=True)
+    assert [call.data["source"] for call in calls] == [renamed]
+    assert calls[0].data["scheduled_test"] is True
+
+
 async def test_two_people(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     other_entry: MockConfigEntry,
 ) -> None:
-    """Each person fires once, and the entity tells who it is."""
+    """Each person fires once, and the entity tells who it is and which kind."""
     await async_setup_entry(hass, mock_config_entry)
     await async_setup_entry(hass, other_entry)
-    entity_ids = [_entity_id(hass, entry) for entry in (mock_config_entry, other_entry)]
+    entity_ids = [
+        _entity_id(hass, entry, key=key)
+        for entry in (mock_config_entry, other_entry)
+        for key in KEYS
+    ]
     calls = await _automate(hass, {"entity_id": entity_ids})
 
     await _alarm(hass, mock_config_entry)
-    await _alarm(hass, other_entry)
+    await _simulate(hass, other_entry, scheduled_test=True)
 
-    assert [call.data["source"] for call in calls] == entity_ids
+    assert [call.data["source"] for call in calls] == [entity_ids[0], entity_ids[3]]
 
 
 async def test_entry_that_is_added_later(
@@ -583,10 +666,11 @@ async def test_foreign_event_entity_never_fires(
 @pytest.mark.parametrize(
     ("target", "options"),
     [
-        ({"entity_id": "event.placeholder"}, {"alarm_type": "other"}),
+        # An option of an unreleased version. It must not be ignored silently.
+        ({"entity_id": "event.placeholder"}, {"alarm_type": "mission"}),
         ({"entity_id": "event.placeholder"}, {"other": "all"}),
         (None, None),
-        (None, {"alarm_type": "all"}),
+        (None, {}),
     ],
 )
 async def test_invalid_config(
@@ -594,8 +678,20 @@ async def test_invalid_config(
     target: dict[str, Any] | None,
     options: dict[str, Any] | None,
 ) -> None:
-    """An unknown kind or a missing target makes the automation invalid."""
+    """An unknown option or a missing target makes the automation invalid."""
     await _automate(hass, target, options, state="unavailable")
+
+
+async def test_empty_options_are_valid(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The editor may store an empty mapping."""
+    await async_setup_entry(hass, mock_config_entry)
+    target = {"entity_id": _entity_id(hass, mock_config_entry)}
+    calls = await _automate(hass, target, {})
+
+    await _alarm(hass, mock_config_entry)
+    assert len(calls) == 1
 
 
 async def test_description_for_the_editor(
@@ -609,7 +705,7 @@ async def test_description_for_the_editor(
 
     assert description is not None
     assert description["target"]
-    assert set(description["fields"]) == {"alarm_type"}
+    assert not description.get("fields")
 
 
 @pytest.mark.parametrize("arguments", [1, 2])

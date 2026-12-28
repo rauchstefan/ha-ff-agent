@@ -187,18 +187,14 @@ KIND_MISSION: Final = "mission"
 KIND_SCHEDULED_TEST: Final = "scheduled_test"
 SIMULATE_KINDS: Final = (KIND_MISSION, KIND_SCHEDULED_TEST)
 
-# The automation trigger "ff_agent.alarm_received" and its option.
+# The automation trigger "ff_agent.alarm_received". It has a target, but no options.
 TRIGGER_ALARM_RECEIVED: Final = "alarm_received"
-CONF_ALARM_TYPE: Final = "alarm_type"
-ALARM_TYPE_ALL: Final = "all"
-# The order is the display order of the dropdown.
-ALARM_TYPES: Final = (ALARM_TYPE_ALL, KIND_MISSION, KIND_SCHEDULED_TEST)
 
 ATTR_TRANSPORT: Final = "transport"
-# Attribute of the event "alarm": True for a simulated alarm (Home Assistant only).
+# Attribute of both event entities: True for a simulated alarm (Home Assistant only).
 ATTR_SIMULATED: Final = "simulated"
-# Attribute of the event "alarm": True if the alarm is to be treated as a regular test,
-# whoever started it.
+# Data of the automation trigger: True if the event entity "scheduled test" fired. The
+# event entities have no such attribute, their event type tells it.
 ATTR_SCHEDULED_TEST: Final = "scheduled_test"
 
 # Dispatcher signals of the alarm manager, one set per config entry.
@@ -219,8 +215,9 @@ SIGNAL_ACCEPTED_COUNT: Final = "ff_agent_accepted_count_{entry_id}"  # no payloa
 # Dispatcher signal of the alarm path monitor, one per config entry, no payload.
 SIGNAL_ALARM_PATH: Final = "ff_agent_alarm_path_{entry_id}"
 
-# The event type of the event entity "alarm".
+# The event types: one for each of the event entities "alarm" and "scheduled test".
 EVENT_TYPE_ALARM: Final = "alarm"
+EVENT_TYPE_SCHEDULED_TEST: Final = "scheduled_test"
 
 # Device of a config entry. The manufacturer is neutral on purpose: this is an
 # unofficial community project and must not name the vendor or operator of FF Agent.
