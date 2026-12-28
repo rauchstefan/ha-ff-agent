@@ -2,6 +2,7 @@
   "domain": "ff_agent",
   "name": "FF Agent",
   "after_dependencies": ["cloud"],
+  "categories": ["security_safety.alarm_systems", "messaging_notifications"],
   "codeowners": ["@rauchstefan"],
   "config_flow": true,
   "dependencies": ["webhook"],
