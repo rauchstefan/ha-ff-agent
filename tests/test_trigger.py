@@ -395,9 +395,7 @@ async def test_automation_turned_off(
 # --- Kind of the alarm and data --------------------------------------------------
 
 
-def _target(
-    hass: HomeAssistant, entry: MockConfigEntry, target: str
-) -> dict[str, Any]:
+def _target(hass: HomeAssistant, entry: MockConfigEntry, target: str) -> dict[str, Any]:
     """Return one event entity, both of them or the device as the target."""
     if target == "device":
         return {"device_id": _device_id(hass, entry)}
