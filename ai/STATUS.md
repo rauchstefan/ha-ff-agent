@@ -58,7 +58,6 @@ Session. Von Hand gepflegt.
     Abdeckungs-Gate 95 %, aktuell 100 %
   - Dependabot
 - **Letzte Änderung:** 2026-12-28 – Release 1.1.0 mit den Änderungen aus #30 bis #42. Der Nutzer hat die Stände a9e8635 und 7053f4d in seiner HA-Instanz erfolgreich getestet.
-  HACS-Store
 
 ## Was funktioniert
 
