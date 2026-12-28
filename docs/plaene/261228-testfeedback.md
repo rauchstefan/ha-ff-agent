@@ -15,6 +15,17 @@ verbunden“ umstellen; Blueprints auf den Auslöser `ff_agent.alarm_received` u
 
 # PR 1: Ereignis „Probealarm“
 
+> **Nutzerentscheidung 2026-12-28, geht allem Folgenden vor:**
+> - Blueprint-Schalter wird durch die Auswahl ersetzt (wie in 3.).
+> - Der Auslöser mit Ziel „Alarm“ startet **nur bei Einsätzen**. Abschnitt 2 ist damit hinfällig:
+>   Der Auslöser hört **wörtlich auf die gewählten Event-Entitäten** („Alarm“, „Probealarm“ oder
+>   beide; Gerät, Bereich und Label erfassen beide). Keine Auflösung auf die Schwester-Entität.
+> - Folgerung (Projektleiter): Die Option `alarm_type` **entfällt** samt `triggers.yaml`-Feld,
+>   Selektor, Konstanten und Texten, sonst gäbe es stumme Kombinationen (Ziel „Alarm“ mit
+>   `scheduled_test`). Der Auslöser war nie in einem Release. `trigger.scheduled_test` bleibt.
+>   Testfälle 7 und 8 und die Texte zu `alarm_type` entsprechend anpassen; Testliste und README
+>   sagen, dass eine gespeicherte Auslöser-Automation mit `alarm_type` neu angelegt werden muss.
+
 ## Entscheidungen
 
 ### 1. Zwei Event-Entitäten
