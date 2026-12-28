@@ -455,7 +455,7 @@
       "message": "Gerade läuft ein geplanter Probealarm von FF Agent. Warte das Ende des Zeitfensters ab."
     },
     "scheduled_test_not_set_up": {
-      "message": "Es ist kein Probealarm-Termin eingerichtet, deshalb ist das Ereignis „Probealarm“ deaktiviert und keine Automation würde starten. Lege unter „Konfigurieren > Regelmäßige Probealarme“ einen Termin an oder aktiviere das Ereignis."
+      "message": "Es ist kein Probealarm-Termin eingerichtet, deshalb ist das Ereignis „Probealarm“ deaktiviert und keine Automation würde starten. Lege unter „Konfigurieren > Regelmäßige Probealarme“ einen Termin an oder aktiviere das Ereignis und warte rund 30 Sekunden."
     }
   },
   "selector": {

@@ -455,7 +455,7 @@
       "message": "A scheduled test from FF Agent is running. Wait for the end of the time window."
     },
     "scheduled_test_not_set_up": {
-      "message": "No time for a scheduled test is set up, so the event \"Scheduled test\" is disabled and no automation would start. Add a time under \"Configure > Regular tests\" or enable the event."
+      "message": "No time for a scheduled test is set up, so the event \"Scheduled test\" is disabled and no automation would start. Add a time under \"Configure > Regular tests\" or enable the event and wait about 30 seconds."
     }
   },
   "selector": {

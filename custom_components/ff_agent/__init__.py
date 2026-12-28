@@ -192,13 +192,21 @@ def _async_follow_schedules(
 
 @callback
 def _async_test_event_enabled(hass: HomeAssistant, entry: FFAgentConfigEntry) -> bool:
-    """Return True if the event "scheduled test" exists and is not disabled."""
+    """Return True if the event "scheduled test" is enabled and loaded.
+
+    Home Assistant loads an entity only about 30 seconds after the user enabled it.
+    Until then it has no state, and no automation would start.
+    """
     registry = er.async_get(hass)
     entity_id = registry.async_get_entity_id(
         Platform.EVENT, DOMAIN, f"{entry.entry_id}_{KEY_SCHEDULED_TEST}"
     )
     registry_entry = registry.async_get(entity_id) if entity_id else None
-    return registry_entry is not None and not registry_entry.disabled
+    return (
+        registry_entry is not None
+        and not registry_entry.disabled
+        and hass.states.get(registry_entry.entity_id) is not None
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> bool:

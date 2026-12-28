@@ -1490,7 +1490,7 @@ Automation).
 
 **„Gerade ist ein echter Alarm aktiv.“:** Ein eigener Test ist erst möglich, wenn „Einsatz aktiv“ aus ist.
 
-**„Es ist kein Probealarm-Termin eingerichtet …“:** „Probealarm testen“ braucht einen Termin, sonst würde keine Automation starten. Lege unter *Konfigurieren → Regelmäßige Probealarme* einen an, warte 30 Sekunden und teste dann. Alternativ aktivierst du das Ereignis „Probealarm“ von Hand.
+**„Es ist kein Probealarm-Termin eingerichtet …“:** „Probealarm testen“ braucht einen Termin, sonst würde keine Automation starten. Lege unter *Konfigurieren → Regelmäßige Probealarme* einen an, warte 30 Sekunden und teste dann. Alternativ aktivierst du das Ereignis „Probealarm“ von Hand und wartest ebenfalls rund 30 Sekunden, bis Home Assistant es geladen hat.
 
 **„Gerade läuft ein geplanter Probealarm von FF Agent.“:** Ein eigener Test ist erst nach dem Ende des Zeitfensters möglich.
 
@@ -2948,7 +2948,7 @@ someone triggered it (for example an automation).
 
 **"A real alarm is active.":** A test is only possible once "Mission active" is off.
 
-**"No time for a scheduled test is set up …":** "Simulate scheduled test" needs a time, otherwise no automation would start. Add one under *Configure → Regular tests*, wait 30 seconds and test then. Or enable the event "Scheduled test" by hand.
+**"No time for a scheduled test is set up …":** "Simulate scheduled test" needs a time, otherwise no automation would start. Add one under *Configure → Regular tests*, wait 30 seconds and test then. Or enable the event "Scheduled test" by hand and also wait about 30 seconds until Home Assistant has loaded it.
 
 **"A scheduled test from FF Agent is running.":** You can start your own test after the end of the time window.
 
