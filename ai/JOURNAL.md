@@ -18,6 +18,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-28 – claude/homeassistant-integration-improvements-a23e23 – Kategorien im Manifest
+- **Nutzer-Auftrag:** Warnung der HACS-Prüfung klären und beheben.
+- **Delegiert:** entwickler (sonnet, Einzeiler), tester, reviewer (sonnet).
+- **Erledigt:** rauchstefan/ha-ff-agent#41 gemergt (`categories` in manifest.json), Warnung weg.
+- **Offen / Übergabe:** nichts Neues; Nutzer testet den Stand 7053f4d.
+
 ## 2026-12-28 – claude/homeassistant-integration-improvements-a23e23 – Testfeedback umgesetzt
 - **Nutzer-Auftrag:** Testfeedback (Probealarm als eigenes Ereignis, Entitäten ohne Termin nicht zeigen), Auslöse-Entscheidungen genau dokumentieren.
 - **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle). entwickler einmal durch Nutzungslimit unterbrochen und fortgesetzt.
