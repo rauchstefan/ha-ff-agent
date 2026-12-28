@@ -36,6 +36,20 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
+### 261228-ereignis-probealarm – Eigenes Ereignis „Probealarm“
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-28)
+- **Priorität:** hoch
+- **Rolle(n):** architekt, entwickler, tester, reviewer
+- **Beschreibung:** Testfeedback des Nutzers. „Alarm“ feuert nur beim echten Einsatz, bei „Einsatz testen“ und bei Eingängen über der Zahl x; das neue Ereignis „Probealarm“ beim geplanten Probealarm und bei „Probealarm testen“. Auslöser, Blueprints, Beispiel-Dashboard, README, CHANGELOG nachziehen. Ohne Termine ändert sich für Bestandsnutzer nichts.
+- **Definition of Done:** Verhalten wie in der Tabelle oben, tester PASS, reviewer freigegeben, CI grün.
+
+### 261228-probealarm-deaktivieren – Probealarm-Entitäten ohne Termin deaktivieren
+- **Status:** in Arbeit (claude/homeassistant-integration-improvements-a23e23, 2026-12-28)
+- **Priorität:** hoch
+- **Rolle(n):** architekt, entwickler, tester, reviewer
+- **Beschreibung:** Testfeedback des Nutzers. Alle Probealarm-Entitäten (auch „Probealarm testen“ und das neue Ereignis) ohne Termin deaktivieren statt verstecken, mit Termin automatisch aktivieren (je Termin der Eingangs-Sensor). Vom Nutzer selbst Deaktiviertes bleibt aus. Bestehende versteckte Einträge werden umgestellt. „Einsatz testen“ bleibt immer.
+- **Definition of Done:** wie oben, mit Tests für Anlegen/Löschen eines Termins, Bestandsinstallation und Nutzer-Deaktivierung.
+
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
 - **Priorität:** niedrig
