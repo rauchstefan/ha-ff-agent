@@ -7,6 +7,9 @@
   Authentifizierung“ ab, keine getrennten Zugangsdaten (Abschnitte 1 und 7).
   Geändert am 2026-12-30 (Nutzer): Namen der Sensoren (Abschnitt 3), „zugesagt“ statt „beteiligt“;
   zusätzlicher Abruf nach einer Rückmeldung über Home Assistant (Abschnitt 2).
+  Geändert am 2026-12-30 (Nutzer): Zeitstempel statt An/Aus, siehe „Nachtrag: Zeitpunkt der letzten
+  Zusage“. Er ersetzt den ersten Punkt von Abschnitt 3; an der Zuordnung in Abschnitt 4 hängt der Sensor
+  nicht mehr.
 - **Datum:** 2026-12-30
 - **TODO:** `261230-ical-zusagestatus`
 - **Umsetzungsplan:** `docs/plaene/261230-ical-zusagestatus.md`
@@ -168,6 +171,38 @@ Weiter Bronze mit ausgewählten Regeln aus Silber und Gold. `appropriate-polling
 `entity-unavailable` und `log-when-unavailable` werden von `exempt` zu `done`,
 `reauthentication-flow` ist für den Kalender erfüllt.
 
+### Nachtrag: Zeitpunkt der letzten Zusage (2026-12-30)
+
+Der Nutzer will sehen, wann er zuletzt zugesagt hat, unabhängig davon, ob Home Assistant den Alarm
+empfangen hat. Statt des Binary-Sensors `last_mission_accepted` (nur in 1.2.0) gibt es den Sensor
+`last_acceptance` (`timestamp`). Das Setup entfernt den alten Registry-Eintrag.
+
+- **Wert:** der spätere Zeitpunkt aus (a) `DTSTART` des jüngsten Einsatzes im Kalender und (b) dem Senden
+  der letzten Zusage über Home Assistant. (a) ist der Einsatzbeginn; wann zugesagt wurde, steht nicht im
+  Feed.
+- **Zukunft:** Ob der Feed künftige Einsätze enthalten kann, ist offen [U]. Einträge, die mehr als 5 Minuten
+  nach dem Beginn des Abrufs liegen, zählen nicht; die 5 Minuten decken Uhrabweichungen ab.
+- **Zusage über Home Assistant:** nur mit bestätigtem Erfolg (kein Fehler, kein „kein passender Einsatz“,
+  keine Simulation). Während eines geplanten Probealarms ohne aktiven Einsatz zählt sie nicht, wie bei den
+  Zählern. Ohne aktiven Alarm zählt sie: FF Agent hat sie angenommen, also war ein Einsatz offen.
+- **Rücknahme:** Alles seit dem letzten Alarm gehört zu diesem Alarm; eine Absage löscht die Zusage dazu,
+  auch nach einem Neustart. Die vorletzte Zusage bleibt gespeichert und gilt dann wieder. Verschwindet der
+  zugeordnete Einsatz nach Abschnitt 4 aus dem Kalender (zwei Abrufe), entfällt die Zusage ebenfalls
+  (Abschnitt 5, „Termin war da und fehlt zweimal“). Steht der Einsatz nach einer Absage weiter im
+  Kalender, gilt der Kalender.
+- **Kalender nicht nutzbar** (Abruf fehlgeschlagen oder Verdacht auf fehlenden Filter): Es zählt nur noch
+  eine Zusage über Home Assistant, die später ist als der letzte vertrauenswürdige Kalenderstand. Sie ist
+  sicher, unabhängig vom Kalender. Sonst ist der Sensor nicht verfügbar bzw. unbekannt.
+- **Speicher:** `last_mission` und höchstens zwei `acceptances` unter `calendar`. So stimmt der Wert schon
+  vor dem ersten Abruf nach einem Neustart.
+- **Ohne Kalender** bleibt der Sensor deaktiviert, und es wird nichts gespeichert: Er verspricht auch
+  Zusagen aus der App, und Zeitpunkte ohne Anlass zu speichern, widerspräche Abschnitt 9.
+- **Die Zuordnung zu Alarmen bleibt** für die Diagnose (K1 bis K4), die Rücknahme und die Zusagezähler
+  (Abschnitt 5).
+- **Grenzen:** Ein zweiter Alarm zum selben Einsatz gilt als neuer; eine Absage danach löscht die Zusage zum
+  ersten nicht. Hat Home Assistant einen Alarm verpasst, kann eine Absage dazu die Zusage zum Alarm davor
+  löschen; dann bleibt dessen Kalendereintrag.
+
 ## Alternativen
 
 | Alternative | Warum verworfen |
@@ -188,9 +223,9 @@ Weiter Bronze mit ausgewählten Regeln aus Silber und Gold. `appropriate-polling
   Verzögerung im Feed [U]. In Fall B erscheint die Teilnahme erst nach der Erfassung.
 - FF Agent bekommt erstmals regelmäßige Abrufe von der Integration.
 - Einsätze, die Home Assistant nicht als echten Alarm gesehen hat (Ausfall, Zeitfenster eines
-  Probealarms), bleiben ohne Zusage.
+  Probealarms), bekommen in der Zuordnung keine Zusage. Der Sensor zeigt sie trotzdem (Nachtrag).
 - Löst derselbe Einsatz einen zweiten Alarm aus (Nachalarmierung), kann der Termin beim ersten Alarm
-  bleiben und der Sensor „aus“ zeigen.
+  bleiben. Der Sensor ist davon nicht betroffen.
 - Der Haken in FF Agent gilt je Person für alle ihre Kalender-Abos.
 
 ## Annahmen
@@ -204,6 +239,6 @@ Weiter Bronze mit ausgewählten Regeln aus Silber und Gold. `appropriate-polling
 | K5 | Einsätze bleiben nach dem Abschluss und mindestens 14 Tage im Feed [A, ältere waren vorhanden] | Rücknahme zeitlich begrenzen |
 | K6 | Abrufe in diesem Takt werden nicht gesperrt [U] | Intervalle verlängern |
 | K7 | Ungültige Zugangsdaten ergeben 401 oder 403, eine alte Kennung 404 [U] | Zuordnung in 7. anpassen |
-| K8 | Ob Testalarme im Feed stehen, ist offen [U] | Keine Folge für den Entwurf; der Sensor bleibt dann aus |
+| K8 | Ob Testalarme im Feed stehen, ist offen [U] | Stehen sie mit dem Kürzel `E` darin, zeigt der Sensor auch sie |
 | K9 | `DTEND` ist bei offenen Einsätzen nicht aussagekräftig [U] | Wird nicht genutzt; könnte sonst den Abrufplan verkürzen |
 | K10 | Die Adresse der „Integrierten Authentifizierung“ hat immer die Form `?user=..&pw=..`. Ob FF Agent die Werte prozentkodiert, ist offen [U]; beides wird gelesen: Kennwort ist alles nach dem ersten `&pw=`, auch `&`, `#` und `+`, einmal prozentdekodiert | Andere Form: Eingabefehler. Falsch gelesen und mit 401 abgelehnt werden nur ein als `+` kodiertes Leerzeichen, ein unkodiertes `%` vor zwei Hex-Zeichen und ein unkodiertes `&pw=` im Benutzernamen; dann Zugangsdaten neu erzeugen |

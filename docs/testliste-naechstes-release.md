@@ -79,11 +79,16 @@ sprich sie vorher ab.
 ## Einsatzkalender
 
 - [ ] „Konfigurieren > Einsatzkalender“ einrichten: Anzahl und letztes Datum stimmen. „Letzte Zusage via App und Home Assistant“
-      wird aktiviert und steht auf unbekannt.
-- [ ] Alarm, dann in der App zusagen: Wann geht der Sensor an? Abstand steht in der Diagnose
-      (`calendar.alarms`, `listed_after_minutes`). Klärt K1 und K2 aus ADR 0004.
-- [ ] Alarm, über Home Assistant zusagen: Sensor geht etwa 30 Sekunden danach an.
-- [ ] In der App absagen, solange der Einsatz offen ist: Geht der Sensor nach zwei Abrufen aus (K3)?
+      wird aktiviert und zeigt sofort Datum und Uhrzeit des letzten Einsatzes im Kalender.
+- [ ] Update von 1.2.0: Der Binary-Sensor „Letzter Einsatz zugesagt …“ ist weg, der neue Sensor ist da.
+- [ ] Home Assistant neu starten: Der Wert bleibt.
+- [ ] Alarm, dann in der App zusagen: Wann springt der Sensor auf den Beginn dieses Einsatzes? Abstand steht
+      in der Diagnose (`calendar.alarms`, `listed_after_minutes`). Klärt K1 und K2 aus ADR 0004.
+- [ ] Alarm, über Home Assistant zusagen: Sensor zeigt sofort diesen Zeitpunkt.
+- [ ] Danach über Home Assistant absagen: Sensor springt auf die Zusage davor. Bleibt der Einsatz im
+      Kalender, zeigt er dessen Beginn (K3).
+- [ ] In der App zusagen und wieder absagen, solange der Einsatz offen ist: Verschwindet der Einsatz aus
+      dem Kalender, und springt der Sensor zurück (K3)?
 - [ ] Kalender entfernen: Sensor ist wieder deaktiviert.
 
 ## Am nächsten Tag

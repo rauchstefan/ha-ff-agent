@@ -7,20 +7,33 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ### Geändert
 
+- **Letzte Zusage mit Datum und Uhrzeit:** „Letzte Zusage via App und Home Assistant“ zeigt jetzt, wann du
+  zuletzt zugesagt hast, statt nur an oder aus. Es gilt der spätere Zeitpunkt aus Beginn des jüngsten
+  Einsatzes im Einsatzkalender und deiner letzten von FF Agent angenommenen Zusage über Home Assistant. Der
+  Wert stimmt gleich nach dem Einrichten, auch für Einsätze, die Home Assistant nicht als Alarm gesehen
+  hat. **Achtung:** Der Binary-Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“ aus 1.2.0
+  entfällt und wird beim Start entfernt. An seine Stelle tritt ein neuer Sensor mit eigener Entity-ID, zum
+  Beispiel `sensor.ff_agent_letzte_zusage_via_app_und_home_assistant`. Passe Automationen und Dashboards an,
+  die den alten verwenden. / **Last acceptance with date and time:** "Last acceptance via app and Home
+  Assistant" now shows when you last accepted instead of just on or off. It is the later one of the start of
+  the latest mission in the mission calendar and your last acceptance through Home Assistant that FF Agent
+  took. The value is right as soon as the calendar is set up, even for missions whose alarm Home Assistant
+  never saw. **Note:** The binary sensor "Last mission accepted (app and Home Assistant)" of 1.2.0 is gone
+  and gets removed at the start. A new sensor with its own entity ID replaces it, for example
+  `sensor.ff_agent_last_acceptance_via_app_and_home_assistant`. Adjust automations and dashboards that use
+  the old one.
 - **Einsatzkalender mit Bild:** Der Dialog zum Einrichten, die erneute Anmeldung und die README zeigen jetzt
   einen Screenshot mit den richtigen Haken und dem Kopieren-Symbol bei „Integrierte Authentifizierung“. Das
   Bild lädt dein Browser von GitHub. / **Mission calendar with a picture:** The setup dialog, the
   reauthentication and the README now show a screenshot with the right boxes and the copy icon at
   "Integrierte Authentifizierung" (integrated authentication). Your browser loads the picture from GitHub.
-- **Zwei Entitäten heißen anders:** „Letzter Einsatz zugesagt (App und Home Assistant)“ heißt jetzt „Letzte
-  Zusage via App und Home Assistant“, „Letzte Rückmeldung (Home Assistant)“ heißt „Letzte Rückmeldung via
-  Home Assistant“. Bei bestehenden Einträgen ändert sich nur der Anzeigename, die Entity-IDs und damit deine
-  Automationen bleiben. Nur neu angelegte Einträge bekommen IDs nach dem neuen Namen, zum Beispiel
+- **„Letzte Rückmeldung (Home Assistant)“ heißt jetzt „Letzte Rückmeldung via Home Assistant“.** Bei
+  bestehenden Einträgen ändert sich nur der Anzeigename, die Entity-ID und damit deine Automationen
+  bleiben. Nur neu angelegte Einträge bekommen IDs nach dem neuen Namen, zum Beispiel
   `sensor.ff_agent_letzte_ruckmeldung_via_home_assistant` statt
-  `sensor.ff_agent_letzte_ruckmeldung_home_assistant`. / **Two entities have a new name:** "Last mission
-  accepted (app and Home Assistant)" is now called "Last acceptance via app and Home Assistant", and "Last
-  reply (Home Assistant)" is called "Last reply via Home Assistant". For existing entries only the displayed
-  name changes; the entity IDs and so your automations stay. Only newly added entries get IDs that follow
+  `sensor.ff_agent_letzte_ruckmeldung_home_assistant`. / **"Last reply (Home Assistant)" is now called "Last
+  reply via Home Assistant".** For existing entries only the displayed name changes; the entity ID and so
+  your automations stay. Only newly added entries get IDs that follow
   the new name, for example `sensor.ff_agent_last_reply_via_home_assistant` instead of
   `sensor.ff_agent_last_reply_home_assistant`.
 

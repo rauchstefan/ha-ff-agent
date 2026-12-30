@@ -157,8 +157,10 @@ ALARM_PERIODS: Final = (PERIOD_DAY, PERIOD_MONTH, PERIOD_YEAR)
 # The same for the alarms that were accepted while they were active.
 KEY_ACCEPTED_TOTAL: Final = "accepted_total"
 KEY_ACCEPTED_PERIOD: Final = "accepted_{period}"
-# The binary sensor that follows the personal calendar.
-KEY_LAST_MISSION_ACCEPTED: Final = "last_mission_accepted"
+# The sensor that follows the personal calendar.
+KEY_LAST_ACCEPTANCE: Final = "last_acceptance"
+# The binary sensor of 1.2.0 that it replaced; the setup removes it.
+KEY_OLD_LAST_MISSION_ACCEPTED: Final = "last_mission_accepted"
 
 # Menus of the options flow; the options are step IDs in display order.
 MENU_OPTIONS: Final = ["settings", "test_schedules", "calendar"]

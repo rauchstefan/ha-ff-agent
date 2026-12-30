@@ -173,7 +173,7 @@
       },
       "reauth_confirm": {
         "title": "FF Agent: Zugang zum Einsatzkalender",
-        "description": "FF Agent lehnt den Zugriff auf den Kalender von **{title}** ab. Alarme, Zusagen und Absagen funktionieren weiter. Vielleicht wurde der Zugang neu erzeugt oder ausgeschaltet; dabei kann sich auch die Adresse ändern.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. **„Integrierte Authentifizierung“ verwenden, nicht „Basis Authentifizierung“:** Dort neben der URL auf das Kopieren-Symbol klicken (Pfeil im Bild) und die Adresse hier einfügen.\n\n![Einstellungen „Persönlicher Kalender“ in FF Agent: Haken wie beschrieben, ein Pfeil zeigt auf das Kopieren-Symbol bei „Integrierte Authentifizierung“]({calendar_image_url})\n\nDie Adresse enthält dein Kennwort, gib sie nicht weiter. Brauchst du den Kalender nicht mehr, entferne ihn unter „Konfigurieren“ > „Einsatzkalender“.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
+        "description": "FF Agent lehnt den Zugriff auf den Kalender von **{title}** ab. Alarme, Zusagen und Absagen funktionieren weiter. Vielleicht wurde der Zugang neu erzeugt oder ausgeschaltet; dabei kann sich auch die Adresse ändern.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst fehlen abgeschlossene Einsätze im Kalender, und die Entität kennt sie nicht.\n4. **„Integrierte Authentifizierung“ verwenden, nicht „Basis Authentifizierung“:** Dort neben der URL auf das Kopieren-Symbol klicken (Pfeil im Bild) und die Adresse hier einfügen.\n\n![Einstellungen „Persönlicher Kalender“ in FF Agent: Haken wie beschrieben, ein Pfeil zeigt auf das Kopieren-Symbol bei „Integrierte Authentifizierung“]({calendar_image_url})\n\nDie Adresse enthält dein Kennwort, gib sie nicht weiter. Brauchst du den Kalender nicht mehr, entferne ihn unter „Konfigurieren“ > „Einsatzkalender“.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
         "data": {
           "calendar_url": "Adresse des Kalenders"
         },
@@ -355,7 +355,7 @@
       },
       "calendar_setup": {
         "title": "FF Agent: Einsatzkalender",
-        "description": "Mit deinem persönlichen Kalender erkennt Home Assistant, welchen Einsätzen du zugesagt hast, auch wenn du das in der FF-Agent-App tust. Das zeigt die Entität „Letzte Zusage via App und Home Assistant“.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. **„Integrierte Authentifizierung“ verwenden, nicht „Basis Authentifizierung“:** Dort neben der URL auf das Kopieren-Symbol klicken (Pfeil im Bild) und die Adresse hier einfügen.\n\n![Einstellungen „Persönlicher Kalender“ in FF Agent: Haken wie beschrieben, ein Pfeil zeigt auf das Kopieren-Symbol bei „Integrierte Authentifizierung“]({calendar_image_url})\n\nDie Haken gelten für alle Geräte, die diesen Kalender abonniert haben. Fehlen Einsätze ganz, brauchst du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Adresse enthält dein Kennwort, gib sie nicht weiter. Home Assistant liest den Kalender nur. Im nächsten Schritt prüfst du das Ergebnis.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.** Beim ersten Einrichten lädt Home Assistant die Integration etwa 30 Sekunden später noch einmal.",
+        "description": "Mit deinem persönlichen Kalender erkennt Home Assistant, welchen Einsätzen du zugesagt hast, auch wenn du das in der FF-Agent-App tust. Das zeigt die Entität „Letzte Zusage via App und Home Assistant“.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst fehlen abgeschlossene Einsätze im Kalender, und die Entität kennt sie nicht.\n4. **„Integrierte Authentifizierung“ verwenden, nicht „Basis Authentifizierung“:** Dort neben der URL auf das Kopieren-Symbol klicken (Pfeil im Bild) und die Adresse hier einfügen.\n\n![Einstellungen „Persönlicher Kalender“ in FF Agent: Haken wie beschrieben, ein Pfeil zeigt auf das Kopieren-Symbol bei „Integrierte Authentifizierung“]({calendar_image_url})\n\nDie Haken gelten für alle Geräte, die diesen Kalender abonniert haben. Fehlen Einsätze ganz, brauchst du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Adresse enthält dein Kennwort, gib sie nicht weiter. Home Assistant liest den Kalender nur. Im nächsten Schritt prüfst du das Ergebnis.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.** Beim ersten Einrichten lädt Home Assistant die Integration etwa 30 Sekunden später noch einmal.",
         "data": {
           "calendar_url": "Adresse des Kalenders"
         },
@@ -404,9 +404,6 @@
       },
       "scheduled_test": {
         "name": "Probealarm aktiv"
-      },
-      "last_mission_accepted": {
-        "name": "Letzte Zusage via App und Home Assistant"
       },
       "alarm_path_connected": {
         "name": "Alarmweg verbunden",
@@ -515,6 +512,9 @@
       },
       "alarms_year": {
         "name": "Alarme dieses Jahr"
+      },
+      "last_acceptance": {
+        "name": "Letzte Zusage via App und Home Assistant"
       },
       "last_alarm": {
         "name": "Letzter Alarm"
@@ -706,11 +706,11 @@
     },
     "new_feature_calendar": {
       "title": "FF Agent: Einsatzkalender jetzt einrichtbar",
-      "description": "„{title}“ kann anzeigen, ob du dem letzten Einsatz zugesagt hast, auch über die FF-Agent-App. Dafür musst du einmal deinen persönlichen Kalender aus FF Agent eintragen. Ohne Kalender bleibt „Letzte Zusage via App und Home Assistant“ deaktiviert, alles andere funktioniert wie bisher.\n\nSo geht es: Einstellungen > Geräte & Dienste > FF Agent > bei „{title}“ „Konfigurieren“ (Zahnrad) > „Einsatzkalender“. Der Dialog erklärt, welche Adresse du brauchst.\n\nDer Hinweis verschwindet, sobald der Kalender eingerichtet ist. Brauchst du die Funktion nicht, wähle „Ignorieren“."
+      "description": "„{title}“ kann anzeigen, wann du zuletzt einem Einsatz zugesagt hast, auch über die FF-Agent-App. Dafür musst du einmal deinen persönlichen Kalender aus FF Agent eintragen. Ohne Kalender bleibt „Letzte Zusage via App und Home Assistant“ deaktiviert, alles andere funktioniert wie bisher.\n\nSo geht es: Einstellungen > Geräte & Dienste > FF Agent > bei „{title}“ „Konfigurieren“ (Zahnrad) > „Einsatzkalender“. Der Dialog erklärt, welche Adresse du brauchst.\n\nDer Hinweis verschwindet, sobald der Kalender eingerichtet ist. Brauchst du die Funktion nicht, wähle „Ignorieren“."
     },
     "calendar_filter": {
       "title": "FF Agent: Fremde Einsätze im Einsatzkalender",
-      "description": "Im Einsatzkalender von „{title}“ sind mehrere ältere Einsätze neu dazugekommen. Vermutlich ist in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ nicht mehr eingeschaltet; dann gelten auch Einsätze anderer als deine. Solange bleibt „Letzte Zusage via App und Home Assistant“ unbekannt. Alarme und Rückmeldungen funktionieren weiter.\n\nSchalte die Einstellung in FF Agent wieder ein (Profil > „Kalenderabonnements“ > „Persönlicher Kalender“). Der Hinweis verschwindet beim nächsten Abruf, bei dem die Zahl wieder passt.\n\nSind es wirklich deine Einsätze, richte den Kalender unter „Konfigurieren > Einsatzkalender > Adresse ersetzen“ noch einmal ein und bestätige sie."
+      "description": "Im Einsatzkalender von „{title}“ sind mehrere ältere Einsätze neu dazugekommen. Vermutlich ist in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ nicht mehr eingeschaltet; dann gelten auch Einsätze anderer als deine. Solange bleibt „Letzte Zusage via App und Home Assistant“ unbekannt, außer deine letzte Zusage kam über Home Assistant. Alarme und Rückmeldungen funktionieren weiter.\n\nSchalte die Einstellung in FF Agent wieder ein (Profil > „Kalenderabonnements“ > „Persönlicher Kalender“). Der Hinweis verschwindet beim nächsten Abruf, bei dem die Zahl wieder passt.\n\nSind es wirklich deine Einsätze, richte den Kalender unter „Konfigurieren > Einsatzkalender > Adresse ersetzen“ noch einmal ein und bestätige sie."
     },
     "webhook_token_rejected": {
       "title": "FF-Agent-Webhook-Aufruf abgelehnt",

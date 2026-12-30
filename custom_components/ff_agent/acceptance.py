@@ -1,8 +1,10 @@
-"""Which alarms the person has accepted, according to the calendar (ADR 0004).
+"""What the person has accepted, according to the calendar (ADR 0004).
 
 The calendar has no status: a mission that is in it counts as accepted. A missing one
-only means "not (yet) accepted", never "declined". Missions without a matching alarm are
-ignored, so the history in the calendar changes nothing.
+only means "not (yet) accepted", never "declined". The latest mission is the last
+acceptance, whether Home Assistant received its alarm or not. Assigning missions to
+alarms is a second step, for the diagnostics and to notice an acceptance through Home
+Assistant that was taken back in the app.
 """
 
 from __future__ import annotations
@@ -142,6 +144,7 @@ class AcceptanceTracker:
         if feed.missions or memory.cutoff is None:
             memory.cutoff = requested_at - CALENDAR_ALARM_MAX_AGE
             memory.count = _count_before(feed.missions, memory.cutoff)
+        memory.last_mission = feed.last_mission(requested_at)
         _update_alarms(memory, feed.missions, requested_at)
         if feed.missions:
             memory.missions = len(feed.missions)
@@ -178,3 +181,4 @@ def _update_alarms(
                 alarm.listed = False
                 alarm.misses = 0
                 alarm.mission_start = None
+                memory.withdraw(alarm)

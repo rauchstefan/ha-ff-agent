@@ -33,8 +33,9 @@ from .const import (
     ISSUE_CALENDAR_FILTER,
     ISSUE_NTFY_ENTITY_MISSING,
     ISSUE_TOKEN_REJECTED,
-    KEY_LAST_MISSION_ACCEPTED,
+    KEY_LAST_ACCEPTANCE,
     KEY_LAST_SCHEDULED_TEST,
+    KEY_OLD_LAST_MISSION_ACCEPTED,
     KEY_SCHEDULED_TEST,
     KEY_SCHEDULED_TEST_CALLS,
     KEY_SIMULATE_SCHEDULED_TEST,
@@ -121,6 +122,19 @@ async def async_migrate_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) ->
         )
         _LOGGER.debug("Migrated a config entry to version 1.2")
     return True
+
+
+@callback
+def _async_remove_old_entity(hass: HomeAssistant, entry: FFAgentConfigEntry) -> None:
+    """Remove the binary sensor of 1.2.0 that a sensor with the time replaced."""
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        Platform.BINARY_SENSOR,
+        DOMAIN,
+        f"{entry.entry_id}_{KEY_OLD_LAST_MISSION_ACCEPTED}",
+    )
+    if entity_id is not None:
+        registry.async_remove(entity_id)
 
 
 @callback
@@ -231,12 +245,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
     store = async_get_entry_store(hass, entry.entry_id)
     await store.async_load()
     _async_follow_schedules(hass, entry, store, frozenset(schedules))
+    _async_remove_old_entity(hass, entry)
     access = calendar_access(entry.data)
     _async_follow_function(
         hass,
         entry,
-        Platform.BINARY_SENSOR,
-        KEY_LAST_MISSION_ACCEPTED,
+        Platform.SENSOR,
+        KEY_LAST_ACCEPTANCE,
         store.async_set_calendar(access is not None),
         access is not None,
     )

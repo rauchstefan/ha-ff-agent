@@ -36,6 +36,7 @@ from .const import (
 )
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant_custom_component.test_util.aiohttp import (
         AiohttpClientMocker,
     )
@@ -358,3 +359,39 @@ async def test_unencoded_special_characters_reach_the_header_only(
             text = f"{record.getMessage()}{record.exc_text}"
             for secret in (password, token, CALENDAR_ID, CALENDAR_USERNAME):
                 assert secret not in text
+
+
+@pytest.mark.parametrize(
+    ("starts", "last"),
+    [
+        # A few minutes ahead still count, later entries do not.
+        (
+            ("20260901T100000Z", "20261014T170400Z", "20261224T180000Z"),
+            "2026-10-14 19:04",
+        ),
+        (("20260901T100000Z", "20261224T180000Z"), "2026-09-01 12:00"),
+        # Only future entries: the latest of them, so that the user can check them.
+        (("20261218T180000Z", "20261224T180000Z"), "2026-12-24 19:00"),
+    ],
+)
+async def test_the_confirmation_with_future_missions(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    starts: tuple[str, ...],
+    last: str,
+) -> None:
+    """The dialog shows the time that the sensor will show."""
+    freezer.move_to("2026-10-14 17:00:00+00:00")
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    aioclient_mock.get(CALENDAR_URL, text=make_feed(*(mission(s) for s in starts)))
+    await async_setup_entry(hass, mock_config_entry)
+    form = await open_options(hass, mock_config_entry, "calendar")
+
+    menu = await _submit(hass, form, CALENDAR_INPUT)
+    assert menu["step_id"] == "calendar_confirm"
+    assert menu["description_placeholders"] == {
+        "count": str(len(starts)),
+        "last": last,
+    }

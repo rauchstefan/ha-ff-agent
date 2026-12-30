@@ -63,9 +63,9 @@ custom_components/ff_agent/
   trigger.py         Automations-Auslöser ff_agent.alarm_received
   triggers.yaml      Ziel des Auslösers (keine Felder)
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
-  binary_sensor.py   alarm, scheduled_test, alarm_path_connected, last_mission_accepted
+  binary_sensor.py   alarm, scheduled_test, alarm_path_connected
   event.py           alarm, scheduled_test
-  sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3, alarms_*, accepted_*
+  sensor.py          last_alarm, last_reply, last_acceptance, last_scheduled_test, scheduled_test_calls_1 bis _3, alarms_*, accepted_*
   select.py          transport
   button.py          accept, reject, reset_alarm, simulate_alarm, reset_scheduled_test, simulate_scheduled_test
   diagnostics.py     redigierte Diagnose
@@ -131,7 +131,7 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Sensor „Zugesagte Einsätze gesamt“ | `accepted_total` | Zahl der zugesagten unter den gezählten Alarmen; `TOTAL`, weil der Wert sinken kann; siehe „Zugesagte Einsätze zählen“ | Zahl |
 | Sensoren „Zugesagte Einsätze heute / diesen Monat / dieses Jahr“ | `accepted_day`, `accepted_month`, `accepted_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset` | Zahl, `last_reset` |
 | Sensor „Letzte Rückmeldung via Home Assistant“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed`, `no_mission` | Zustand |
-| Binary-Sensor „Letzte Zusage via App und Home Assistant“ (K) | `last_mission_accepted` | Einsatz des letzten echten Alarms steht im Einsatzkalender; ohne Attribute; siehe „Einsatzkalender“ | Zustand |
+| Sensor „Letzte Zusage via App und Home Assistant“ (K) | `last_acceptance` | `TIMESTAMP`; Beginn des jüngsten Einsatzes im Einsatzkalender oder letzte Zusage über Home Assistant, der spätere Wert; ohne Attribute; Wert aus dem Store; ersetzt den Binary-Sensor `last_mission_accepted` aus 1.2.0; siehe „Einsatzkalender“ | Zeitstempel |
 | Select „Verkehrsmittel“ | `transport` | `car`, `feet` oder `bicycle`: was eine Zusage ohne eigene Angabe sendet; Ausgangswert ist `default_transport`; bleibt bis zur nächsten Änderung; sendet selbst nichts; siehe „Gewähltes Verkehrsmittel“ | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit gewähltem Verkehrsmittel und optional Standort | Zeitstempel |
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
@@ -166,16 +166,22 @@ ADR 0004, Aufgabe `261230-ical-zusagestatus`. Nur mit eingerichtetem Kalender gi
   bei abgelehntem Zugriff, laufendem `Retry-After` und abgeschaltetem Polling.
 - **Reihenfolge:** Der `AcceptanceTracker` ist der erste Listener des Coordinators, vor den Entitäten. Sie
   zeigen deshalb immer das Ergebnis desselben Abrufs. Ein eigenes Signal ist nicht nötig.
+- **Letzte Zusage:** der spätere Wert aus dem jüngsten Einsatz im Kalender (höchstens 5 Minuten in der
+  Zukunft) und der letzten bestätigten Zusage über Home Assistant. Alarme spielen für den Kalenderwert
+  keine Rolle. Eine Absage löscht die Zusage zum selben Alarm; dazu gehört alles seit dem letzten Alarm.
+  Schlägt der Abruf fehl oder schlägt der Wächter an, gilt nur eine Zusage über Home Assistant, die später
+  ist als der letzte vertrauenswürdige Kalenderstand. Regeln: ADR 0004, Nachtrag.
 - **Speicher:** unter `calendar` die echten Alarme der letzten 14 Tage (mindestens der letzte, höchstens 50)
   mit Empfangszeit, Stand der Zusage und Startzeit des zugeordneten Einsatzes, dazu die Zahlen des
-  Wächters. Ohne Kalender fehlt der Schlüssel; „Kalender entfernen“ löscht ihn.
-- **Zuordnung:** Start des Einsatzes höchstens 30 Minuten vor und 5 Minuten nach dem Alarm, eins zu eins;
+  Wächters, der Beginn des jüngsten Einsatzes und die letzten beiden Zusagen über Home Assistant. Ohne Kalender fehlt der Schlüssel; „Kalender entfernen“ löscht ihn.
+- **Zuordnung zu Alarmen** (für Diagnose, Rücknahme und spätere Zusagezähler): Start des Einsatzes höchstens 30 Minuten vor und 5 Minuten nach dem Alarm, eins zu eins;
   bestehende Zuordnung zuerst, dann über Home Assistant zugesagte Alarme, dann der kleinste Abstand. Es
   zählen nur Alarme, die vor dem Beginn des Abrufs ankamen.
-- **Rücknahme** nach zwei erfolgreichen Abrufen ohne den Einsatz. Sind alle Einsätze auf einmal weg (vorher
+- **Rücknahme** der Zuordnung und der Zusage über Home Assistant dazu nach zwei erfolgreichen Abrufen ohne
+  den Einsatz. Der Kalenderwert folgt jedem Abruf sofort. Sind alle Einsätze auf einmal weg (vorher
   mindestens zwei), wird nichts zurückgenommen, und der Vergleichswert des Wächters bleibt stehen.
 - **Wächter:** Stehen vor der gemerkten Grenze (14 Tage vor dem letzten Abruf) mindestens drei Einsätze
-  mehr als damals, fehlt vermutlich der Filter in FF Agent. Der Sensor wird unbekannt, und das Issue
+  mehr als damals, fehlt vermutlich der Filter in FF Agent. Der Kalenderwert gilt nicht mehr, und das Issue
   `calendar_filter_<entry_id>` erscheint. Es endet, wenn die Zahl wieder passt oder der Nutzer den
   Kalender neu bestätigt.
 - **Zähler:** „Zugesagte Einsätze“ zählt weiter nur Zusagen über Home Assistant (ADR 0004, 5.).

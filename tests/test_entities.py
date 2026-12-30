@@ -233,7 +233,7 @@ async def test_unique_ids_contain_the_entry_id_but_no_secret(
         f"{mock_config_entry.entry_id}_accepted_day",
         f"{mock_config_entry.entry_id}_accepted_month",
         f"{mock_config_entry.entry_id}_accepted_year",
-        f"{mock_config_entry.entry_id}_last_mission_accepted",
+        f"{mock_config_entry.entry_id}_last_acceptance",
     }
     # Binary sensor and event share the keys "alarm" and "scheduled_test".
     assert len(entries) == 27

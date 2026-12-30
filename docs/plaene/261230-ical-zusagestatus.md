@@ -5,6 +5,9 @@
 > „Letzte Rückmeldung“ heißt „Letzte Rückmeldung (Home Assistant)“. Ein eigenes Signal entfällt, weil die
 > Auswertung als erster Listener des Coordinators läuft. Neu ist ein Abruf 30 Sekunden nach einer
 > erfolgreichen Rückmeldung über Home Assistant.
+>
+> **Nachtrag 2026-12-30:** Statt des Binary-Sensors gibt es den Zeitstempel-Sensor `last_acceptance`
+> („Letzte Zusage via App und Home Assistant“). Regeln: ADR 0004, Nachtrag.
 
 - **TODO:** `261230-ical-zusagestatus`
 - **Entscheidung:** ADR 0004 (angenommen). Regeln und Begründungen stehen dort, hier die Umsetzung.

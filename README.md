@@ -89,7 +89,7 @@ Einträge an.
   [Geplante Probealarme](#geplante-probealarme).
 - Sie sendet **Zusage und Absage** an FF Agent, per Button oder Action. Das gilt auch beim
   geplanten Probealarm.
-- Sie zeigt auf Wunsch, ob du **dem letzten Einsatz zugesagt** hast, auch wenn du das in der
+- Sie zeigt auf Wunsch, **wann du zuletzt einem Einsatz zugesagt** hast, auch wenn du das in der
   FF-Agent-App getan hast. Dafür liest sie deinen persönlichen Kalender. Details unter
   [Einsatzkalender](#einsatzkalender).
 - Sie schaltet „Einsatz aktiv“ auf Wunsch von Hand aus („Alarm zurücksetzen“), ohne FF Agent
@@ -628,7 +628,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin deaktiviert, solange der Termin fehlt. |
 | Letzte Rückmeldung via Home Assistant | Sensor | Ergebnis der letzten Rückmeldung, die Home Assistant gesendet hat: `Zugesagt`, `Abgesagt`, `Fehlgeschlagen` oder `Kein Einsatz offen` (FF Agent hat nichts eingetragen). Rückmeldungen aus der App stehen hier nicht. Hieß bis 1.1.0 „Letzte Rückmeldung“, in 1.2.0 „Letzte Rückmeldung (Home Assistant)“; bestehende Einträge behalten ihre Entity-ID. |
-| Letzte Zusage via App und Home Assistant | Binary-Sensor | An, wenn der letzte echte Alarm in deinem Einsatzkalender steht, egal auf welchem Weg du zugesagt hast. Aus heißt „(noch) nicht zugesagt“, nicht „abgesagt“. Deaktiviert ohne Kalender. Hieß in 1.2.0 „Letzter Einsatz zugesagt (App und Home Assistant)“; bestehende Einträge behalten ihre Entity-ID. Siehe [Einsatzkalender](#einsatzkalender). |
+| Letzte Zusage via App und Home Assistant | Sensor (Zeitstempel) | Datum und Uhrzeit deiner letzten Zusage: Beginn des jüngsten Einsatzes in deinem Einsatzkalender oder Zeitpunkt deiner letzten Zusage über Home Assistant, je nachdem, was später ist. Deaktiviert ohne Kalender. Ersetzt den Binary-Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“ aus 1.2.0. Siehe [Einsatzkalender](#einsatzkalender). |
 | Verkehrsmittel | Select | „Auto“, „Zu Fuß“ oder „Fahrrad“: was beim Zusagen gesendet wird. Die Auswahl bleibt bis zur nächsten Änderung. Siehe [Verkehrsmittel wählen](#verkehrsmittel-wählen). |
 | Zusagen | Button | Sagt mit dem gewählten Verkehrsmittel und optional Standort zu |
 | Absagen | Button | Sagt ab |
@@ -1321,9 +1321,10 @@ Eine eigene Datei unter `.storage` enthält zusätzlich die Zähler, damit sie e
 jeweils mit dem Datum des Periodenbeginns. Beim Tageszähler ist das der Tag des letzten Alarms
 beziehungsweise des letzten zugesagten Einsatzes. Uhrzeiten einzelner Alarme
 stehen dort nur mit eingerichtetem [Einsatzkalender](#einsatzkalender): die Alarme der letzten
-14 Tage, mindestens der letzte, jeweils mit dem Stand der Zusage und der Startzeit des Einsatzes.
+14 Tage, mindestens der letzte, jeweils mit dem Stand der Zusage und der Startzeit des Einsatzes, dazu
+der Beginn des jüngsten Einsatzes und die Zeitpunkte deiner letzten beiden Zusagen über Home Assistant.
 Stichwort, Ort und andere Inhalte des Kalenders werden nie gespeichert. „Kalender entfernen“
-löscht Zugangsdaten und Alarmzeiten. Dazu kommen je Probealarm-Termin der Beginn des letzten Zeitfensters mit einem
+löscht Zugangsdaten und diese Zeiten. Dazu kommen je Probealarm-Termin der Beginn des letzten Zeitfensters mit einem
 Eingang und die Zahl der Eingänge sowie das gewählte Verkehrsmittel.
 
 **Home-Assistant-Logs.**
@@ -1354,7 +1355,7 @@ recorder:
 Die Integration FF Agent selbst nennt Thema und Entität nie in Logs, Entitätsattributen oder
 der Diagnose.
 
-**Recorder.** Der Recorder speichert Alarmzeitpunkte, die Zahl der Alarme und der zugesagten Einsätze (auch in der
+**Recorder.** Der Recorder speichert Alarmzeitpunkte, den Zeitpunkt deiner letzten Zusage (mit Einsatzkalender), die Zahl der Alarme und der zugesagten Einsätze (auch in der
 Langzeitstatistik), Rückmeldungen und die Auswahl des Verkehrsmittels, aus deren Verlauf sich
 Gewohnheiten ablesen lassen. Auch das sind personenbezogene Daten. Willst du sie nicht in der
 Datenbank haben, schließe die Entitäten aus. Beispiel für `configuration.yaml`:
@@ -1372,7 +1373,7 @@ Beim Standardnamen „FF Agent“ ist das `*ff_agent*`; heißt dein Eintrag ande
 passenden Namen ein oder liste die IDs einzeln unter `entities:` auf. So findest du sie:
 *Einstellungen → Geräte & Dienste → FF Agent → Gerät → Entitäten*, oder *Einstellungen →
 Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 27 Entitäten
-(vier Binary-Sensoren, zwei Events, ein Select, 14 Sensoren, sechs Buttons; acht davon sind ohne
+(drei Binary-Sensoren, zwei Events, ein Select, 15 Sensoren, sechs Buttons; acht davon sind ohne
 Probealarm-Termin deaktiviert, eine ohne Einsatzkalender).
 
 ## Bekannte Einschränkungen
@@ -1425,20 +1426,20 @@ Probealarm-Termin deaktiviert, eine ohne Einsatzkalender).
 <!-- docs-data-update -->
 <!-- docs-configuration-parameters -->
 
-Optional. Mit deinem persönlichen Kalender aus FF Agent zeigt Home Assistant, ob du dem letzten
+Optional. Mit deinem persönlichen Kalender aus FF Agent zeigt Home Assistant, wann du zuletzt einem
 Einsatz zugesagt hast, **egal ob in der App oder über Home Assistant**. Ohne Kalender ändert sich
 nichts. Der Alarm selbst hängt nie vom Kalender ab.
 
 Noch nicht geprüft ist, ob eine Zusage in der App sofort im Kalender erscheint. Der Sensor kann
-also zunächst „aus“ zeigen, obwohl du zugesagt hast.
+also zunächst noch die Zusage davor zeigen.
 
 **Einrichten**
 
 1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen
    und „Zugriff aktiviert“ einschalten.
 2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Sonst gelten Einsätze anderer als deine.
-3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener
-   Einsatz wie eine Absage aus.
+3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst fehlen abgeschlossene
+   Einsätze im Kalender, und der Sensor kennt sie nicht.
 4. **„Integrierte Authentifizierung“ verwenden, nicht „Basis Authentifizierung“:** Dort neben der URL auf
    das Kopieren-Symbol klicken (Pfeil im Bild).
 
@@ -1453,19 +1454,34 @@ einmal. Unter demselben Menüpunkt ersetzt du die Adresse oder entfernst den Kal
 
 **Was „Letzte Zusage via App und Home Assistant“ bedeutet**
 
+Der Sensor zeigt Datum und Uhrzeit, und zwar **den späteren von zwei Zeitpunkten**:
+
+1. **Beginn des jüngsten Einsatzes in deinem Kalender.** Das ist die Einsatzzeit, nicht der Moment, in
+   dem du in der App zugesagt hast; den nennt FF Agent nicht. Es zählt auch ein Einsatz, den Home
+   Assistant nie als Alarm gesehen hat. Deshalb stimmt der Wert gleich nach dem Einrichten.
+2. **Zeitpunkt deiner letzten Zusage über Home Assistant.** Sie erscheint sofort, auch wenn der Kalender
+   den Einsatz noch nicht enthält. Es zählt nur, was FF Agent angenommen hat: kein Fehler, kein „Kein
+   Einsatz offen“, kein Test und keine Zusage während eines geplanten Probealarms.
+
+Beispiel: Am 18.12. hast du in der App zugesagt, beim Alarm am 28.12. nicht. Der Sensor steht auf dem
+18.12. mit der Uhrzeit des Einsatzes.
+
 | Zustand | Bedeutung |
 |---|---|
-| An | Der Einsatz des letzten echten Alarms steht in deinem Kalender |
-| Aus | Er steht (noch) nicht darin. Das heißt **nicht**, dass du abgesagt hast |
-| Unbekannt | Seit dem letzten Alarm wurde noch nicht abgerufen, es gab noch keinen Alarm, oder der Kalender enthält vermutlich fremde Einsätze |
+| Datum und Uhrzeit | Deine letzte bekannte Zusage |
+| Unbekannt | Es ist keine Zusage bekannt, oder der Kalender enthält vermutlich fremde Einsätze |
 | Nicht verfügbar | Der letzte Abruf ist fehlgeschlagen |
 
+- Ist der Abruf fehlgeschlagen oder enthält der Kalender vermutlich fremde Einsätze, zeigt der Sensor
+  trotzdem eine Zusage über Home Assistant, wenn sie später ist als der letzte bekannte Einsatz im Kalender.
 - FF Agent liefert keinen Status, nur den Kalendereintrag. Trägt deine Wehr die Teilnehmer erst nach dem
-  Einsatz ein, geht der Sensor auch erst dann an.
-- Geplante Probealarme und Tests aus Home Assistant zählen nicht, ältere Einsätze im Kalender auch nicht.
-- Zurückgenommen wird eine Zusage erst, wenn der Einsatz bei zwei Abrufen nacheinander fehlt.
-- Zugeordnet wird über die Zeit: Der Einsatz beginnt höchstens 30 Minuten vor und 5 Minuten nach dem
-  Alarm. Löst derselbe Einsatz einen zweiten Alarm aus, kann der Sensor deshalb „aus“ zeigen.
+  Einsatz ein, erscheint er auch erst dann. Einträge, die mehr als 5 Minuten in der Zukunft liegen, zählen nicht.
+- **Absage:** Sagst du denselben Alarm über Home Assistant wieder ab, zählt die Zusage nicht mehr, und der
+  Sensor springt auf die davor. Steht der Einsatz weiter im Kalender, gilt der Kalender. Eine Absage in
+  der App erkennt Home Assistant daran, dass der Einsatz im Kalender stand und bei zwei Abrufen
+  nacheinander fehlt.
+- Nach einem Neustart bleibt der Wert erhalten. Zusagen über Home Assistant merkt sich die Integration nur
+  mit eingerichtetem Kalender.
 - „Letzte Rückmeldung via Home Assistant“ zeigt dagegen nur, was Home Assistant selbst gesendet hat. Auch die
   Zähler „Zugesagte Einsätze“ zählen weiter nur Zusagen über Home Assistant.
 
@@ -1584,7 +1600,7 @@ Automation).
 
 **Ein Probealarm wird als Einsatz gewertet:** Entweder ist die Zahl x zu niedrig: Vergleiche sie mit dem Sensor „Eingänge beim letzten Probealarm“ und erhöhe sie. Oder der Eingang kam außerhalb des Zeitfensters: Prüfe Beginn und Länge.
 
-**„Letzte Zusage via App und Home Assistant“ bleibt aus:** Prüfe in FF Agent, ob der
+**„Letzte Zusage via App und Home Assistant“ zeigt einen Einsatz nicht:** Prüfe in FF Agent, ob der
 Einsatz in deinem Kalender steht und ob die beiden Schalter wie unter
 [Einsatzkalender](#einsatzkalender) gesetzt sind. In der Diagnose zeigt der Block `calendar` die
 Zahl der Einsätze, den letzten Fehler und je Alarm, ob sein Einsatz gefunden wurde.
@@ -1698,7 +1714,7 @@ belongs to exactly one person. Several people in one household create several en
   [Scheduled tests](#scheduled-tests)).
 - It sends **accept and decline** to FF Agent, through a button or an action. This also applies
   during a scheduled test.
-- It can show whether you **accepted the last mission**, even if you did that in the FF Agent app.
+- It can show **when you last accepted a mission**, even if you did that in the FF Agent app.
   For this it reads your personal calendar (see [Mission calendar](#mission-calendar)).
 - It can switch "Mission active" off by hand ("Reset alarm") without contacting FF Agent.
 - It can trigger a **simulated mission or scheduled test** inside Home Assistant only, through
@@ -2205,7 +2221,7 @@ All entities belong to one device per entry (type service).
 | Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Disabled while no time is set up. |
 | Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Disabled while its time is missing. |
 | Last reply via Home Assistant | Sensor | Result of the last reply that Home Assistant sent: `Accepted`, `Declined`, `Failed` or `No open mission` (FF Agent recorded nothing). Replies from the app are not shown here. Called "Last reply" up to 1.1.0 and "Last reply (Home Assistant)" in 1.2.0; existing entries keep their entity ID. |
-| Last acceptance via app and Home Assistant | Binary sensor | On if the last real alarm is in your mission calendar, no matter how you accepted. Off means "not (yet) accepted", not "declined". Disabled without a calendar. Called "Last mission accepted (app and Home Assistant)" in 1.2.0; existing entries keep their entity ID. See [Mission calendar](#mission-calendar). |
+| Last acceptance via app and Home Assistant | Sensor (timestamp) | Date and time of your last acceptance: the start of the latest mission in your mission calendar or the time of your last acceptance through Home Assistant, whichever is later. Disabled without a calendar. Replaces the binary sensor "Last mission accepted (app and Home Assistant)" of 1.2.0. See [Mission calendar](#mission-calendar). |
 | Mode of transport | Select | "Car", "On foot" or "Bicycle": what is sent when you accept. The choice stays until you change it. See [Choosing the mode of transport](#choosing-the-mode-of-transport). |
 | Accept | Button | Accepts with the chosen mode of transport and optionally the location |
 | Decline | Button | Declines |
@@ -2887,8 +2903,9 @@ number of alarms and of accepted missions in total and for the day, month and ye
 date on which the period started. For the daily counter that is the day of the last alarm or of the
 last accepted mission. Times of individual alarms are only in it with a
 [mission calendar](#mission-calendar): the alarms of the last 14 days, at least the latest one, each
-with the state of the acceptance and the start time of the mission. Keyword, place and other contents of
-the calendar are never stored. "Remove the calendar" deletes the credentials and the alarm times. For each scheduled test time it also holds the start of the last time window with a call and
+with the state of the acceptance and the start time of the mission, and also the start of the latest
+mission and the times of your last two acceptances through Home Assistant. Keyword, place and other contents of
+the calendar are never stored. "Remove the calendar" deletes the credentials and these times. For each scheduled test time it also holds the start of the last time window with a call and
 the number of calls, and in addition the chosen mode of transport.
 
 **Home Assistant logs.**
@@ -2919,7 +2936,7 @@ recorder:
 The FF Agent integration itself never names the topic or the entity in logs, entity
 attributes or the diagnostics.
 
-**Recorder.** The recorder stores alarm times, the number of alarms and of accepted missions (also in the long-term
+**Recorder.** The recorder stores alarm times, the time of your last acceptance (with a mission calendar), the number of alarms and of accepted missions (also in the long-term
 statistics), replies and the choice of the mode of transport, whose history can reveal habits. These
 are personal data as well.
 If you do not want them in the database, exclude the entities. Example for
@@ -2937,7 +2954,7 @@ start with the name of the entry in lower case and with underscores. With the de
 "FF Agent" that is `*ff_agent*`; if your entry has another name, insert the matching name or
 list the IDs individually under `entities:`. This is how you find them: *Settings → Devices
 & services → FF Agent → device → entities*, or *Settings → Entities* with a search for the
-name of the entry. There are 27 entities (four binary sensors, two events, one select, 14
+name of the entry. There are 27 entities (three binary sensors, two events, one select, 15
 sensors, six buttons; eight of them are disabled without a scheduled test time, one without a mission
 calendar).
 
@@ -2986,12 +3003,12 @@ calendar).
 
 ## Mission calendar
 
-Optional. With your personal calendar from FF Agent, Home Assistant shows whether you accepted the last
+Optional. With your personal calendar from FF Agent, Home Assistant shows when you last accepted a
 mission, **no matter whether in the app or through Home Assistant**. Without a calendar nothing changes.
 The alarm itself never depends on the calendar.
 
 Not yet verified: whether an acceptance in the app shows up in the calendar immediately. The sensor
-may therefore show "off" at first although you accepted.
+may therefore still show the acceptance before at first.
 
 **Setting it up**
 
@@ -2999,8 +3016,8 @@ may therefore show "off" at first although you accepted.
    turn on "Zugriff aktiviert" (access enabled).
 2. **Turn on "nur meine Einsätze anzeigen (Teilnehmer)" (only my missions).** Otherwise missions of
    others count as yours.
-3. **Leave "nur anstehende/aktive Einsätze anzeigen" (only upcoming/active missions) off.** Otherwise a
-   closed mission looks like a rejection.
+3. **Leave "nur anstehende/aktive Einsätze anzeigen" (only upcoming/active missions) off.** Otherwise
+   closed missions are missing in the calendar, and the sensor does not know them.
 4. **Use "Integrierte Authentifizierung" (integrated authentication), not "Basis Authentifizierung"
    (basic authentication):** Click the copy icon next to the URL there (arrow in the picture).
 
@@ -3015,19 +3032,34 @@ same menu item lets you replace the address or remove the calendar.
 
 **What "Last acceptance via app and Home Assistant" means**
 
+The sensor shows a date with a time, **the later one of two**:
+
+1. **The start of the latest mission in your calendar.** This is the time of the mission, not the moment
+   you accepted in the app, which FF Agent does not provide. A mission counts even if Home Assistant never
+   saw its alarm. So the value is right as soon as the calendar is set up.
+2. **The time of your last acceptance through Home Assistant.** It shows up at once, even if the calendar
+   does not contain the mission yet. Only what FF Agent took counts: no error, no "No open mission", no
+   simulation and no acceptance during a scheduled test.
+
+Example: you accepted in the app on 18 December, but not the alarm on 28 December. The sensor shows
+18 December with the time of the mission.
+
 | State | Meaning |
 |---|---|
-| On | The mission of the last real alarm is in your calendar |
-| Off | It is not in there (yet). This does **not** mean that you declined |
-| Unknown | Nothing was retrieved since the last alarm, there was no alarm yet, or the calendar probably contains missions of others |
+| Date and time | Your last known acceptance |
+| Unknown | No acceptance is known, or the calendar probably contains missions of others |
 | Unavailable | The last retrieval failed |
 
+- If the retrieval failed or the calendar probably contains missions of others, the sensor still shows an
+  acceptance through Home Assistant that is later than the last known mission in the calendar.
 - FF Agent provides no status, only the calendar entry. If your brigade only records the participants after
-  the mission, the sensor turns on only then.
-- Scheduled tests and simulations do not count, and neither do older missions in the calendar.
-- An acceptance is only taken back if the mission is missing in two retrievals in a row.
-- Missions are matched by time: the mission starts at most 30 minutes before and 5 minutes after the alarm.
-  If the same mission triggers a second alarm, the sensor can therefore show "off".
+  the mission, it shows up only then. Entries more than 5 minutes in the future do not count.
+- **Declining:** If you decline the same alarm through Home Assistant afterwards, the acceptance no longer
+  counts and the sensor goes back to the one before. If the mission stays in the calendar, the calendar
+  decides. Home Assistant notices that you declined in the app when the mission was in the calendar and is
+  missing in two retrievals in a row.
+- The value survives a restart. The integration only remembers acceptances through Home Assistant while a
+  calendar is set up.
 - "Last reply via Home Assistant" on the other hand only shows what Home Assistant itself sent. The counters
   "Accepted missions" also keep counting only replies through Home Assistant.
 
@@ -3140,7 +3172,7 @@ someone triggered it (for example an automation).
 
 **A scheduled test counts as a real mission:** Either the number x is too low: compare it with the sensor "Calls during the last test" and raise it. Or the call came outside the time window: check its start and length.
 
-**"Last acceptance via app and Home Assistant" stays off:** Check in FF Agent whether the
+**"Last acceptance via app and Home Assistant" does not show a mission:** Check in FF Agent whether the
 mission is in your calendar and whether the two switches are set as described under
 [Mission calendar](#mission-calendar). In the diagnostics the block `calendar` shows the number of
 missions, the last error and for each alarm whether its mission was found.

@@ -1659,7 +1659,10 @@ class FFAgentOptionsFlow(CalendarStepsMixin, LocationStepsMixin, OptionsFlowWith
         """
         if self._feed is None or not self._feed.missions:
             return await self.async_step_calendar_confirm_empty()
-        last = dt_util.as_local(self._feed.missions[-1])
+        # The time that the sensor will show, unless all missions are in the future.
+        last = dt_util.as_local(
+            self._feed.last_mission(dt_util.utcnow()) or self._feed.missions[-1]
+        )
         return self.async_show_menu(
             step_id="calendar_confirm",
             menu_options=MENU_CALENDAR_CONFIRM,
