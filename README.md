@@ -1307,6 +1307,8 @@ Geheimnisse.
 - Teile keine Screenshots der Optionen oder des Abschlussdialogs.
 - Wer die **Adresse des Einsatzkalenders** mit Zugangsdaten kennt, kann deine Einsätze lesen.
   Abhilfe: in FF Agent „Zugangsdaten neu generieren“.
+- Die Dialoge des Einsatzkalenders zeigen ein Bild, das dein Browser von GitHub lädt. GitHub sieht
+  dabei deine IP-Adresse, aber keine Daten aus der Integration.
 
 **Was gespeichert wird.** Rückmelde-UUID, Host, Webhook-ID, Cloudhook-URL, Token und die
 Zugangsdaten des Einsatzkalenders stehen nur im Config-Eintrag. Von eingehenden Aufrufen wird nur die **Form** erfasst (Methode,
@@ -2872,6 +2874,8 @@ secrets.
 - Do not share screenshots of the options or of the final dialog.
 - Anyone who knows the **address of the mission calendar** with its credentials can read your
   missions. Remedy: "Zugangsdaten neu generieren" (renew the credentials) in FF Agent.
+- The mission calendar dialogs show a picture that your browser loads from GitHub. GitHub sees
+  your IP address, but no data from the integration.
 
 **What is stored.** The reply UUID, host, webhook ID, cloudhook URL, token and the
 credentials of the mission calendar are only in the config entry. Of incoming calls only the **shape** is recorded (method, header names,
