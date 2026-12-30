@@ -44,6 +44,13 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Offen zu klären:** Zählt eine Zusage als Teilnahme? Wie schnell erscheint der Einsatz? Welche Felder hat er? Was passiert bei Absage? Berechtigung „Einsatzhistorie ansehen“ nötig (Hinweis in der Oberfläche). Es gibt nur einen persönlichen Kalender je Person, der Haken wirkt auch auf bestehende Abos.
 - **Definition of Done:** Testergebnis in docs/recherche/ (ohne Zugangsdaten und Einsatzdaten), ADR und Plan, danach Umsetzung.
 
+### 261230-multiuser – Mehrere Personen in einem Home Assistant
+- **Status:** offen (Nutzer 2026-12-30: erstmal nur notieren, keine Umsetzung)
+- **Priorität:** mittel
+- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Unter dem Dienst „FF Agent“ sollen mehrere FF-Agent-Instanzen (je Person eine) eingerichtet werden können. Stand: Mehrere Config-Einträge sind laut README und Code bereits vorgesehen (kein `single_config_entry`, unique_id je Rückmelde-UUID, Kalender und ntfy-Thema je Eintrag eindeutig), mit zwei Personen in einer echten Instanz aber nicht erprobt. Zuerst prüfen, was fehlt (Einrichtung der zweiten Person, Benennung und Entity-IDs, Blueprints, Dashboard-Beispiele, Actions bei mehreren Einträgen).
+- **Definition of Done:** Zweite Instanz in einer echten HA-Instanz eingerichtet und erprobt; gefundene Lücken geschlossen und dokumentiert.
+
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
 - **Priorität:** niedrig
