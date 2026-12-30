@@ -151,7 +151,7 @@
       "ntfy_entity_in_use": "This ntfy entity is already used by another FF Agent entry. Every person needs their own topic.",
       "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier. Paste the complete URL of the \"Integrierte Authentifizierung\" again.",
       "calendar_credentials_missing": "The address contains no valid credentials (user= and pw=). In FF Agent copy the URL of the \"Integrierte Authentifizierung\", not the one of the basic authentication, and paste it completely.",
-      "calendar_auth_failed": "FF Agent refuses the access. Check that \"Zugriff aktiviert\" is on, copy the URL of the \"Integrierte Authentifizierung\" once more and paste it again.",
+      "calendar_auth_failed": "FF Agent refuses the access. Check that \"Zugriff aktiviert\" is on, copy the URL of the \"Integrierte Authentifizierung\" once more and paste it again. If that does not help, renew the credentials in FF Agent (\"Zugangsdaten neu generieren\") and copy the new address.",
       "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later and paste the address again.",
       "calendar_invalid": "The answer is not a complete calendar. Check the address and paste it again.",
       "calendar_in_use": "Another FF Agent entry already uses this calendar. Every person needs their own."
@@ -350,7 +350,7 @@
       "test_calls_without_limit": "This number only works with the switch \"Treat further alarms in the time window as a real mission\". Turn it on or delete the number.",
       "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier. Paste the complete URL of the \"Integrierte Authentifizierung\" again.",
       "calendar_credentials_missing": "The address contains no valid credentials (user= and pw=). In FF Agent copy the URL of the \"Integrierte Authentifizierung\", not the one of the basic authentication, and paste it completely.",
-      "calendar_auth_failed": "FF Agent refuses the access. Check that \"Zugriff aktiviert\" is on, copy the URL of the \"Integrierte Authentifizierung\" once more and paste it again.",
+      "calendar_auth_failed": "FF Agent refuses the access. Check that \"Zugriff aktiviert\" is on, copy the URL of the \"Integrierte Authentifizierung\" once more and paste it again. If that does not help, renew the credentials in FF Agent (\"Zugangsdaten neu generieren\") and copy the new address.",
       "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later and paste the address again.",
       "calendar_invalid": "The answer is not a complete calendar. Check the address and paste it again.",
       "calendar_in_use": "Another FF Agent entry already uses this calendar. Every person needs their own."

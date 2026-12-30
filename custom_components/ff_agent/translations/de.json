@@ -151,7 +151,7 @@
       "ntfy_entity_in_use": "Diese ntfy-Entität nutzt schon eine andere FF-Agent-Einrichtung. Jede Person braucht ein eigenes Thema.",
       "invalid_calendar_url": "Das ist keine gültige Kalender-Adresse. Sie beginnt mit https und enthält /app2/ical/ und deine Kennung. Füge die URL der „Integrierten Authentifizierung“ vollständig neu ein.",
       "calendar_credentials_missing": "In der Adresse fehlen gültige Zugangsdaten (user= und pw=). Kopiere in FF Agent die URL der „Integrierten Authentifizierung“, nicht die der Basis-Authentifizierung, und füge sie vollständig ein.",
-      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe, ob „Zugriff aktiviert“ eingeschaltet ist, kopiere die URL der „Integrierten Authentifizierung“ noch einmal und füge sie neu ein.",
+      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe, ob „Zugriff aktiviert“ eingeschaltet ist, kopiere die URL der „Integrierten Authentifizierung“ noch einmal und füge sie neu ein. Hilft das nicht, erzeuge die Zugangsdaten in FF Agent neu („Zugangsdaten neu generieren“) und kopiere die neue Adresse.",
       "calendar_unreachable": "Der Kalender ist gerade nicht erreichbar. Versuche es später erneut und füge die Adresse dann neu ein.",
       "calendar_invalid": "Die Antwort ist kein vollständiger Kalender. Prüfe die Adresse und füge sie neu ein.",
       "calendar_in_use": "Diesen Kalender nutzt schon eine andere FF-Agent-Einrichtung. Jede Person braucht ihren eigenen."
@@ -350,7 +350,7 @@
       "test_calls_without_limit": "Diese Zahl wirkt nur mit dem Schalter „Weitere Alarme im Zeitfenster als echten Einsatz werten“. Schalte ihn ein oder lösche die Zahl.",
       "invalid_calendar_url": "Das ist keine gültige Kalender-Adresse. Sie beginnt mit https und enthält /app2/ical/ und deine Kennung. Füge die URL der „Integrierten Authentifizierung“ vollständig neu ein.",
       "calendar_credentials_missing": "In der Adresse fehlen gültige Zugangsdaten (user= und pw=). Kopiere in FF Agent die URL der „Integrierten Authentifizierung“, nicht die der Basis-Authentifizierung, und füge sie vollständig ein.",
-      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe, ob „Zugriff aktiviert“ eingeschaltet ist, kopiere die URL der „Integrierten Authentifizierung“ noch einmal und füge sie neu ein.",
+      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe, ob „Zugriff aktiviert“ eingeschaltet ist, kopiere die URL der „Integrierten Authentifizierung“ noch einmal und füge sie neu ein. Hilft das nicht, erzeuge die Zugangsdaten in FF Agent neu („Zugangsdaten neu generieren“) und kopiere die neue Adresse.",
       "calendar_unreachable": "Der Kalender ist gerade nicht erreichbar. Versuche es später erneut und füge die Adresse dann neu ein.",
       "calendar_invalid": "Die Antwort ist kein vollständiger Kalender. Prüfe die Adresse und füge sie neu ein.",
       "calendar_in_use": "Diesen Kalender nutzt schon eine andere FF-Agent-Einrichtung. Jede Person braucht ihren eigenen."

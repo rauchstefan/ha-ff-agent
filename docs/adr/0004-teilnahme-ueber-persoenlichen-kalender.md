@@ -196,3 +196,4 @@ Weiter Bronze mit ausgewählten Regeln aus Silber und Gold. `appropriate-polling
 | K7 | Ungültige Zugangsdaten ergeben 401 oder 403, eine alte Kennung 404 [U] | Zuordnung in 7. anpassen |
 | K8 | Ob Testalarme im Feed stehen, ist offen [U] | Keine Folge für den Entwurf; der Sensor bleibt dann aus |
 | K9 | `DTEND` ist bei offenen Einsätzen nicht aussagekräftig [U] | Wird nicht genutzt; könnte sonst den Abrufplan verkürzen |
+| K10 | `user` und `pw` sind in der Adresse der „Integrierten Authentifizierung“ prozentkodiert (`+` als `%2B`, `&` als `%26`) [U] | Kennwörter mit solchen Zeichen werden falsch gelesen und abgelehnt; Zugangsdaten neu erzeugen oder Dekodierung anpassen |
