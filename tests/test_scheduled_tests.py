@@ -64,6 +64,8 @@ COMMON_ENTITIES = {
     ("button", "simulate_scheduled_test"),
 }
 CALL_SENSORS = {("sensor", f"scheduled_test_calls_{slot}") for slot in (1, 2, 3)}
+# Disabled as well, because no entry here has a calendar.
+WITHOUT_CALENDAR = {("binary_sensor", "last_mission_accepted")}
 HIDDEN = er.RegistryEntryHider
 DISABLED = er.RegistryEntryDisabler
 
@@ -769,21 +771,21 @@ async def test_only_what_is_set_up_is_enabled(
     """The entities follow the test times right after the reload."""
     entry = mock_config_entry
     await async_setup_entry(hass, entry)
-    assert _disabled(hass, entry) == COMMON_ENTITIES | CALL_SENSORS
-    assert len(_disabled(hass, entry)) == 8
+    assert _disabled(hass, entry) == WITHOUT_CALENDAR | COMMON_ENTITIES | CALL_SENSORS
+    assert len(_disabled(hass, entry)) == 9
 
     await _change(hass, entry, {"2": WEEKLY})
-    assert _disabled(hass, entry) == CALL_SENSORS - {
+    assert _disabled(hass, entry) == (WITHOUT_CALENDAR | CALL_SENSORS) - {
         ("sensor", "scheduled_test_calls_2")
     }
 
     await _change(hass, entry, {"1": WEEKLY})
-    assert _disabled(hass, entry) == CALL_SENSORS - {
+    assert _disabled(hass, entry) == (WITHOUT_CALENDAR | CALL_SENSORS) - {
         ("sensor", "scheduled_test_calls_1")
     }
 
     await _change(hass, entry, {})
-    assert _disabled(hass, entry) == COMMON_ENTITIES | CALL_SENSORS
+    assert _disabled(hass, entry) == WITHOUT_CALENDAR | COMMON_ENTITIES | CALL_SENSORS
 
 
 # With an alarm path, so that its sensor is not hidden.
@@ -794,7 +796,7 @@ async def test_a_new_entry_with_a_test_time(
     """With one test time only the sensors of the two others are disabled."""
     entry = entry_with_schedules(mock_config_entry, {"1": WEEKLY})
     await async_setup_entry(hass, entry)
-    assert _disabled(hass, entry) == {
+    assert _disabled(hass, entry) == WITHOUT_CALENDAR | {
         ("sensor", "scheduled_test_calls_2"),
         ("sensor", "scheduled_test_calls_3"),
     }

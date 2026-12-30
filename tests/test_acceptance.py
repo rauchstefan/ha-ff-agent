@@ -453,7 +453,10 @@ async def test_update_entity(calendar: Calendar) -> None:
     await calendar.set_up()
     await calendar.alarm()
     for status, state in ((200, "on"), (401, "unavailable")):
-        await calendar.wait(seconds=30)  # the cooldown of the coordinator
+        # A second request within the cooldown is made up for at its end, and that
+        # starts another cooldown.
+        for _ in range(2):
+            await calendar.wait(seconds=15)
         calendar.answer(MISSION, status=status)
         for _ in range(2):
             await calendar.hass.services.async_call(

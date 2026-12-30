@@ -70,7 +70,7 @@ def _parse_time(value: Any) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(value)
         return None if parsed.tzinfo is None else dt_util.as_utc(parsed)
-    except (ValueError, OverflowError):
+    except ValueError, OverflowError:
         return None
 
 
