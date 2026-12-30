@@ -202,7 +202,7 @@ class AlarmManager:
             # A reply must not count for the alarm before, even if counting fails.
             self.counted_alarm = None
             try:
-                self.counted_alarm = self._store.async_count_alarm()
+                self.counted_alarm = self._store.async_count_alarm(received_at)
                 async_dispatcher_send(self._hass, self._signal_count)
             except Exception as err:
                 # An alarm must never get lost because of the counters.

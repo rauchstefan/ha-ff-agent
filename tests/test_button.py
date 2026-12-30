@@ -155,7 +155,10 @@ async def test_button_names_are_translated(
 
 @pytest.mark.parametrize(
     ("language", "name"),
-    [("en", "FF Agent Test Last reply"), ("de", "FF Agent Test Letzte Rückmeldung")],
+    [
+        ("en", "FF Agent Test Last reply (Home Assistant)"),
+        ("de", "FF Agent Test Letzte Rückmeldung (Home Assistant)"),
+    ],
 )
 async def test_last_reply_sensor_is_translated(
     hass: HomeAssistant,

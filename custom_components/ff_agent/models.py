@@ -76,11 +76,19 @@ class AlarmEvent:
 class CountedAlarm:
     """A real alarm in the counters, and whether it counts as accepted.
 
-    It lives in memory only, until the alarm ends or the reply to it has arrived.
+    Without a calendar it lives in memory only, until the alarm ends or the reply to it
+    has arrived. With one the entry store keeps the alarms of the last days.
     """
 
     periods: Mapping[str, date]  # first days of the periods the alarm belongs to
-    accepted: bool = False
+    received_at: datetime  # UTC
+    accepted: bool = False  # by a reply through Home Assistant
+    # Whether its mission is in the calendar; None before the first retrieval.
+    listed: bool | None = None
+    misses: int = 0  # retrievals in a row without the mission
+    mission_start: datetime | None = None  # of the assigned mission
+    # Minutes until a retrieval found the mission for the first time.
+    listed_after_minutes: int | None = None
 
 
 class ReplyAction(StrEnum):

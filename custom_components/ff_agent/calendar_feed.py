@@ -144,6 +144,7 @@ class CalendarFeed:
     missions: tuple[datetime, ...]  # UTC, sorted, duplicates are kept
     events_total: int  # all entries, also trainings and shifts
     skipped: int  # missions without a usable start time
+    requested_at: datetime | None = None  # when the retrieval began
 
 
 def calendar_access(data: Mapping[str, Any]) -> CalendarAccess | None:

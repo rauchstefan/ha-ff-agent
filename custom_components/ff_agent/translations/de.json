@@ -355,7 +355,7 @@
       },
       "calendar_setup": {
         "title": "FF Agent: Einsatzkalender",
-        "description": "Mit deinem persönlichen Kalender erkennt Home Assistant, an welchen Einsätzen du beteiligt bist, auch wenn du in der FF-Agent-App zusagst.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. Die URL der „Integrierten Authentifizierung“ kopieren und hier einfügen.\n\nDie Haken gelten für alle Geräte, die diesen Kalender abonniert haben. Fehlen Einsätze ganz, brauchst du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Adresse enthält dein Kennwort, gib sie nicht weiter. Home Assistant liest den Kalender nur. Im nächsten Schritt prüfst du das Ergebnis.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
+        "description": "Mit deinem persönlichen Kalender erkennt Home Assistant, welchen Einsätzen du zugesagt hast, auch wenn du das in der FF-Agent-App tust. Das zeigt die Entität „Letzter Einsatz zugesagt (App und Home Assistant)“.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. Die URL der „Integrierten Authentifizierung“ kopieren und hier einfügen.\n\nDie Haken gelten für alle Geräte, die diesen Kalender abonniert haben. Fehlen Einsätze ganz, brauchst du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Adresse enthält dein Kennwort, gib sie nicht weiter. Home Assistant liest den Kalender nur. Im nächsten Schritt prüfst du das Ergebnis.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.** Beim ersten Einrichten lädt Home Assistant die Integration etwa 30 Sekunden später noch einmal.",
         "data": {
           "calendar_url": "Adresse des Kalenders"
         },
@@ -365,7 +365,7 @@
       },
       "calendar_confirm": {
         "title": "FF Agent: Einsätze prüfen",
-        "description": "Der Abruf funktioniert. Im Kalender stehen **{count}** Einsätze, der letzte am **{last}**.\n\n**Warst du an allen beteiligt?** Wenn nicht, schalte in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ ein, gehe zurück und füge die Adresse erneut ein.",
+        "description": "Der Abruf funktioniert. Im Kalender stehen **{count}** Einsätze, der letzte am **{last}**.\n\n**Hast du allen zugesagt?** Wenn nicht, schalte in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ ein, gehe zurück und füge die Adresse erneut ein.",
         "menu_options": {
           "calendar_save": "Ja, speichern",
           "calendar_setup": "Nein, zurück"
@@ -373,7 +373,7 @@
       },
       "calendar_confirm_empty": {
         "title": "FF Agent: Keine Einsätze gefunden",
-        "description": "Der Abruf funktioniert, im Kalender steht aber kein Einsatz. Das ist in Ordnung, wenn du noch an keinem beteiligt warst.\n\nSonst prüfe in FF Agent, ob „nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet ist und ob du die Berechtigung „Einsatzhistorie ansehen“ hast. Trotzdem speichern?",
+        "description": "Der Abruf funktioniert, im Kalender steht aber kein Einsatz. Das ist in Ordnung, wenn du noch keinem zugesagt hast.\n\nSonst prüfe in FF Agent, ob „nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet ist und ob du die Berechtigung „Einsatzhistorie ansehen“ hast. Trotzdem speichern?",
         "menu_options": {
           "calendar_save": "Ja, speichern",
           "calendar_setup": "Nein, zurück"
@@ -381,7 +381,7 @@
       },
       "calendar_remove": {
         "title": "FF Agent: Kalender entfernen",
-        "description": "Home Assistant ruft den Kalender danach nicht mehr ab und löscht die gespeicherten Zugangsdaten. In FF Agent ändert sich nichts.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**"
+        "description": "Home Assistant ruft den Kalender danach nicht mehr ab und löscht die gespeicherten Zugangsdaten und Alarmzeiten. In FF Agent ändert sich nichts.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**"
       }
     },
     "error": {
@@ -404,6 +404,9 @@
       },
       "scheduled_test": {
         "name": "Probealarm aktiv"
+      },
+      "last_mission_accepted": {
+        "name": "Letzter Einsatz zugesagt (App und Home Assistant)"
       },
       "alarm_path_connected": {
         "name": "Alarmweg verbunden",
@@ -517,7 +520,7 @@
         "name": "Letzter Alarm"
       },
       "last_reply": {
-        "name": "Letzte Rückmeldung",
+        "name": "Letzte Rückmeldung (Home Assistant)",
         "state": {
           "accepted": "Zugesagt",
           "rejected": "Abgesagt",
@@ -697,6 +700,10 @@
     }
   },
   "issues": {
+    "calendar_filter": {
+      "title": "FF Agent: Fremde Einsätze im Einsatzkalender",
+      "description": "Im Einsatzkalender von „{title}“ sind mehrere ältere Einsätze neu dazugekommen. Vermutlich ist in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ nicht mehr eingeschaltet; dann gelten auch Einsätze anderer als deine. Solange bleibt „Letzter Einsatz zugesagt (App und Home Assistant)“ unbekannt. Alarme und Rückmeldungen funktionieren weiter.\n\nSchalte die Einstellung in FF Agent wieder ein (Profil > „Kalenderabonnements“ > „Persönlicher Kalender“). Der Hinweis verschwindet beim nächsten Abruf, bei dem die Zahl wieder passt.\n\nSind es wirklich deine Einsätze, richte den Kalender unter „Konfigurieren > Einsatzkalender > Adresse ersetzen“ noch einmal ein und bestätige sie."
+    },
     "webhook_token_rejected": {
       "title": "FF-Agent-Webhook-Aufruf abgelehnt",
       "description": "Ein Aufruf des FF-Agent-Webhooks von \"{title}\" wurde abgelehnt, weil der Header X-FF-Agent-Token fehlte oder falsch war. Möglicherweise ging ein Alarm verloren.\n\nPrüfe in FF Agent (Web-UI > Automatisierung > Persönliche Webhooks), ob der Header X-FF-Agent-Token mit dem Token dieser Einrichtung eingetragen ist. Nutzt du Home Assistant Cloud (Nabu Casa) und der Header kommt nicht an, schalte in den Optionen dieser Einrichtung die Pflicht für das Zusatz-Token aus.\n\nDieser Hinweis verschwindet beim nächsten angenommenen Aufruf."
