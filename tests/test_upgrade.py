@@ -8,6 +8,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
@@ -62,6 +63,15 @@ def _counter(total: int) -> dict[str, Any]:
     }
 
 
+def _hints(hass: HomeAssistant) -> set[str | None]:
+    """Return the repair issues of the integration."""
+    return {
+        issue.translation_key
+        for issue in ir.async_get(hass).issues.values()
+        if issue.domain == DOMAIN and issue.active
+    }
+
+
 async def test_update_from_1_1_0(
     hass: HomeAssistant,
     berlin: None,
@@ -107,6 +117,9 @@ async def test_update_from_1_1_0(
     for (platform, name), entity_id in before.items():
         unique_id = f"{entry.entry_id}_{name}"
         assert registry.async_get_entity_id(platform, DOMAIN, unique_id) == entity_id
+
+    # The user learns what can be set up now.
+    assert _hints(hass) == {"new_feature_test_schedules", "new_feature_calendar"}
 
     # The only new entity is the one of the calendar, disabled without a calendar.
     new = [
@@ -180,3 +193,5 @@ async def test_update_from_1_1_0_with_a_scheduled_test(
     assert store.configured == {1}
     assert store.count(1) == 3
     assert store.calendar is None
+    # The test times are in use already, so only the calendar is new.
+    assert _hints(hass) == {"new_feature_calendar"}

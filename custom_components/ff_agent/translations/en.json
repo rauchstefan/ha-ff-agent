@@ -700,6 +700,14 @@
     }
   },
   "issues": {
+    "new_feature_test_schedules": {
+      "title": "FF Agent: Regular tests can now be set up",
+      "description": "\"{title}\" can tell regular tests from real missions. For this you have to enter the test times once. Without a test time every alarm still counts as a real mission.\n\nHow to do it: Settings > Devices & services > FF Agent > \"Configure\" (gear) at \"{title}\" > \"Regular tests\" > \"Add a time\".\n\nThis hint disappears as soon as a test time is entered. If you do not need this, choose \"Ignore\"."
+    },
+    "new_feature_calendar": {
+      "title": "FF Agent: The mission calendar can now be set up",
+      "description": "\"{title}\" can show whether you accepted the last mission, also through the FF Agent app. For this you have to enter your personal calendar from FF Agent once. Without a calendar \"Last mission accepted (app and Home Assistant)\" stays disabled; everything else works as before.\n\nHow to do it: Settings > Devices & services > FF Agent > \"Configure\" (gear) at \"{title}\" > \"Mission calendar\". The dialog explains which address you need.\n\nThis hint disappears as soon as the calendar is set up. If you do not need this, choose \"Ignore\"."
+    },
     "calendar_filter": {
       "title": "FF Agent: Missions of others in the mission calendar",
       "description": "Several older missions have been added to the mission calendar of \"{title}\". Probably \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions) is no longer on in FF Agent; missions of others then count as yours. Until this is solved \"Last mission accepted (app and Home Assistant)\" stays unknown. Alarms and replies keep working.\n\nTurn the setting on again in FF Agent (profile > \"Kalenderabonnements\" > \"Persönlicher Kalender\"). This hint disappears with the next retrieval in which the number fits again.\n\nIf these really are your missions, set up the calendar again under \"Configure > Mission calendar > Replace the address\" and confirm them."

@@ -700,6 +700,14 @@
     }
   },
   "issues": {
+    "new_feature_test_schedules": {
+      "title": "FF Agent: Regelmäßige Probealarme jetzt einstellbar",
+      "description": "„{title}“ kann regelmäßige Probealarme von echten Einsätzen unterscheiden. Dafür musst du die Termine einmal eintragen. Ohne Termin gilt jeder Alarm weiter als echter Einsatz.\n\nSo geht es: Einstellungen > Geräte & Dienste > FF Agent > bei „{title}“ „Konfigurieren“ (Zahnrad) > „Regelmäßige Probealarme“ > „Termin hinzufügen“.\n\nDer Hinweis verschwindet, sobald ein Termin eingetragen ist. Brauchst du die Funktion nicht, wähle „Ignorieren“."
+    },
+    "new_feature_calendar": {
+      "title": "FF Agent: Einsatzkalender jetzt einrichtbar",
+      "description": "„{title}“ kann anzeigen, ob du dem letzten Einsatz zugesagt hast, auch über die FF-Agent-App. Dafür musst du einmal deinen persönlichen Kalender aus FF Agent eintragen. Ohne Kalender bleibt „Letzter Einsatz zugesagt (App und Home Assistant)“ deaktiviert, alles andere funktioniert wie bisher.\n\nSo geht es: Einstellungen > Geräte & Dienste > FF Agent > bei „{title}“ „Konfigurieren“ (Zahnrad) > „Einsatzkalender“. Der Dialog erklärt, welche Adresse du brauchst.\n\nDer Hinweis verschwindet, sobald der Kalender eingerichtet ist. Brauchst du die Funktion nicht, wähle „Ignorieren“."
+    },
     "calendar_filter": {
       "title": "FF Agent: Fremde Einsätze im Einsatzkalender",
       "description": "Im Einsatzkalender von „{title}“ sind mehrere ältere Einsätze neu dazugekommen. Vermutlich ist in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ nicht mehr eingeschaltet; dann gelten auch Einsätze anderer als deine. Solange bleibt „Letzter Einsatz zugesagt (App und Home Assistant)“ unbekannt. Alarme und Rückmeldungen funktionieren weiter.\n\nSchalte die Einstellung in FF Agent wieder ein (Profil > „Kalenderabonnements“ > „Persönlicher Kalender“). Der Hinweis verschwindet beim nächsten Abruf, bei dem die Zahl wieder passt.\n\nSind es wirklich deine Einsätze, richte den Kalender unter „Konfigurieren > Einsatzkalender > Adresse ersetzen“ noch einmal ein und bestätige sie."
