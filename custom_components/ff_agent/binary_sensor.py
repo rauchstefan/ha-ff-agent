@@ -135,9 +135,9 @@ class LastMissionAcceptedBinarySensor(FFAgentEntity, BinarySensorEntity):
     async def async_update(self) -> None:
         """Retrieve the calendar for homeassistant.update_entity.
 
-        Not after a refused access: that waits for new credentials.
+        Not after a refused access and not during a pause that the server asked for.
         """
-        if self._calendar is not None and not self._calendar.auth_failed:
+        if self._calendar is not None and not self._calendar.must_rest:
             await self._calendar.async_request_refresh()
 
 

@@ -470,6 +470,33 @@ async def test_update_entity(calendar: Calendar) -> None:
         assert calendar.state.state == state
 
 
+async def test_update_entity_respects_the_pause(calendar: Calendar) -> None:
+    """The server asked to wait, so the action causes no request before that."""
+    assert await async_setup_component(calendar.hass, "homeassistant", {})
+    calendar.answer(status=429, headers={"Retry-After": "3600"})
+    await calendar.set_up()
+    assert calendar.calls == 1
+    calendar.answer()
+
+    async def _update() -> None:
+        """Call the action."""
+        await calendar.hass.services.async_call(
+            "homeassistant",
+            "update_entity",
+            {"entity_id": calendar.entity.entity_id},
+            blocking=True,
+        )
+        await calendar.finish()
+
+    calendar.freezer.tick(timedelta(minutes=30))
+    await _update()
+    assert calendar.calls == 0
+    # Only the clock moves on, so that the regular retrieval does not come first.
+    calendar.freezer.tick(timedelta(minutes=31))
+    await _update()
+    assert calendar.calls == 1
+
+
 # --- The check of the filter ------------------------------------------------------
 
 
@@ -574,6 +601,32 @@ async def test_old_alarms_are_forgotten(calendar: Calendar) -> None:
     alarms = calendar.entry.runtime_data.store.calendar.alarms
     assert len(alarms) == 50
     assert first not in alarms
+
+
+@pytest.mark.parametrize("suspected", [False, True])
+async def test_old_alarms_are_deleted_without_a_new_one(
+    hass_storage: dict[str, Any], calendar: Calendar, suspected: bool
+) -> None:
+    """A retrieval deletes them, also while the filter is suspected."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.wait(hours=1)
+    await calendar.alarm()
+    memory = calendar.entry.runtime_data.store.calendar
+    _, latest = memory.alarms
+    if suspected:
+        await calendar.retrieve(*OLD)
+    assert memory.filter_suspected is suspected
+    assert len(memory.alarms) == 2
+
+    await calendar.wait(days=15)
+    assert memory.filter_suspected is suspected
+    assert memory.alarms == [latest]
+    await calendar.wait(minutes=1)  # the delayed saving
+    stored = hass_storage[f"{DOMAIN}.{calendar.entry.entry_id}"]["data"]["calendar"]
+    assert [alarm["received_at"] for alarm in stored["alarms"]] == [
+        latest.received_at.isoformat()
+    ]
 
 
 async def test_broken_stored_alarms_are_dropped(

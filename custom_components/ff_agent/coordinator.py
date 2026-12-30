@@ -91,6 +91,17 @@ class CalendarCoordinator(DataUpdateCoordinator[CalendarFeed]):
         self.last_error: int | str | None = None
         self.auth_failed = False
 
+    @property
+    def must_rest(self) -> bool:
+        """Return whether no additional retrieval is allowed at the moment.
+
+        After a refused access until there are new credentials, and during the pause
+        that the server asked for.
+        """
+        return self.auth_failed or (
+            self._paused_until is not None and dt_util.utcnow() < self._paused_until
+        )
+
     @callback
     def async_follow_alarms(self) -> None:
         """Retrieve soon after every real alarm and every reply, until the unload."""
@@ -126,11 +137,7 @@ class CalendarCoordinator(DataUpdateCoordinator[CalendarFeed]):
         def _async_due(now: datetime) -> None:
             """Retrieve the calendar in the background, unless that has to rest."""
             del self._waiting[reason]
-            if (
-                self.auth_failed
-                or self._entry.pref_disable_polling
-                or (self._paused_until is not None and now < self._paused_until)
-            ):
+            if self.must_rest or self._entry.pref_disable_polling:
                 return
             self._entry.async_create_background_task(
                 self.hass, self.async_refresh(), f"ff_agent calendar after {reason}"

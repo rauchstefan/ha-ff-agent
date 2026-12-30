@@ -145,9 +145,9 @@ class CalendarMemory:
     def add(self, alarm: CountedAlarm) -> None:
         """Remember an alarm and forget the old ones."""
         self.alarms.append(alarm)
-        self._prune()
+        self.prune()
 
-    def _prune(self) -> None:
+    def prune(self) -> None:
         """Drop the old alarms, but never the latest one."""
         oldest = dt_util.utcnow() - CALENDAR_ALARM_MAX_AGE
         recent = [alarm for alarm in self.alarms[:-1] if alarm.received_at >= oldest]
@@ -166,7 +166,7 @@ class CalendarMemory:
         if isinstance(stored, list):
             alarms = (_parse_alarm(item) for item in stored)
             self.alarms = [alarm for alarm in alarms if alarm is not None]
-            self._prune()
+            self.prune()
         self.missions = _parse_number(data.get("missions"))
         self.cutoff = _parse_time(data.get("cutoff"))
         self.count = _parse_number(data.get("count"))

@@ -120,14 +120,19 @@ class AcceptanceTracker:
         requested_at = feed.requested_at
         if requested_at is None:
             return
+        # Also without a new alarm no time is kept longer than necessary.
+        remembered = len(memory.alarms)
+        memory.prune()
         suspected = (
             memory.cutoff is not None
             and _count_before(feed.missions, memory.cutoff)
             >= memory.count + CALENDAR_FILTER_LIMIT
         )
-        if suspected != memory.filter_suspected:
+        changed = suspected != memory.filter_suspected
+        if changed:
             memory.filter_suspected = suspected
             async_update_filter_issue(self._hass, self._entry, suspected)
+        if changed or len(memory.alarms) != remembered:
             self._store.async_save_calendar()
         if suspected:
             return
