@@ -44,6 +44,14 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Offen zu klären:** Zählt eine Zusage als Teilnahme? Wie schnell erscheint der Einsatz? Welche Felder hat er? Was passiert bei Absage? Berechtigung „Einsatzhistorie ansehen“ nötig (Hinweis in der Oberfläche). Es gibt nur einen persönlichen Kalender je Person, der Haken wirkt auch auf bestehende Abos.
 - **Definition of Done:** Testergebnis in docs/recherche/ (ohne Zugangsdaten und Einsatzdaten), ADR und Plan, danach Umsetzung.
 
+### 261230-doku-einrichtung – Ausführlichere Einrichtungsdoku mit Screenshots
+- **Status:** offen (Nutzer 2026-12-30)
+- **Priorität:** mittel
+- **Rolle(n):** architekt, doku, entwickler (Dialoge), reviewer
+- **Beschreibung:** Die Dokumentation zur Einrichtung soll deutlich detaillierter werden: geführte Schritt-für-Schritt-Einrichtung mit Screenshots aus Home Assistant und den passenden Gegenstücken aus der FF-Agent-Web-UI (wo was steht, was zu kopieren ist), ggf. auch Bilder in den Einrichtungsdialogen wie beim Kalender.
+- **Randbedingungen:** Repo ist öffentlich: Screenshots ohne Zugangsdaten, UUIDs, Namen und Einsatzdaten; kein Hersteller- oder Firmenname. Die Bilder liefert bzw. bestätigt der Nutzer.
+- **Definition of Done:** Jeder Einrichtungsschritt (Alarmweg, Rückmelde-URL, Kalender, Probealarme) ist in README de/en bebildert und nachvollziehbar beschrieben.
+
 ### 261230-multiuser – Mehrere Personen in einem Home Assistant
 - **Status:** offen (Nutzer 2026-12-30: erstmal nur notieren, keine Umsetzung)
 - **Priorität:** mittel
