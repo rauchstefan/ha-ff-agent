@@ -70,12 +70,12 @@ abrufen will, nutzt `homeassistant.update_entity`.
 
 ### 3. Entität
 
-- Neu ist genau ein Binary-Sensor `last_mission_accepted`, „Letzter Einsatz zugesagt (App und Home Assistant)“. Er
+- Neu ist genau ein Binary-Sensor `last_mission_accepted`, „Letzte Zusage via App und Home Assistant“. Er
   gilt unabhängig davon, auf welchem Weg zugesagt wurde. Er bezieht sich
   auf den letzten echten Alarm: an = steht im Kalender, aus = steht (noch) nicht darin, unbekannt =
   noch kein erfolgreicher Abruf seit diesem Alarm. Schlägt der Abruf fehl, ist er nicht verfügbar.
 - „Letzte Rückmeldung“ bleibt das Ergebnis der Rückmeldung über Home Assistant und heißt zur
-  Unterscheidung „Letzte Rückmeldung (Home Assistant)“; `unique_id` und bestehende Entity-IDs bleiben.
+  Unterscheidung „Letzte Rückmeldung via Home Assistant“; `unique_id` und bestehende Entity-IDs bleiben.
 - Die Namen hat der Nutzer festgelegt. „Zugesagt“ setzt Fall A voraus. In Fall B zeigt der Sensor erst die
   nacherfasste Teilnahme; die README weist darauf hin, dass der Kalendereintrag maßgeblich ist.
 - Ohne Kalender ist er angelegt und deaktiviert (Grundsatz in `docs/architektur.md`).

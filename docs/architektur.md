@@ -130,8 +130,8 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Sensoren „Alarme heute / diesen Monat / dieses Jahr“ | `alarms_day`, `alarms_month`, `alarms_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset`; ab Mitternacht 0 | Zahl, `last_reset` |
 | Sensor „Zugesagte Einsätze gesamt“ | `accepted_total` | Zahl der zugesagten unter den gezählten Alarmen; `TOTAL`, weil der Wert sinken kann; siehe „Zugesagte Einsätze zählen“ | Zahl |
 | Sensoren „Zugesagte Einsätze heute / diesen Monat / dieses Jahr“ | `accepted_day`, `accepted_month`, `accepted_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset` | Zahl, `last_reset` |
-| Sensor „Letzte Rückmeldung (Home Assistant)“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed`, `no_mission` | Zustand |
-| Binary-Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“ (K) | `last_mission_accepted` | Einsatz des letzten echten Alarms steht im Einsatzkalender; ohne Attribute; siehe „Einsatzkalender“ | Zustand |
+| Sensor „Letzte Rückmeldung via Home Assistant“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed`, `no_mission` | Zustand |
+| Binary-Sensor „Letzte Zusage via App und Home Assistant“ (K) | `last_mission_accepted` | Einsatz des letzten echten Alarms steht im Einsatzkalender; ohne Attribute; siehe „Einsatzkalender“ | Zustand |
 | Select „Verkehrsmittel“ | `transport` | `car`, `feet` oder `bicycle`: was eine Zusage ohne eigene Angabe sendet; Ausgangswert ist `default_transport`; bleibt bis zur nächsten Änderung; sendet selbst nichts; siehe „Gewähltes Verkehrsmittel“ | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit gewähltem Verkehrsmittel und optional Standort | Zeitstempel |
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
@@ -434,7 +434,7 @@ an und zählen wie jeder andere Eingang.
 | Eingang von FF Agent während eines Tests | Gewinnt immer: keine Dedup-Prüfung, Sperre weg; der Zustand des Tests geht aus, der des Eingangs an |
 
 Die Sperre sitzt in `async_send_reply`, dem gemeinsamen Weg von Buttons und Actions
-(`simulated_alarm_active`). Sie greift, bevor ein Request entsteht; „Letzte Rückmeldung (Home Assistant)“ und
+(`simulated_alarm_active`). Sie greift, bevor ein Request entsteht; „Letzte Rückmeldung via Home Assistant“ und
 die Zähler bleiben unverändert. Der `ReplyClient` prüft sie erneut, sobald eine wartende
 Rückmeldung an der Reihe ist; eine bereits laufende Anfrage wird nicht zurückgeholt.
 

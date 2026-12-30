@@ -144,7 +144,7 @@ Für die HA-APIs gilt der Stand von HA 2026.3.0 (Mindestversion laut `hacs.json`
   - **Grenze dieser Sperre:** Sie kennt nur den Zustand in Home Assistant. Ist der Alarm dort schon
     zurückgesetzt, nie angekommen oder die Integration gerade erst eingerichtet, kann der Einsatz in
     FF Agent trotzdem offen sein. Davor schützt nur der Warntext.
-  - Die Prüfung ist keine Rückmeldung: „Letzte Rückmeldung (Home Assistant)“, Zähler und Wiederholschutz bleiben
+  - Die Prüfung ist keine Rückmeldung: „Letzte Rückmeldung via Home Assistant“, Zähler und Wiederholschutz bleiben
     unberührt.
   - Ob eine unbekannte UUID denselben Text liefert, ist offen [U]. Dann erkennt die Prüfung nur
     falsche Pfade und eine fehlende Verbindung.

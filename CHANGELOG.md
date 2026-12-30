@@ -12,6 +12,17 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   Bild lädt dein Browser von GitHub. / **Mission calendar with a picture:** The setup dialog, the
   reauthentication and the README now show a screenshot with the right boxes and the copy icon at
   "Integrierte Authentifizierung" (integrated authentication). Your browser loads the picture from GitHub.
+- **Zwei Entitäten heißen anders:** „Letzter Einsatz zugesagt (App und Home Assistant)“ heißt jetzt „Letzte
+  Zusage via App und Home Assistant“, „Letzte Rückmeldung (Home Assistant)“ heißt „Letzte Rückmeldung via
+  Home Assistant“. Bei bestehenden Einträgen ändert sich nur der Anzeigename, die Entity-IDs und damit deine
+  Automationen bleiben. Nur neu angelegte Einträge bekommen IDs nach dem neuen Namen, zum Beispiel
+  `sensor.ff_agent_letzte_ruckmeldung_via_home_assistant` statt
+  `sensor.ff_agent_letzte_ruckmeldung_home_assistant`. / **Two entities have a new name:** "Last mission
+  accepted (app and Home Assistant)" is now called "Last acceptance via app and Home Assistant", and "Last
+  reply (Home Assistant)" is called "Last reply via Home Assistant". For existing entries only the displayed
+  name changes; the entity IDs and so your automations stay. Only newly added entries get IDs that follow
+  the new name, for example `sensor.ff_agent_last_reply_via_home_assistant` instead of
+  `sensor.ff_agent_last_reply_home_assistant`.
 
 ## [1.2.0] – 2026-12-30
 

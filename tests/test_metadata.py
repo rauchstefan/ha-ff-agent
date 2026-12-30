@@ -1044,3 +1044,34 @@ def test_calendar_picture_exists() -> None:
     assert width > 0
     assert height > 0
     assert (ROOT / "README.md").read_text("utf-8").count(CALENDAR_IMAGE_URL) == 2
+
+
+@pytest.mark.parametrize(
+    ("language", "acceptance", "reply"),
+    [
+        (
+            "en",
+            "Last acceptance via app and Home Assistant",
+            "Last reply via Home Assistant",
+        ),
+        (
+            "de",
+            "Letzte Zusage via App und Home Assistant",
+            "Letzte Rückmeldung via Home Assistant",
+        ),
+    ],
+)
+def test_names_of_the_reply_entities(
+    language: str, acceptance: str, reply: str
+) -> None:
+    """Both names are fixed and every text that names the sensor uses the new one."""
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    entity = texts["entity"]
+    assert entity["binary_sensor"]["last_mission_accepted"]["name"] == acceptance
+    assert entity["sensor"]["last_reply"]["name"] == reply
+    for description in (
+        texts["options"]["step"]["calendar_setup"]["description"],
+        texts["issues"]["new_feature_calendar"]["description"],
+        texts["issues"]["calendar_filter"]["description"],
+    ):
+        assert acceptance in description
