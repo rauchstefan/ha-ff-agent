@@ -1,7 +1,7 @@
 # Plan 261230: Eigene Teilnahme über den persönlichen Kalender
 
 - **TODO:** `261230-ical-zusagestatus`
-- **Entscheidung:** ADR 0004 (vorgeschlagen). Regeln und Begründungen stehen dort, hier die Umsetzung.
+- **Entscheidung:** ADR 0004 (angenommen). Regeln und Begründungen stehen dort, hier die Umsetzung.
 - **Quality Scale:** Bronze plus ausgewählte Regeln; Änderungen siehe ADR 0004.
 
 ## Ziel
