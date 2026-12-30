@@ -1102,7 +1102,6 @@ class FFAgentConfigFlow(
             entry, unique_id=unique_id, data_updates=updates
         )
 
-
     # --- New credentials of the calendar -----------------------
 
     async def async_step_reauth(
