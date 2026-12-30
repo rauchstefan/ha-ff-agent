@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FF Agent für Home Assistant: Integration für den Feuerwehr-Alarm</title>
+<meta name="description" content="Inoffizielle Home-Assistant-Integration für FF Agent: Feuerwehr-Alarm als Auslöser für Automationen, Zusage und Absage per Knopfdruck. Kostenlos über HACS.">
+<link rel="canonical" href="https://rauchstefan.github.io/ha-ff-agent/">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rauchstefan.github.io/ha-ff-agent/">
+<meta property="og:site_name" content="ha-ff-agent">
+<meta property="og:title" content="FF Agent für Home Assistant">
+<meta property="og:description" content="Feuerwehr-Alarm als Auslöser für Automationen, Zusage und Absage per Knopfdruck. Inoffizielles Community-Projekt.">
+<meta property="og:image" content="https://rauchstefan.github.io/ha-ff-agent/icon.png">
+<meta property="og:image:alt" content="Icon von ha-ff-agent">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_US">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --text: #1f2328; --muted: #57606a; --line: #d0d7de;
+  --link: #0b5cad; --button: #b3261e; --note: #fff4e5; --note-line: #b45309;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171b; --text: #e6e8eb; --muted: #a3abb5; --line: #343a42;
+    --link: #7ab7ff; --note: #2c2314; --note-line: #e0a458;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; max-width: 46rem; padding: 2rem 1.25rem 3rem;
+  background: var(--bg); color: var(--text);
+  font: 1.05rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
+}
+h1 { margin: .75rem 0 .5rem; font-size: 2rem; line-height: 1.2; }
+h2 { margin: 2.25rem 0 .5rem; font-size: 1.35rem; line-height: 1.3; }
+li { margin: .4rem 0; }
+a { color: var(--link); }
+a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; }
+.top img { width: 6rem; height: 6rem; }
+.lead { font-size: 1.15rem; }
+.note {
+  margin: 1.5rem 0; padding: .75rem 1rem;
+  background: var(--note); border-left: 4px solid var(--note-line);
+}
+.button {
+  display: inline-block; padding: .65rem 1.1rem; border-radius: .4rem;
+  background: var(--button); color: #ffffff; font-weight: 600; text-decoration: none;
+}
+.english { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.english .title { font-size: 2rem; margin-top: 0; }
+footer {
+  margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: .95rem;
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="icon.png" width="96" height="96" alt="">
+  <a href="#english" lang="en" hreflang="en">English</a>
+</header>
+
+<main>
+<article>
+<h1>FF Agent für Home Assistant</h1>
+<p class="lead">Diese Integration bringt den Feuerwehr-Alarm aus FF Agent in
+<a href="https://www.home-assistant.io/">Home Assistant</a>: Der Alarm startet deine
+Automationen, und du sagst per Knopfdruck zu oder ab.</p>
+
+<p>FF Agent ist eine Alarmierungs- und Einsatzsoftware für Feuerwehren und
+Hilfsorganisationen. Die Integration ist für Einsatzkräfte gedacht. Du brauchst dafür keine
+Admin-Rechte in FF Agent.</p>
+
+<p class="note"><strong>Inoffizielles Community-Projekt, nicht mit dem Hersteller von FF Agent
+verbunden.</strong> Die Integration ist kein Ersatz für die offizielle Alarmierung über
+Meldeempfänger oder App. Es gibt keine Gewähr, dass Alarme zugestellt werden, vollständig
+sind oder rechtzeitig ankommen.</p>
+
+<h2>Was die Integration kann</h2>
+<ul>
+  <li><strong>Alarm als Auslöser:</strong> Licht einschalten, Tor öffnen oder eine
+  Benachrichtigung senden, sobald ein Alarm eingeht.</li>
+  <li><strong>Zusage und Absage:</strong> per Button oder Action aus Home Assistant an
+  FF Agent.</li>
+  <li><strong>Geplante Probealarme:</strong> Bis zu drei feste Termine werden getrennt vom
+  Einsatz behandelt. Auch ein echter Einsatz im Zeitfenster kann als Probealarm gelten.</li>
+  <li><strong>Automationen testen:</strong> einen Alarm nur in Home Assistant auslösen.
+  FF Agent erfährt davon nichts.</li>
+  <li><strong>Blueprints:</strong> fertige Vorlagen für Licht, Durchsage und Handy-Meldung mit
+  Zusagen und Absagen.</li>
+</ul>
+<p>Einsatzdetails wie Stichwort oder Ort liefert die Integration nicht.</p>
+
+<h2>So kommt der Alarm an</h2>
+<p>FF Agent meldet den Alarm über Home Assistant Cloud, über deine eigene Internetadresse mit
+HTTPS oder kostenlos über ntfy. Mit ntfy muss Home Assistant nicht aus dem Internet erreichbar
+sein.</p>
+
+<h2>Installation über HACS</h2>
+<p>Du brauchst Home Assistant 2026.3.0 oder neuer und ein FF-Agent-Konto mit Zugriff auf
+„Automatisierung“. Die Integration ist im Standard-Store von
+<a href="https://hacs.xyz/">HACS</a> gelistet.</p>
+<ol>
+  <li>In HACS nach „FF Agent“ suchen.</li>
+  <li>Die neueste Version herunterladen und Home Assistant neu starten.</li>
+  <li>Unter <em>Einstellungen → Geräte &amp; Dienste → Integration hinzufügen</em>
+  „FF Agent“ wählen.</li>
+</ol>
+<p><a class="button" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=rauchstefan&amp;repository=ha-ff-agent&amp;category=integration">In HACS öffnen</a></p>
+
+<h2>Anleitung und Hilfe</h2>
+<ul>
+  <li><a href="https://github.com/rauchstefan/ha-ff-agent#deutsch">Anleitung und Quellcode auf GitHub</a></li>
+  <li><a href="https://github.com/rauchstefan/ha-ff-agent/releases">Versionen und Änderungen</a></li>
+  <li><a href="https://github.com/rauchstefan/ha-ff-agent/discussions">Fragen und Austausch</a></li>
+</ul>
+</article>
+
+<article id="english" class="english" lang="en">
+<h2 class="title">FF Agent for Home Assistant</h2>
+<p class="lead">This integration brings fire brigade alarms from FF Agent into
+<a href="https://www.home-assistant.io/">Home Assistant</a>: the alarm starts your automations,
+and you accept or decline at the tap of a button.</p>
+
+<p>FF Agent is alerting and mission software for fire brigades and emergency services. The
+integration is meant for responders. You do not need admin rights in FF Agent.</p>
+
+<p class="note"><strong>Unofficial community project, not affiliated with the vendor of
+FF Agent.</strong> The integration is not a replacement for the official alerting by pager or
+app. There is no guarantee that alarms are delivered, complete or on time.</p>
+
+<h2>What the integration does</h2>
+<ul>
+  <li><strong>Alarm as a trigger:</strong> turn on a light, open a gate or send a notification
+  as soon as an alarm arrives.</li>
+  <li><strong>Accept and decline:</strong> reply to FF Agent from Home Assistant with a button
+  or an action.</li>
+  <li><strong>Scheduled tests:</strong> up to three fixed times are handled separately from
+  missions. A real mission in the time window can count as a test, too.</li>
+  <li><strong>Test your automations:</strong> trigger an alarm in Home Assistant only. FF Agent
+  is not notified.</li>
+  <li><strong>Blueprints:</strong> ready-made templates for a light, an announcement and a phone
+  notification with accept and decline.</li>
+</ul>
+<p>The integration does not provide mission details such as keyword or location.</p>
+
+<h2>How the alarm arrives</h2>
+<p>FF Agent reports the alarm through Home Assistant Cloud, through your own internet address
+with HTTPS, or free through ntfy. With ntfy, Home Assistant does not have to be reachable from
+the internet.</p>
+
+<h2>Install through HACS</h2>
+<p>You need Home Assistant 2026.3.0 or newer and an FF Agent account with access to
+<span lang="de">„Automatisierung“</span> (automation). The integration is listed in the
+<a href="https://hacs.xyz/">HACS</a> default store.</p>
+<ol>
+  <li>Search for "FF Agent" in HACS.</li>
+  <li>Download the latest version and restart Home Assistant.</li>
+  <li>Go to <em>Settings → Devices &amp; services → Add integration</em> and choose
+  "FF Agent".</li>
+</ol>
+<p><a class="button" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=rauchstefan&amp;repository=ha-ff-agent&amp;category=integration">Open in HACS</a></p>
+
+<h2>Guide and help</h2>
+<ul>
+  <li><a href="https://github.com/rauchstefan/ha-ff-agent#english">Guide and source code on GitHub</a></li>
+  <li><a href="https://github.com/rauchstefan/ha-ff-agent/releases">Versions and changes</a></li>
+  <li><a href="https://github.com/rauchstefan/ha-ff-agent/discussions">Questions and discussion</a></li>
+</ul>
+</article>
+</main>
+
+<footer>
+<p>Marken- und Produktnamen gehören ihren jeweiligen Inhabern. Lizenz: MIT.<br>
+<span lang="en">Trademarks and product names belong to their respective owners. License: MIT.</span></p>
+</footer>
+</body>
+</html>

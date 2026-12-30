@@ -37,6 +37,8 @@ Cloud, your own address, or free through ntfy.
 
 **Sprache / Language:** [Deutsch](#deutsch) · [English](#english)
 
+**Projektseite / Project page:** [rauchstefan.github.io/ha-ff-agent](https://rauchstefan.github.io/ha-ff-agent/)
+
 ---
 
 # Deutsch
