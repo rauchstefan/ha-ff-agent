@@ -945,16 +945,17 @@ def test_calendar_dialogs_are_complete(
     texts = _load(INTEGRATION / "translations" / f"{language}.json")
     options = texts["options"]["step"]
     reauth = texts["config"]["step"]["reauth_confirm"]
-    fields = {"calendar_url", "calendar_username", "calendar_password"}
     for step in (options["calendar_setup"], reauth):
         for setting in (
             "nur meine Einsätze anzeigen (Teilnehmer)",
-            "nur anstehende/aktive Einsätze",
+            "nur anstehende/aktive Einsätze anzeigen",
+            "Zugriff aktiviert",
+            "Integrierte",
         ):
             assert setting in step["description"]
         assert reload_hint in step["description"]
-        assert set(step["data"]) == fields
-        assert set(step["data_description"]) == fields
+        assert set(step["data"]) == {"calendar_url"}
+        assert set(step["data_description"]) == {"calendar_url"}
     assert reload_hint in options["calendar_remove"]["description"]
     assert keep_working in reauth["description"]
     assert "{title}" in reauth["description"]

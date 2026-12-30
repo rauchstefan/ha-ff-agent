@@ -132,16 +132,12 @@
       },
       "reauth_confirm": {
         "title": "FF Agent: Access to the mission calendar",
-        "description": "FF Agent refuses the access to the calendar of **{title}**. Alarms and replies keep working. The access may have been renewed or turned off; the address can change as well.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. Enter the address, user name and password of the basic authentication here.\n\nThe credentials are secret. If you no longer need the calendar, remove it under \"Configure\" > \"Mission calendar\".\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "description": "FF Agent refuses the access to the calendar of **{title}**. Alarms and replies keep working. The access may have been renewed or turned off; the address can change as well.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze anzeigen\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. Copy the URL of the \"Integrierte Authentifizierung\" (integrated authentication) and paste it here.\n\nThe address contains your password, do not share it. If you no longer need the calendar, remove it under \"Configure\" > \"Mission calendar\".\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
         "data": {
-          "calendar_url": "Address of the calendar",
-          "calendar_username": "User name",
-          "calendar_password": "Password"
+          "calendar_url": "Address of the calendar"
         },
         "data_description": {
-          "calendar_url": "The address contains /app2/ical/. If it already contains the user name and the password, you can leave both fields empty.",
-          "calendar_username": "The user name of the basic authentication from FF Agent.",
-          "calendar_password": "The password of the basic authentication from FF Agent. After an error you have to enter it again."
+          "calendar_url": "The complete URL of the \"Integrierte Authentifizierung\" from FF Agent, with user= and pw= at the end. It is hidden because it contains your password. After an error you have to paste it again."
         }
       }
     },
@@ -153,11 +149,11 @@
       "ntfy_entity_not_found": "No ntfy subscription with this topic found. Check step 2 and try again after a few seconds, or choose the entity yourself.",
       "ntfy_entity_invalid": "This entity is not an enabled event entity of the ntfy integration. Choose the entity of an ntfy topic.",
       "ntfy_entity_in_use": "This ntfy entity is already used by another FF Agent entry. Every person needs their own topic.",
-      "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier.",
-      "calendar_credentials_missing": "The user name or the password is missing or invalid. A user name contains no colon.",
-      "calendar_auth_failed": "FF Agent refuses the access. Check the address, user name and password and that \"Zugriff aktiviert\" is on.",
-      "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later.",
-      "calendar_invalid": "The answer is not a complete calendar. Check the address and try again.",
+      "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier. Paste the complete URL of the \"Integrierte Authentifizierung\" again.",
+      "calendar_credentials_missing": "The address contains no valid credentials (user= and pw=). In FF Agent copy the URL of the \"Integrierte Authentifizierung\", not the one of the basic authentication, and paste it completely.",
+      "calendar_auth_failed": "FF Agent refuses the access. Check that \"Zugriff aktiviert\" is on, copy the URL of the \"Integrierte Authentifizierung\" once more and paste it again. If that does not help, renew the credentials in FF Agent (\"Zugangsdaten neu generieren\") and copy the new address.",
+      "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later and paste the address again.",
+      "calendar_invalid": "The answer is not a complete calendar. Check the address and paste it again.",
       "calendar_in_use": "Another FF Agent entry already uses this calendar. Every person needs their own."
     },
     "abort": {
@@ -312,27 +308,23 @@
         "title": "FF Agent: Mission calendar",
         "description": "The mission calendar is set up. What do you want to do?",
         "menu_options": {
-          "calendar_setup": "Replace the credentials",
+          "calendar_setup": "Replace the address",
           "calendar_remove": "Remove the calendar"
         }
       },
       "calendar_setup": {
         "title": "FF Agent: Mission calendar",
-        "description": "With your personal calendar Home Assistant recognizes which missions you take part in, even if you accept in the FF Agent app.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. Enter the address, user name and password of the basic authentication here.\n\nThe settings apply to all devices that subscribed to this calendar. If missions are missing completely, you may need the permission \"Einsatzhistorie ansehen\" (view mission history) in FF Agent. The credentials are secret. Home Assistant only reads the calendar. In the next step you check the result.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "description": "With your personal calendar Home Assistant recognizes which missions you take part in, even if you accept in the FF Agent app.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze anzeigen\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. Copy the URL of the \"Integrierte Authentifizierung\" (integrated authentication) and paste it here.\n\nThe settings apply to all devices that subscribed to this calendar. If missions are missing completely, you may need the permission \"Einsatzhistorie ansehen\" (view mission history) in FF Agent. The address contains your password, do not share it. Home Assistant only reads the calendar. In the next step you check the result.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
         "data": {
-          "calendar_url": "Address of the calendar",
-          "calendar_username": "User name",
-          "calendar_password": "Password"
+          "calendar_url": "Address of the calendar"
         },
         "data_description": {
-          "calendar_url": "The address contains /app2/ical/. If it already contains the user name and the password, you can leave both fields empty.",
-          "calendar_username": "The user name of the basic authentication from FF Agent.",
-          "calendar_password": "The password of the basic authentication from FF Agent. After an error you have to enter it again."
+          "calendar_url": "The complete URL of the \"Integrierte Authentifizierung\" from FF Agent, with user= and pw= at the end. It is hidden because it contains your password. After an error you have to paste it again."
         }
       },
       "calendar_confirm": {
         "title": "FF Agent: Check the missions",
-        "description": "The retrieval works. The calendar contains **{count}** missions, the last one on **{last}**.\n\n**Did you take part in all of them?** If not, turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" in FF Agent and go back.",
+        "description": "The retrieval works. The calendar contains **{count}** missions, the last one on **{last}**.\n\n**Did you take part in all of them?** If not, turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" in FF Agent, go back and paste the address again.",
         "menu_options": {
           "calendar_save": "Yes, save",
           "calendar_setup": "No, go back"
@@ -340,7 +332,7 @@
       },
       "calendar_confirm_empty": {
         "title": "FF Agent: No missions found",
-        "description": "The retrieval works, but the calendar contains no mission. That is fine if you have not taken part in any yet.\n\nOtherwise check in FF Agent that \"nur anstehende/aktive Einsätze\" is off and that you have the permission \"Einsatzhistorie ansehen\". Save anyway?",
+        "description": "The retrieval works, but the calendar contains no mission. That is fine if you have not taken part in any yet.\n\nOtherwise check in FF Agent that \"nur anstehende/aktive Einsätze anzeigen\" is off and that you have the permission \"Einsatzhistorie ansehen\". Save anyway?",
         "menu_options": {
           "calendar_save": "Yes, save",
           "calendar_setup": "No, go back"
@@ -356,11 +348,11 @@
       "invalid_longitude": "The longitude must be between -180 and 180.",
       "test_calls_required": "Enter how many calls count as a test, or turn off \"Treat further alarms in the time window as a real mission\".",
       "test_calls_without_limit": "This number only works with the switch \"Treat further alarms in the time window as a real mission\". Turn it on or delete the number.",
-      "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier.",
-      "calendar_credentials_missing": "The user name or the password is missing or invalid. A user name contains no colon.",
-      "calendar_auth_failed": "FF Agent refuses the access. Check the address, user name and password and that \"Zugriff aktiviert\" is on.",
-      "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later.",
-      "calendar_invalid": "The answer is not a complete calendar. Check the address and try again.",
+      "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier. Paste the complete URL of the \"Integrierte Authentifizierung\" again.",
+      "calendar_credentials_missing": "The address contains no valid credentials (user= and pw=). In FF Agent copy the URL of the \"Integrierte Authentifizierung\", not the one of the basic authentication, and paste it completely.",
+      "calendar_auth_failed": "FF Agent refuses the access. Check that \"Zugriff aktiviert\" is on, copy the URL of the \"Integrierte Authentifizierung\" once more and paste it again. If that does not help, renew the credentials in FF Agent (\"Zugangsdaten neu generieren\") and copy the new address.",
+      "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later and paste the address again.",
+      "calendar_invalid": "The answer is not a complete calendar. Check the address and paste it again.",
       "calendar_in_use": "Another FF Agent entry already uses this calendar. Every person needs their own."
     }
   },

@@ -31,6 +31,7 @@ from .const import (
     CALENDAR_DATA,
     CALENDAR_ID,
     CALENDAR_PASSWORD,
+    CALENDAR_QUERY,
     CALENDAR_URL,
     CALENDAR_USERNAME,
 )
@@ -136,29 +137,39 @@ def test_incomplete_calendars_are_refused(text: str) -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        CALENDAR_URL,
-        f"  {CALENDAR_URL}\n",
-        f"{CALENDAR_URL}?user=other&pw=other#part",
-        f"https://API.FF-Agent.com:443/app2/ical/{CALENDAR_ID}",
+        f"{CALENDAR_URL}{CALENDAR_QUERY}",
+        f"  {CALENDAR_URL}{CALENDAR_QUERY}\n",
+        f"{CALENDAR_URL}{CALENDAR_QUERY}&more=1#part",
+        f"https://API.FF-Agent.com:443/app2/ical/{CALENDAR_ID}{CALENDAR_QUERY}",
     ],
 )
-def test_fields_win_and_the_query_is_dropped(url: str) -> None:
+def test_the_address_is_split(url: str) -> None:
     """The stored address is normalized and has no query."""
-    access = parse_calendar_input(url, f" {CALENDAR_USERNAME} ", CALENDAR_PASSWORD)
+    access = parse_calendar_input(url)
     assert access == ACCESS
     assert access.as_entry_data() == CALENDAR_DATA
 
 
-@pytest.mark.parametrize("empty", [None, ""])
-def test_credentials_from_the_address(empty: str | None) -> None:
-    """Empty fields are filled from the query, percent-encoding included."""
-    url = f"{CALENDAR_URL}?user=us%40er&pw=p%26%3A%2B%C3%A4"
-    access = parse_calendar_input(url, empty, empty)
-    assert (access.url, access.username) == (CALENDAR_URL, "us@er")
-    assert access.password == "p&:+ä"
-    # Each field on its own.
-    assert parse_calendar_input(url, "me", empty).password == "p&:+ä"
-    assert parse_calendar_input(url, empty, "mine").username == "us@er"
+@pytest.mark.parametrize(
+    ("query", "username", "password"),
+    [
+        ("user=us%40er&pw=p%26%3A%2B%C3%A4", "us@er", "p&:+ä"),
+        ("pw=%23%3F%2F%3D%25&user=a%2Bb%26c", "a+b&c", "#?/=%"),
+        # Decoded once only.
+        ("user=name&pw=%2541", "name", "%41"),
+        # Both forms of a space; also at the end it belongs to the password.
+        ("user=first%20last&pw=a+b%20", "first last", "a b "),
+        # Not encoded, but clear.
+        ("user=us@er&pw=p:ä=$!", "us@er", "p:ä=$!"),
+    ],
+)
+def test_special_characters_are_decoded(
+    query: str, username: str, password: str
+) -> None:
+    """The credentials are used as they are, without their encoding."""
+    access = parse_calendar_input(f"{CALENDAR_URL}?{query}")
+    assert access.url == CALENDAR_URL
+    assert (access.username, access.password) == (username, password)
 
 
 @pytest.mark.parametrize(
@@ -178,30 +189,34 @@ def test_credentials_from_the_address(empty: str | None) -> None:
         "https://api.ff-agent.com/app2/ical/",
         "https://api.ff-agent.com/app2/ical",
         f"{CALENDAR_URL}/more",
+        CALENDAR_QUERY,
     ],
 )
 def test_invalid_addresses(url: str) -> None:
     """Only https, the host of FF Agent and the path of a calendar are accepted."""
     with pytest.raises(InvalidCalendarUrl) as error:
-        parse_calendar_input(url, CALENDAR_USERNAME, CALENDAR_PASSWORD)
+        parse_calendar_input(f"{url}{CALENDAR_QUERY}")
     assert str(error.value) == ""
     assert error.value.__cause__ is None
 
 
 @pytest.mark.parametrize(
-    ("username", "password"),
+    "query",
     [
-        (None, None),
-        (CALENDAR_USERNAME, None),
-        (None, CALENDAR_PASSWORD),
-        ("  ", CALENDAR_PASSWORD),
-        ("with:colon", CALENDAR_PASSWORD),
+        "",
+        "?",
+        "?user=hidden",
+        "?pw=hidden",
+        "?user=&pw=hidden",
+        "?user=hidden&pw=",
+        "?user=with%3Acolon&pw=hidden",
     ],
 )
-def test_missing_credentials(username: str | None, password: str | None) -> None:
+def test_missing_credentials(query: str) -> None:
     """Both values are needed, and a user name cannot contain a colon."""
-    with pytest.raises(MissingCalendarCredentials):
-        parse_calendar_input(CALENDAR_URL, username, password)
+    with pytest.raises(MissingCalendarCredentials) as error:
+        parse_calendar_input(f"{CALENDAR_URL}{query}")
+    assert str(error.value) == ""
 
 
 def test_stored_access() -> None:

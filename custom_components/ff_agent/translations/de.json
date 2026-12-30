@@ -132,16 +132,12 @@
       },
       "reauth_confirm": {
         "title": "FF Agent: Zugang zum Einsatzkalender",
-        "description": "FF Agent lehnt den Zugriff auf den Kalender von **{title}** ab. Alarme, Zusagen und Absagen funktionieren weiter. Vielleicht wurde der Zugang neu erzeugt oder ausgeschaltet; dabei kann sich auch die Adresse ändern.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. Adresse, Benutzername und Kennwort der Basis-Authentifizierung hier eintragen.\n\nDie Zugangsdaten sind geheim. Brauchst du den Kalender nicht mehr, entferne ihn unter „Konfigurieren“ > „Einsatzkalender“.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
+        "description": "FF Agent lehnt den Zugriff auf den Kalender von **{title}** ab. Alarme, Zusagen und Absagen funktionieren weiter. Vielleicht wurde der Zugang neu erzeugt oder ausgeschaltet; dabei kann sich auch die Adresse ändern.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. Die URL der „Integrierten Authentifizierung“ kopieren und hier einfügen.\n\nDie Adresse enthält dein Kennwort, gib sie nicht weiter. Brauchst du den Kalender nicht mehr, entferne ihn unter „Konfigurieren“ > „Einsatzkalender“.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
         "data": {
-          "calendar_url": "Adresse des Kalenders",
-          "calendar_username": "Benutzername",
-          "calendar_password": "Kennwort"
+          "calendar_url": "Adresse des Kalenders"
         },
         "data_description": {
-          "calendar_url": "Die Adresse enthält /app2/ical/. Enthält sie schon Benutzername und Kennwort, kannst du die beiden Felder leer lassen.",
-          "calendar_username": "Der Benutzername der Basis-Authentifizierung aus FF Agent.",
-          "calendar_password": "Das Kennwort der Basis-Authentifizierung aus FF Agent. Nach einem Fehler musst du es neu eingeben."
+          "calendar_url": "Die vollständige URL der „Integrierten Authentifizierung“ aus FF Agent, mit user= und pw= am Ende. Sie wird verdeckt angezeigt, weil sie dein Kennwort enthält. Nach einem Fehler musst du sie neu einfügen."
         }
       }
     },
@@ -153,11 +149,11 @@
       "ntfy_entity_not_found": "Kein ntfy-Abo mit diesem Thema gefunden. Prüfe Schritt 2 und versuche es nach einigen Sekunden erneut, oder wähle die Entität selbst aus.",
       "ntfy_entity_invalid": "Diese Entität ist keine aktive Event-Entität der Integration ntfy. Wähle die Entität eines ntfy-Themas.",
       "ntfy_entity_in_use": "Diese ntfy-Entität nutzt schon eine andere FF-Agent-Einrichtung. Jede Person braucht ein eigenes Thema.",
-      "invalid_calendar_url": "Das ist keine gültige Kalender-Adresse. Sie beginnt mit https und enthält /app2/ical/ und deine Kennung.",
-      "calendar_credentials_missing": "Benutzername oder Kennwort fehlt oder ist ungültig. Ein Benutzername enthält keinen Doppelpunkt.",
-      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe Adresse, Benutzername und Kennwort und ob „Zugriff aktiviert“ eingeschaltet ist.",
-      "calendar_unreachable": "Der Kalender ist gerade nicht erreichbar. Versuche es später erneut.",
-      "calendar_invalid": "Die Antwort ist kein vollständiger Kalender. Prüfe die Adresse und versuche es erneut.",
+      "invalid_calendar_url": "Das ist keine gültige Kalender-Adresse. Sie beginnt mit https und enthält /app2/ical/ und deine Kennung. Füge die URL der „Integrierten Authentifizierung“ vollständig neu ein.",
+      "calendar_credentials_missing": "In der Adresse fehlen gültige Zugangsdaten (user= und pw=). Kopiere in FF Agent die URL der „Integrierten Authentifizierung“, nicht die der Basis-Authentifizierung, und füge sie vollständig ein.",
+      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe, ob „Zugriff aktiviert“ eingeschaltet ist, kopiere die URL der „Integrierten Authentifizierung“ noch einmal und füge sie neu ein. Hilft das nicht, erzeuge die Zugangsdaten in FF Agent neu („Zugangsdaten neu generieren“) und kopiere die neue Adresse.",
+      "calendar_unreachable": "Der Kalender ist gerade nicht erreichbar. Versuche es später erneut und füge die Adresse dann neu ein.",
+      "calendar_invalid": "Die Antwort ist kein vollständiger Kalender. Prüfe die Adresse und füge sie neu ein.",
       "calendar_in_use": "Diesen Kalender nutzt schon eine andere FF-Agent-Einrichtung. Jede Person braucht ihren eigenen."
     },
     "abort": {
@@ -312,27 +308,23 @@
         "title": "FF Agent: Einsatzkalender",
         "description": "Der Einsatzkalender ist eingerichtet. Was möchtest du tun?",
         "menu_options": {
-          "calendar_setup": "Zugangsdaten ersetzen",
+          "calendar_setup": "Adresse ersetzen",
           "calendar_remove": "Kalender entfernen"
         }
       },
       "calendar_setup": {
         "title": "FF Agent: Einsatzkalender",
-        "description": "Mit deinem persönlichen Kalender erkennt Home Assistant, an welchen Einsätzen du beteiligt bist, auch wenn du in der FF-Agent-App zusagst.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. Adresse, Benutzername und Kennwort der Basis-Authentifizierung hier eintragen.\n\nDie Haken gelten für alle Geräte, die diesen Kalender abonniert haben. Fehlen Einsätze ganz, brauchst du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Zugangsdaten sind geheim. Home Assistant liest den Kalender nur. Im nächsten Schritt prüfst du das Ergebnis.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
+        "description": "Mit deinem persönlichen Kalender erkennt Home Assistant, an welchen Einsätzen du beteiligt bist, auch wenn du in der FF-Agent-App zusagst.\n\n1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen und „Zugriff aktiviert“ einschalten.\n2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch Einsätze anderer als deine.\n3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener Einsatz wie eine Absage aus.\n4. Die URL der „Integrierten Authentifizierung“ kopieren und hier einfügen.\n\nDie Haken gelten für alle Geräte, die diesen Kalender abonniert haben. Fehlen Einsätze ganz, brauchst du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Adresse enthält dein Kennwort, gib sie nicht weiter. Home Assistant liest den Kalender nur. Im nächsten Schritt prüfst du das Ergebnis.\n\n**Speichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.**",
         "data": {
-          "calendar_url": "Adresse des Kalenders",
-          "calendar_username": "Benutzername",
-          "calendar_password": "Kennwort"
+          "calendar_url": "Adresse des Kalenders"
         },
         "data_description": {
-          "calendar_url": "Die Adresse enthält /app2/ical/. Enthält sie schon Benutzername und Kennwort, kannst du die beiden Felder leer lassen.",
-          "calendar_username": "Der Benutzername der Basis-Authentifizierung aus FF Agent.",
-          "calendar_password": "Das Kennwort der Basis-Authentifizierung aus FF Agent. Nach einem Fehler musst du es neu eingeben."
+          "calendar_url": "Die vollständige URL der „Integrierten Authentifizierung“ aus FF Agent, mit user= und pw= am Ende. Sie wird verdeckt angezeigt, weil sie dein Kennwort enthält. Nach einem Fehler musst du sie neu einfügen."
         }
       },
       "calendar_confirm": {
         "title": "FF Agent: Einsätze prüfen",
-        "description": "Der Abruf funktioniert. Im Kalender stehen **{count}** Einsätze, der letzte am **{last}**.\n\n**Warst du an allen beteiligt?** Wenn nicht, schalte in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ ein und gehe zurück.",
+        "description": "Der Abruf funktioniert. Im Kalender stehen **{count}** Einsätze, der letzte am **{last}**.\n\n**Warst du an allen beteiligt?** Wenn nicht, schalte in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ ein, gehe zurück und füge die Adresse erneut ein.",
         "menu_options": {
           "calendar_save": "Ja, speichern",
           "calendar_setup": "Nein, zurück"
@@ -340,7 +332,7 @@
       },
       "calendar_confirm_empty": {
         "title": "FF Agent: Keine Einsätze gefunden",
-        "description": "Der Abruf funktioniert, im Kalender steht aber kein Einsatz. Das ist in Ordnung, wenn du noch an keinem beteiligt warst.\n\nSonst prüfe in FF Agent, ob „nur anstehende/aktive Einsätze“ ausgeschaltet ist und ob du die Berechtigung „Einsatzhistorie ansehen“ hast. Trotzdem speichern?",
+        "description": "Der Abruf funktioniert, im Kalender steht aber kein Einsatz. Das ist in Ordnung, wenn du noch an keinem beteiligt warst.\n\nSonst prüfe in FF Agent, ob „nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet ist und ob du die Berechtigung „Einsatzhistorie ansehen“ hast. Trotzdem speichern?",
         "menu_options": {
           "calendar_save": "Ja, speichern",
           "calendar_setup": "Nein, zurück"
@@ -356,11 +348,11 @@
       "invalid_longitude": "Der Längengrad muss zwischen -180 und 180 liegen.",
       "test_calls_required": "Gib an, wie viele Eingänge als Probealarm gelten, oder schalte „Weitere Alarme im Zeitfenster als echten Einsatz werten“ aus.",
       "test_calls_without_limit": "Diese Zahl wirkt nur mit dem Schalter „Weitere Alarme im Zeitfenster als echten Einsatz werten“. Schalte ihn ein oder lösche die Zahl.",
-      "invalid_calendar_url": "Das ist keine gültige Kalender-Adresse. Sie beginnt mit https und enthält /app2/ical/ und deine Kennung.",
-      "calendar_credentials_missing": "Benutzername oder Kennwort fehlt oder ist ungültig. Ein Benutzername enthält keinen Doppelpunkt.",
-      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe Adresse, Benutzername und Kennwort und ob „Zugriff aktiviert“ eingeschaltet ist.",
-      "calendar_unreachable": "Der Kalender ist gerade nicht erreichbar. Versuche es später erneut.",
-      "calendar_invalid": "Die Antwort ist kein vollständiger Kalender. Prüfe die Adresse und versuche es erneut.",
+      "invalid_calendar_url": "Das ist keine gültige Kalender-Adresse. Sie beginnt mit https und enthält /app2/ical/ und deine Kennung. Füge die URL der „Integrierten Authentifizierung“ vollständig neu ein.",
+      "calendar_credentials_missing": "In der Adresse fehlen gültige Zugangsdaten (user= und pw=). Kopiere in FF Agent die URL der „Integrierten Authentifizierung“, nicht die der Basis-Authentifizierung, und füge sie vollständig ein.",
+      "calendar_auth_failed": "FF Agent lehnt den Zugriff ab. Prüfe, ob „Zugriff aktiviert“ eingeschaltet ist, kopiere die URL der „Integrierten Authentifizierung“ noch einmal und füge sie neu ein. Hilft das nicht, erzeuge die Zugangsdaten in FF Agent neu („Zugangsdaten neu generieren“) und kopiere die neue Adresse.",
+      "calendar_unreachable": "Der Kalender ist gerade nicht erreichbar. Versuche es später erneut und füge die Adresse dann neu ein.",
+      "calendar_invalid": "Die Antwort ist kein vollständiger Kalender. Prüfe die Adresse und füge sie neu ein.",
       "calendar_in_use": "Diesen Kalender nutzt schon eine andere FF-Agent-Einrichtung. Jede Person braucht ihren eigenen."
     }
   },

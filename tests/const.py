@@ -73,3 +73,9 @@ CALENDAR_DATA: Final = {
     "calendar_username": CALENDAR_USERNAME,
     "calendar_password": CALENDAR_PASSWORD,
 }
+# What the user pastes: the address of the integrated authentication.
+CALENDAR_QUERY: Final = (
+    "?user=calendar-user-placeholder&pw=calendar-p%C3%A4ssword-placeholder"
+)
+CALENDAR_INPUT: Final = {"calendar_url": f"{CALENDAR_URL}{CALENDAR_QUERY}"}
+OTHER_CALENDAR_INPUT: Final = {"calendar_url": f"{OTHER_CALENDAR_URL}{CALENDAR_QUERY}"}

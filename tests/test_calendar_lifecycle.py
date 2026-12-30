@@ -29,9 +29,12 @@ from .common import (
 from .const import (
     CALENDAR_DATA,
     CALENDAR_ID,
+    CALENDAR_INPUT,
     CALENDAR_PASSWORD,
+    CALENDAR_QUERY,
     CALENDAR_URL,
     CALENDAR_USERNAME,
+    OTHER_CALENDAR_INPUT,
     OTHER_CALENDAR_URL,
 )
 
@@ -163,7 +166,7 @@ async def test_the_options_end_a_pending_reauthentication(
             menu["flow_id"], {"next_step_id": "calendar_setup"}
         )
         menu = await hass.config_entries.options.async_configure(
-            form["flow_id"], OTHER_DATA
+            form["flow_id"], OTHER_CALENDAR_INPUT
         )
         await hass.config_entries.options.async_configure(
             menu["flow_id"], {"next_step_id": "calendar_save"}
@@ -194,12 +197,14 @@ async def test_reauth_refuses_the_calendar_of_another_entry_and_logs_nothing(
     await hass.async_block_till_done(wait_background_tasks=True)
     (flow,) = hass.config_entries.flow.async_progress()
 
-    result = await hass.config_entries.flow.async_configure(flow["flow_id"], OTHER_DATA)
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], OTHER_CALENDAR_INPUT
+    )
 
     assert result["errors"] == {"calendar_url": "calendar_in_use"}
     assert {key: entry.data[key] for key in CALENDAR_KEYS} == CALENDAR_DATA
     result = await hass.config_entries.flow.async_configure(
-        flow["flow_id"], CALENDAR_DATA
+        flow["flow_id"], CALENDAR_INPUT
     )
     assert result["errors"] == {"base": "calendar_auth_failed"}
     ours = "\n".join(
@@ -208,7 +213,7 @@ async def test_reauth_refuses_the_calendar_of_another_entry_and_logs_nothing(
         if record.name.startswith("custom_components.ff_agent")
         or record.levelno >= logging.WARNING
     )
-    for secret in (CALENDAR_ID, CALENDAR_USERNAME, CALENDAR_PASSWORD):
+    for secret in (CALENDAR_ID, CALENDAR_USERNAME, CALENDAR_PASSWORD, CALENDAR_QUERY):
         assert secret not in ours
 
 

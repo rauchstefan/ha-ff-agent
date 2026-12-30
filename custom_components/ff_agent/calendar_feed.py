@@ -60,7 +60,7 @@ class InvalidCalendarUrl(ValueError):
 
 
 class MissingCalendarCredentials(ValueError):
-    """The user name or the password is missing or cannot be used."""
+    """The address contains no user name or no password that can be used."""
 
 
 class CalendarError(Exception):
@@ -155,13 +155,11 @@ def calendar_access(data: Mapping[str, Any]) -> CalendarAccess | None:
     return CalendarAccess(url, username, password)
 
 
-def parse_calendar_input(
-    url: str, username: str | None, password: str | None
-) -> CalendarAccess:
-    """Check the input of the user and return the access without a query.
+def parse_calendar_input(url: str) -> CalendarAccess:
+    """Split the address of the integrated authentication (``?user=..&pw=..``).
 
-    The address may contain the credentials (``?user=..&pw=..``). They are used for
-    the fields that are empty.
+    The returned address has no query, so the credentials are only sent as basic
+    authentication.
     """
     try:
         parsed = URL(url.strip())
@@ -176,8 +174,9 @@ def parse_calendar_input(
     ):
         raise InvalidCalendarUrl
 
-    username = (username or "").strip() or parsed.query.get("user", "").strip()
-    password = password or parsed.query.get("pw", "")
+    # The query is decoded here.
+    username = parsed.query.get("user", "")
+    password = parsed.query.get("pw", "")
     # Basic authentication separates both with a colon.
     if not username or not password or ":" in username:
         raise MissingCalendarCredentials
