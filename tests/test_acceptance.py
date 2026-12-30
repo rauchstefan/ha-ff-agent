@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant, State
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -1119,3 +1120,97 @@ async def test_no_mission_data_leaves_the_parser(
     for text in (caplog.text, str(diagnostics), str(calendar.state.attributes)):
         for marker in ("Marker-", "20261014T16", "2026-10-14T16:59", "202609"):
             assert marker not in text.replace(diagnostics["last_success"], "")
+
+
+# --- The dialogs of the calendar --------------------------------------------------
+
+
+async def _choose_calendar(calendar: Calendar, *steps: dict[str, Any]) -> None:
+    """Go through the dialogs of the calendar in the options."""
+    menu = await open_options(calendar.hass, calendar.entry, "calendar")
+    for step in steps:
+        result = await calendar.hass.config_entries.options.async_configure(
+            menu["flow_id"], step
+        )
+        await calendar.finish()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+SAVE_CALENDAR = (
+    {"next_step_id": "calendar_setup"},
+    CALENDAR_INPUT,
+    {"next_step_id": "calendar_save"},
+)
+REMOVE_CALENDAR = ({"next_step_id": "calendar_remove"}, {})
+
+
+async def test_confirming_the_calendar_again_keeps_the_acceptances(
+    calendar: Calendar,
+) -> None:
+    """Only what the last calendar said is forgotten, not what was sent from here."""
+    calendar.answer(OTHER)
+    await calendar.set_up()
+    await calendar.alarm()
+    first = await calendar.reply(ReplyAction.ACCEPT)
+    await calendar.wait(minutes=40)
+    await calendar.alarm()
+    second = await calendar.reply(ReplyAction.ACCEPT)
+    acceptances = list(calendar.entry.runtime_data.store.calendar.acceptances)
+
+    # The retrieval after saving fails, so the value cannot come from the calendar.
+    with patch(FETCH, side_effect=[CalendarFeed((), 0, 0), RuntimeError()]):
+        await _choose_calendar(calendar, *SAVE_CALENDAR)
+    memory = calendar.entry.runtime_data.store.calendar
+    assert memory.acceptances == acceptances
+    assert memory.last_mission is None
+    assert calendar.state.state == second
+
+    calendar.answer(OTHER)
+    await calendar.restart()
+    assert calendar.state.state == second
+    # Also the one before is still there.
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.state.state == first
+
+
+async def test_removing_the_calendar_deletes_the_times(
+    hass_storage: dict[str, Any], calendar: Calendar
+) -> None:
+    """Nothing comes back when the calendar is set up again."""
+    key = f"{DOMAIN}.{calendar.entry.entry_id}"
+    calendar.answer(OTHER)
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.reply(ReplyAction.ACCEPT)
+    await calendar.wait(seconds=2)
+    stored = hass_storage[key]["data"]["calendar"]
+    assert stored["last_mission"] == OTHER_STATE
+    assert len(stored["acceptances"]) == 1
+
+    await _choose_calendar(calendar, *REMOVE_CALENDAR)
+    await calendar.wait(seconds=2)
+    assert "calendar" not in hass_storage[key]["data"]
+    assert calendar.entry.runtime_data.store.calendar is None
+    assert calendar.entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert calendar.hass.states.get(calendar.entity.entity_id) is None
+
+    calendar.answer()
+    await _choose_calendar(calendar, *SAVE_CALENDAR[1:])
+    assert calendar.state.state == "unknown"
+    assert calendar.entry.runtime_data.store.calendar.acceptances == []
+
+
+async def test_a_mission_in_the_calendar_outlasts_a_rejection(
+    calendar: Calendar,
+) -> None:
+    """The rejection takes the own time back, the calendar still has the mission."""
+    await calendar.set_up()
+    await calendar.alarm()
+    accepted = await calendar.reply(ReplyAction.ACCEPT)
+    data = calendar.entry.runtime_data
+    assert await calendar.retrieve(MISSION) == accepted
+    assert data.calendar.as_diagnostics()["last_acceptance_source"] == "home_assistant"
+
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.state.state == MISSION_STATE
+    assert data.calendar.as_diagnostics()["last_acceptance_source"] == "calendar"
