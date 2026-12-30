@@ -18,6 +18,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Zusagestatus über iCal
+- **Nutzer-Auftrag:** Rückmeldestatus abfragen; „Kalender einfach direkt in die Integration selbst einbinden“.
+- **Delegiert:** nichts (Diagnose-Skript und Notizen, kein Integrationscode).
+- **Erledigt:** `scripts/ical_probe.ps1`, erster echter Abruf in docs/recherche/261230-ical-feed.md.
+- **Offen / Übergabe:** 261230-ical-zusagestatus wartet auf den Lauf nach einer Zusage in der App; danach architekt.
+
 ## 2026-12-28 – claude/homeassistant-integration-improvements-a23e23 – Release 1.1.0
 - **Nutzer-Auftrag:** „Dann lass uns doch mal das Release 1.1 anstoßen“, Freigabe nach Test von 7053f4d: „Starte die Veröffentlichung“.
 - **Delegiert:** entwickler (sonnet), tester, reviewer.
