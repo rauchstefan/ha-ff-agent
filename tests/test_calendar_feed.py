@@ -139,7 +139,6 @@ def test_incomplete_calendars_are_refused(text: str) -> None:
     [
         f"{CALENDAR_URL}{CALENDAR_QUERY}",
         f"  {CALENDAR_URL}{CALENDAR_QUERY}\n",
-        f"{CALENDAR_URL}{CALENDAR_QUERY}&more=1#part",
         f"https://API.FF-Agent.com:443/app2/ical/{CALENDAR_ID}{CALENDAR_QUERY}",
     ],
 )
@@ -154,13 +153,19 @@ def test_the_address_is_split(url: str) -> None:
     ("query", "username", "password"),
     [
         ("user=us%40er&pw=p%26%3A%2B%C3%A4", "us@er", "p&:+ä"),
-        ("pw=%23%3F%2F%3D%25&user=a%2Bb%26c", "a+b&c", "#?/=%"),
+        ("user=a%2Bb%26c&pw=%23%3F%2F%3D%25", "a+b&c", "#?/=%"),
         # Decoded once only.
         ("user=name&pw=%2541", "name", "%41"),
-        # Both forms of a space; also at the end it belongs to the password.
-        ("user=first%20last&pw=a+b%20", "first last", "a b "),
-        # Not encoded, but clear.
+        # An encoded space at the end belongs to the password.
+        ("user=first%20last&pw=a%20b%20", "first last", "a b "),
+        # Not encoded: everything behind the first "&pw=" is the password.
         ("user=us@er&pw=p:ä=$!", "us@er", "p:ä=$!"),
+        ("user=a+b&pw=c+d&e#f?g/h@i", "a+b", "c+d&e#f?g/h@i"),
+        ("user=a&b#c?d&pw=#&+", "a&b#c?d", "#&+"),
+        ("user=name&pw=x&pw=y&user=z", "name", "x&pw=y&user=z"),
+        ("user=name&pw=100%&5%zz", "name", "100%&5%zz"),
+        # An encoded separator does not separate.
+        ("user=a%26pw%3Db&pw=c", "a&pw=b", "c"),
     ],
 )
 def test_special_characters_are_decoded(
@@ -190,6 +195,22 @@ def test_special_characters_are_decoded(
         "https://api.ff-agent.com/app2/ical",
         f"{CALENDAR_URL}/more",
         CALENDAR_QUERY,
+        # The host of FF Agent only behind a separator.
+        f"https://example.com?{CALENDAR_URL}",
+        f"https://example.com#{CALENDAR_URL}",
+        f"https://example.com/{CALENDAR_URL}",
+        CALENDAR_URL.replace("https://", "https://example.com?@"),
+        CALENDAR_URL.replace("https://", "https://example.com#@"),
+        CALENDAR_URL.replace("https://", "https://example.com/@"),
+        CALENDAR_URL.replace("https://", "https://example.com\\@"),
+        CALENDAR_URL.replace("https://", "https://example.com%3F."),
+        # The host of FF Agent only as user name.
+        CALENDAR_URL.replace("ff-agent.com", "ff-agent.com@example.com"),
+        CALENDAR_URL.replace("ff-agent.com", "ff-agent.com:x@example.com"),
+        CALENDAR_URL.replace("ff-agent.com", "ff-agent.com\\@example.com"),
+        # A fragment in front of the query.
+        f"{CALENDAR_URL}#",
+        f"{CALENDAR_URL}#part",
     ],
 )
 def test_invalid_addresses(url: str) -> None:
@@ -210,10 +231,17 @@ def test_invalid_addresses(url: str) -> None:
         "?user=&pw=hidden",
         "?user=hidden&pw=",
         "?user=with%3Acolon&pw=hidden",
+        # Another form than the one of FF Agent is not guessed.
+        "?pw=hidden&user=hidden",
+        "?more=1&user=hidden&pw=hidden",
+        "?user=hidden#&password=hidden",
+        # Without a "?" there is no query; the address is never stored like this.
+        "&user=hidden&pw=hidden",
+        "%3Fuser=hidden&pw=hidden",
     ],
 )
 def test_missing_credentials(query: str) -> None:
-    """Both values are needed, and a user name cannot contain a colon."""
+    """Both values are needed in their order; a user name contains no colon."""
     with pytest.raises(MissingCalendarCredentials) as error:
         parse_calendar_input(f"{CALENDAR_URL}{query}")
     assert str(error.value) == ""

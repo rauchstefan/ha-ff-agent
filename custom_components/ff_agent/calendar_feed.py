@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any
+from urllib.parse import unquote
 
 import aiohttp
 from homeassistant.core import HomeAssistant
@@ -159,24 +160,30 @@ def parse_calendar_input(url: str) -> CalendarAccess:
     """Split the address of the integrated authentication (``?user=..&pw=..``).
 
     The returned address has no query, so the credentials are only sent as basic
-    authentication.
+    authentication. They are split here and not by a URL parser: a password with an
+    unencoded "&", "#" or "+" would be cut off or changed.
     """
+    address, _, query = url.strip().partition("?")
     try:
-        parsed = URL(url.strip())
+        parsed = URL(address)
     except ValueError:
         raise InvalidCalendarUrl from None
     parts = parsed.raw_parts
     if (
-        not is_ff_agent_url(parsed)
+        "#" in address  # a "?" behind it does not start a query
+        or not is_ff_agent_url(parsed)
         or len(parts) != len(_PATH_START) + 1
         or parts[: len(_PATH_START)] != _PATH_START
         or not parts[-1]
     ):
         raise InvalidCalendarUrl
 
-    # The query is decoded here.
-    username = parsed.query.get("user", "")
-    password = parsed.query.get("pw", "")
+    user_part, _, password_part = query.partition("&pw=")
+    if not user_part.startswith("user="):
+        raise MissingCalendarCredentials
+    # Only percent-encoding, and only once; a "+" stays a "+".
+    username = unquote(user_part.removeprefix("user="))
+    password = unquote(password_part)
     # Basic authentication separates both with a colon.
     if not username or not password or ":" in username:
         raise MissingCalendarCredentials

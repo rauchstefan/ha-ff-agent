@@ -43,8 +43,9 @@ Kein Release zwischen PR 1 und PR 2. Pfade ohne Angabe liegen unter `custom_comp
   - `https`, Host `ff-agent.com` oder Subdomain, kein abweichender Port, kein Userinfo, Pfad genau
     `/app2/ical/<Kennung>`. Die Host-Prüfung aus `reply_url.py` als gemeinsame Funktion
     herausziehen, nicht kopieren.
-  - Query `user` und `pw` sind Pflicht und werden einmal dekodiert (Prozentkodierung, `+` als
-    Leerzeichen). Gespeichert wird die Adresse ohne Query und Fragment.
+  - Query `user` und `pw` sind Pflicht, in dieser Reihenfolge. Kennwort ist alles nach dem ersten `&pw=`,
+    auch `&` und `#`. Nur Prozentkodierung, einmal dekodiert; `+` bleibt `+`. Gespeichert wird die
+    Adresse ohne Query; ein Fragment vor dem `?` ist ungültig.
   - Fehler: `InvalidCalendarUrl`, `MissingCalendarCredentials`, ohne die Eingabe im Text.
 - `parse_feed(text) -> CalendarFeed` mit `missions: tuple[datetime, ...]` (UTC, sortiert, Duplikate
   bleiben), `events_total: int`, `skipped: int`:
