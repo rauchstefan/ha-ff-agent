@@ -676,3 +676,141 @@ async def test_the_choice_of_the_user_stays(
     calendar.answer(MISSION)
     await calendar.wait(minutes=3)
     assert calendar.entry.runtime_data.store.calendar.last_accepted is True
+
+
+# --- Refused access, pauses and replaced retrievals -------------------------------
+
+
+@pytest.mark.parametrize("status", [401, 403, 404])
+async def test_a_refused_access_rests(
+    hass: HomeAssistant, calendar: Calendar, status: int
+) -> None:
+    """Neither an alarm nor a reply or the plan causes another request."""
+    await calendar.set_up()
+    await calendar.alarm()
+    assert await calendar.retrieve(status=status) == "unavailable"
+    calendar.answer()
+    await calendar.alarm()
+    await calendar.wait(minutes=3)
+    assert (await async_send_reply(hass, calendar.entry, ReplyAction.ACCEPT)).success
+    await calendar.wait(seconds=40)
+    await calendar.wait(hours=7)
+    assert calendar.calls == 0
+
+
+async def test_the_pause_of_the_server_ends(
+    hass: HomeAssistant, calendar: Calendar
+) -> None:
+    """A reply during the pause waits; afterwards the plan goes on."""
+    calendar.answer(status=503, headers={"Retry-After": "600"})
+    await calendar.set_up()
+    await calendar.alarm()
+    calendar.answer()
+    assert (await async_send_reply(hass, calendar.entry, ReplyAction.ACCEPT)).success
+    await calendar.wait(minutes=3)
+    assert calendar.calls == 0
+    await calendar.wait(minutes=8)
+    assert calendar.calls == 1
+    assert calendar.state.state == "off"
+    await calendar.alarm()
+    await calendar.wait(minutes=3)
+    assert calendar.calls == 2
+
+
+async def test_a_new_alarm_replaces_the_waiting_retrieval(calendar: Calendar) -> None:
+    """Two alarms shortly after each other cause one additional retrieval."""
+    await calendar.set_up()
+    calendar.answer()
+    await calendar.alarm()
+    await calendar.wait(minutes=1)
+    await calendar.alarm()
+    await calendar.wait(seconds=100)  # the first one would be due
+    assert calendar.calls == 0
+    await calendar.wait(seconds=55)
+    assert calendar.calls == 1
+
+
+# --- More about what is remembered ------------------------------------------------
+
+
+async def test_a_restart_between_the_two_misses(calendar: Calendar) -> None:
+    """The first miss and the reply are kept in the store."""
+    other = "20261013T100000Z"
+    await calendar.set_up()
+    await calendar.alarm()
+    assert await calendar.retrieve(MISSION, other) == "on"
+    assert await calendar.retrieve(other) == "on"
+    calendar.answer(status=500)
+    await calendar.restart()
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].misses == 1
+    assert await calendar.retrieve(other) == "off"
+
+
+async def test_removing_the_calendar_deletes_the_issue(calendar: Calendar) -> None:
+    """Without a calendar there is nothing to check."""
+    await calendar.set_up()
+    await calendar.retrieve(*OLD)
+    assert calendar.issue is not None
+    await _configure(calendar, enabled=False)
+    assert calendar.issue is None
+
+
+# --- The calendar never disturbs the alarm ----------------------------------------
+
+
+async def test_a_broken_memory_does_not_stop_the_alarm(
+    hass: HomeAssistant, calendar: Calendar
+) -> None:
+    """The alarm gets active and can be answered."""
+    await calendar.set_up()
+    with patch(
+        "custom_components.ff_agent.entry_store.CalendarMemory.add",
+        side_effect=RuntimeError("Invented-Secret"),
+    ):
+        await calendar.alarm()
+    assert calendar.entry.runtime_data.alarm.active
+    assert (await async_send_reply(hass, calendar.entry, ReplyAction.ACCEPT)).success
+
+
+# --- Nothing of the missions in log, diagnostics and state ------------------------
+
+
+async def test_no_mission_data_leaves_the_parser(
+    hass: HomeAssistant, calendar: Calendar, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Texts and times of missions appear nowhere, also with errors and the filter."""
+    caplog.set_level("DEBUG", logger="custom_components.ff_agent")
+    await calendar.set_up()
+    await calendar.alarm()
+
+    def _feed(*starts: str) -> str:
+        return make_feed(
+            *(
+                mission(start, "Marker-Keyword\r\nLOCATION:Marker-Street")
+                for start in starts
+            )
+        )
+
+    coordinator = calendar.entry.runtime_data.calendar
+    for text, status in ((_feed(MISSION), 200), (_feed(MISSION), 500), (None, 200)):
+        calendar.mock.clear_requests()
+        calendar.mock.get(
+            CALENDAR_URL, text=text or _feed(MISSION, *OLD), status=status
+        )
+        calendar.freezer.tick(timedelta(minutes=1))
+        await coordinator.async_refresh()
+        await calendar.finish()
+    assert calendar.issue is not None
+
+    diagnostics = coordinator.diagnostics()
+    assert diagnostics["filter_suspected"] is True
+    (alarm,) = diagnostics["alarms"]
+    assert alarm == {
+        "age_hours": 0.1,
+        "listed": True,
+        "listed_after_minutes": 1,
+        "mission_offset_seconds": -60,
+    }
+    for text in (caplog.text, str(diagnostics), str(calendar.state.attributes)):
+        for marker in ("Marker-", "20261014T16", "2026-10-14T16:59", "202609"):
+            assert marker not in text.replace(diagnostics["last_success"], "")
