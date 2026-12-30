@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import pytest
+import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult, FlowResultType
@@ -23,9 +24,10 @@ from .common import (
 from .const import (
     CALENDAR_DATA,
     CALENDAR_ID,
-    CALENDAR_PASSWORD,
+    CALENDAR_INPUT,
+    CALENDAR_QUERY,
     CALENDAR_URL,
-    CALENDAR_USERNAME,
+    OTHER_CALENDAR_INPUT,
     OTHER_CALENDAR_URL,
 )
 
@@ -37,19 +39,27 @@ if TYPE_CHECKING:
 FEED = make_feed(mission("20261014T170000Z"), mission("20260901T100000Z"))
 OTHER_DATA = {**CALENDAR_DATA, "calendar_url": OTHER_CALENDAR_URL}
 
-# Wrong input or a wrong answer: changed input, answer, errors.
-MISTAKES: list[tuple[dict[str, Any], dict[str, Any], dict[str, str]]] = [
+FULL_URL = CALENDAR_INPUT["calendar_url"]
+
+# Wrong input or a wrong answer: address, answer, errors.
+MISTAKES: list[tuple[str, dict[str, Any], dict[str, str]]] = [
     (
-        {"calendar_url": "https://example.com/app2/ical/x"},
+        f"https://example.com/app2/ical/x{CALENDAR_QUERY}",
         {},
         {"calendar_url": "invalid_calendar_url"},
     ),
-    ({"calendar_password": ""}, {}, {"base": "calendar_credentials_missing"}),
-    ({}, {"status": 401}, {"base": "calendar_auth_failed"}),
-    ({}, {"status": 404}, {"base": "calendar_auth_failed"}),
-    ({}, {"status": 500}, {"base": "calendar_unreachable"}),
-    ({}, {"exc": TimeoutError()}, {"base": "calendar_unreachable"}),
-    ({}, {"text": "<html></html>"}, {"base": "calendar_invalid"}),
+    (
+        CALENDAR_URL.replace("https://", "https://a:hidden@"),
+        {},
+        {"calendar_url": "invalid_calendar_url"},
+    ),
+    # The address of the basic authentication.
+    (CALENDAR_URL, {}, {"calendar_url": "calendar_credentials_missing"}),
+    (FULL_URL, {"status": 401}, {"base": "calendar_auth_failed"}),
+    (FULL_URL, {"status": 404}, {"base": "calendar_auth_failed"}),
+    (FULL_URL, {"status": 500}, {"base": "calendar_unreachable"}),
+    (FULL_URL, {"exc": TimeoutError()}, {"base": "calendar_unreachable"}),
+    (FULL_URL, {"text": "<html></html>"}, {"base": "calendar_invalid"}),
 ]
 
 
@@ -65,12 +75,14 @@ async def _choose(hass: HomeAssistant, flow: FlowResult, step: str) -> FlowResul
     return await _submit(hass, flow, {"next_step_id": step})
 
 
-def _suggested(result: FlowResult) -> dict[str, Any]:
-    return {
-        str(key): key.description["suggested_value"]
-        for key in result["data_schema"].schema
-        if key.description
-    }
+def _assert_empty_form(form: FlowResult, step: str) -> None:
+    """One hidden field without any value, neither a stored nor an entered one."""
+    assert (form["type"], form["step_id"]) == (FlowResultType.FORM, step)
+    ((key, selector),) = form["data_schema"].schema.items()
+    assert key == "calendar_url"
+    assert key.description is None
+    assert isinstance(key.default, vol.Undefined)
+    assert selector.config["type"] == "password"
 
 
 def _stored(entry: MockConfigEntry) -> dict[str, Any]:
@@ -89,11 +101,9 @@ async def test_set_up(
     data, options = dict(mock_config_entry.data), dict(mock_config_entry.options)
 
     form = await open_options(hass, mock_config_entry, "calendar")
-    assert (form["type"], form["step_id"]) == (FlowResultType.FORM, "calendar_setup")
-    assert _suggested(form) == {}
-    # The address with the credentials, as FF Agent shows it, is enough.
+    _assert_empty_form(form, "calendar_setup")
     menu = await _submit(
-        hass, form, {"calendar_url": f"{CALENDAR_URL}?user=name&pw=word"}
+        hass, form, {"calendar_url": f"{CALENDAR_URL}?user=na%40me&pw=w%26%2Brd"}
     )
     assert (menu["type"], menu["step_id"]) == (FlowResultType.MENU, "calendar_confirm")
     assert menu["menu_options"] == ["calendar_save", "calendar_setup"]
@@ -112,61 +122,39 @@ async def test_set_up(
     assert mock_config_entry.data == {
         **data,
         "calendar_url": CALENDAR_URL,
-        "calendar_username": "name",
-        "calendar_password": "word",
+        "calendar_username": "na@me",
+        "calendar_password": "w&+rd",
     }
     assert mock_config_entry.options == options
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert len(mock_config_entry.runtime_data.calendar.data.missions) == 2
 
 
-@pytest.mark.parametrize(("change", "answer", "errors"), MISTAKES)
+@pytest.mark.parametrize(("url", "answer", "errors"), MISTAKES)
 async def test_mistakes_can_be_corrected(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
-    change: dict[str, Any],
+    url: str,
     answer: dict[str, Any],
     errors: dict[str, str],
 ) -> None:
-    """Every error shows the form again, without the password."""
+    """Every error shows the empty form again, nothing of the address is repeated."""
     aioclient_mock.get(CALENDAR_URL, **answer)
     await async_setup_entry(hass, mock_config_entry)
     form = await open_options(hass, mock_config_entry, "calendar")
-    values = {**CALENDAR_DATA, **change}
 
-    form = await _submit(hass, form, values)
-    assert (form["type"], form["step_id"]) == (FlowResultType.FORM, "calendar_setup")
+    form = await _submit(hass, form, {"calendar_url": url})
+    _assert_empty_form(form, "calendar_setup")
     assert form["errors"] == errors
-    assert _suggested(form) == {
-        "calendar_url": values["calendar_url"],
-        "calendar_username": CALENDAR_USERNAME,
-    }
+    assert not form["description_placeholders"]
     assert _stored(mock_config_entry) == {}
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(CALENDAR_URL, text=FEED)
-    menu = await _submit(hass, form, CALENDAR_DATA)
+    menu = await _submit(hass, form, CALENDAR_INPUT)
     await _choose(hass, menu, "calendar_save")
     assert _stored(mock_config_entry) == CALENDAR_DATA
-
-
-@pytest.mark.parametrize(
-    ("url", "kept"),
-    [
-        (f"{CALENDAR_URL}/x?user=a&pw=hidden", {"calendar_url": f"{CALENDAR_URL}/x"}),
-        (CALENDAR_URL.replace("https://", "https://a:hidden@"), {}),
-    ],
-)
-async def test_a_password_in_the_address_is_not_shown_again(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry, url: str, kept: dict
-) -> None:
-    """After a mistake the form does not repeat the password."""
-    await async_setup_entry(hass, mock_config_entry)
-    form = await open_options(hass, mock_config_entry, "calendar")
-    form = await _submit(hass, form, {"calendar_url": url})
-    assert form["errors"] == {"calendar_url": "invalid_calendar_url"}
-    assert _suggested(form) == {**kept, "calendar_username": ""}
 
 
 async def test_no_and_an_empty_calendar(
@@ -179,14 +167,14 @@ async def test_no_and_an_empty_calendar(
     await async_setup_entry(hass, mock_config_entry)
     form = await open_options(hass, mock_config_entry, "calendar")
 
-    menu = await _submit(hass, form, CALENDAR_DATA)
+    menu = await _submit(hass, form, CALENDAR_INPUT)
     assert menu["step_id"] == "calendar_confirm_empty"
     assert menu["menu_options"] == ["calendar_save", "calendar_setup"]
     form = await _choose(hass, menu, "calendar_setup")
-    assert (form["type"], form["step_id"]) == (FlowResultType.FORM, "calendar_setup")
+    _assert_empty_form(form, "calendar_setup")
     assert _stored(mock_config_entry) == {}
 
-    menu = await _submit(hass, form, CALENDAR_DATA)
+    menu = await _submit(hass, form, CALENDAR_INPUT)
     await _choose(hass, menu, "calendar_save")
     assert _stored(mock_config_entry) == CALENDAR_DATA
 
@@ -206,8 +194,8 @@ async def test_replace_and_remove(
     assert (menu["type"], menu["step_id"]) == (FlowResultType.MENU, "calendar")
     assert menu["menu_options"] == ["calendar_setup", "calendar_remove"]
     form = await _choose(hass, menu, "calendar_setup")
-    assert _suggested(form) == {}
-    menu = await _submit(hass, form, OTHER_DATA)
+    _assert_empty_form(form, "calendar_setup")
+    menu = await _submit(hass, form, OTHER_CALENDAR_INPUT)
     await _choose(hass, menu, "calendar_save")
     assert _stored(entry) == OTHER_DATA
 
@@ -238,7 +226,7 @@ async def test_the_calendar_of_another_entry(
     calls = aioclient_mock.call_count
 
     form = await open_options(hass, other_entry, "calendar")
-    form = await _submit(hass, form, CALENDAR_DATA)
+    form = await _submit(hass, form, CALENDAR_INPUT)
     assert form["errors"] == {"calendar_url": "calendar_in_use"}
     assert aioclient_mock.call_count == calls
 
@@ -260,19 +248,20 @@ async def test_reauth(
 
     (flow,) = hass.config_entries.flow.async_progress()
     form = await hass.config_entries.flow.async_configure(flow["flow_id"])
-    assert (form["type"], form["step_id"]) == (FlowResultType.FORM, "reauth_confirm")
-    assert _suggested(form) == {}
+    _assert_empty_form(form, "reauth_confirm")
     placeholders = form["description_placeholders"]
     assert placeholders["title"] == entry.title
     assert CALENDAR_ID not in str(placeholders)
 
     form = await hass.config_entries.flow.async_configure(
-        flow["flow_id"], CALENDAR_DATA
+        flow["flow_id"], CALENDAR_INPUT
     )
     assert form["errors"] == {"base": "calendar_auth_failed"}
-    assert CALENDAR_PASSWORD not in _suggested(form).values()
+    _assert_empty_form(form, "reauth_confirm")
 
-    result = await hass.config_entries.flow.async_configure(flow["flow_id"], OTHER_DATA)
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], OTHER_CALENDAR_INPUT
+    )
     await hass.async_block_till_done(wait_background_tasks=True)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"

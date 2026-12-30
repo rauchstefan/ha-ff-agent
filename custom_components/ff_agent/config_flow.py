@@ -63,9 +63,7 @@ from .const import (
     ALARM_SOURCES,
     CALENDAR_KEYS,
     CONF_ALARM_SOURCE,
-    CONF_CALENDAR_PASSWORD,
     CONF_CALENDAR_URL,
-    CONF_CALENDAR_USERNAME,
     CONF_CLOUDHOOK,
     CONF_CLOUDHOOK_URL,
     CONF_DEFAULT_TRANSPORT,
@@ -284,17 +282,11 @@ NTFY_ENTITY_SELECTOR = EntitySelector(
     EntitySelectorConfig(integration=NTFY_DOMAIN, domain="event")
 )
 
-# The address may contain the password, but it has to be readable while pasting it.
+# The address contains the password, so the UI hides it like one.
 CALENDAR_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_CALENDAR_URL): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.TEXT)
-        ),
-        vol.Optional(CONF_CALENDAR_USERNAME): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.TEXT)
-        ),
-        vol.Optional(CONF_CALENDAR_PASSWORD): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+            TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="off")
         ),
     }
 )
@@ -431,9 +423,9 @@ class LocationStepsMixin:
 class CalendarStepsMixin:
     """The form for the personal calendar, shared by the options and the reauth flow.
 
-    The mixin belongs in front of a flow handler. Stored values are never shown. After
-    a mistake the form keeps the address without its query and the user name, but not
-    the password.
+    The mixin belongs in front of a flow handler. Neither stored values nor the last
+    input are ever shown. After a mistake the field is empty: the address without its
+    credentials would only lead to the next error.
     """
 
     # The checked access and its content, until the user saves it.
@@ -446,15 +438,11 @@ class CalendarStepsMixin:
         """Check the input with a trial retrieval; return the errors of the form."""
         self._calendar = self._feed = None
         try:
-            access = parse_calendar_input(
-                user_input[CONF_CALENDAR_URL],
-                user_input.get(CONF_CALENDAR_USERNAME),
-                user_input.get(CONF_CALENDAR_PASSWORD),
-            )
+            access = parse_calendar_input(user_input[CONF_CALENDAR_URL])
         except InvalidCalendarUrl:
             return {CONF_CALENDAR_URL: "invalid_calendar_url"}
         except MissingCalendarCredentials:
-            return {"base": "calendar_credentials_missing"}
+            return {CONF_CALENDAR_URL: "calendar_credentials_missing"}
         if any(
             other.entry_id != entry.entry_id
             and other.data.get(CONF_CALENDAR_URL) == access.url
@@ -479,22 +467,13 @@ class CalendarStepsMixin:
     def _async_show_calendar_form(
         self,
         step_id: str,
-        user_input: dict[str, Any] | None,
         errors: dict[str, str],
         placeholders: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
-        """Show the form with what may be kept of the last input."""
-        suggested: dict[str, str] = {}
-        if user_input is not None:
-            url = user_input[CONF_CALENDAR_URL].partition("?")[0]
-            if "@" not in url:  # a password in front of the host
-                suggested[CONF_CALENDAR_URL] = url
-            suggested[CONF_CALENDAR_USERNAME] = user_input.get(
-                CONF_CALENDAR_USERNAME, ""
-            )
+        """Show the empty form."""
         return self.async_show_form(
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(CALENDAR_SCHEMA, suggested),
+            data_schema=CALENDAR_SCHEMA,
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -1113,7 +1092,7 @@ class FFAgentConfigFlow(
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the address too: a renewed calendar may have a new one."""
+        """Ask for the address again; it contains the new credentials."""
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -1123,7 +1102,7 @@ class FFAgentConfigFlow(
                     entry, data_updates=self._calendar.as_entry_data()
                 )
         return self._async_show_calendar_form(
-            "reauth_confirm", user_input, errors, {"title": entry.title}
+            "reauth_confirm", errors, {"title": entry.title}
         )
 
 
@@ -1410,13 +1389,13 @@ class FFAgentOptionsFlow(CalendarStepsMixin, LocationStepsMixin, OptionsFlowWith
     async def async_step_calendar_setup(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the access and retrieve the calendar once."""
+        """Ask for the address and retrieve the calendar once."""
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = await self._async_check_calendar(self.config_entry, user_input)
             if not errors:
                 return await self.async_step_calendar_confirm()
-        return self._async_show_calendar_form("calendar_setup", user_input, errors)
+        return self._async_show_calendar_form("calendar_setup", errors)
 
     async def async_step_calendar_confirm(
         self, user_input: dict[str, Any] | None = None
