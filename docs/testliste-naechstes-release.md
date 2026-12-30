@@ -74,7 +74,17 @@ sprich sie vorher ab.
       Probealarm“ steigt.
 - [ ] Mit Zahl x = 1 zwei Testalarme im Fenster: Der zweite ist ein Einsatz und meldet sich über
       das Ereignis „Alarm“.
-- [ ] Rückmeldung ohne aktiven Einsatz: Was zeigt „Letzte Rückmeldung“?
+- [ ] Rückmeldung ohne aktiven Einsatz: Was zeigt „Letzte Rückmeldung (Home Assistant)“?
+
+## Einsatzkalender
+
+- [ ] „Konfigurieren > Einsatzkalender“ einrichten: Anzahl und letztes Datum stimmen. „Letzter Einsatz zugesagt (App und Home Assistant)“
+      wird aktiviert und steht auf unbekannt.
+- [ ] Alarm, dann in der App zusagen: Wann geht der Sensor an? Abstand steht in der Diagnose
+      (`calendar.alarms`, `listed_after_minutes`). Klärt K1 und K2 aus ADR 0004.
+- [ ] Alarm, über Home Assistant zusagen: Sensor geht etwa 30 Sekunden danach an.
+- [ ] In der App absagen, solange der Einsatz offen ist: Geht der Sensor nach zwei Abrufen aus (K3)?
+- [ ] Kalender entfernen: Sensor ist wieder deaktiviert.
 
 ## Am nächsten Tag
 

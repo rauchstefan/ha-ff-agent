@@ -1,10 +1,12 @@
-# ADR 0004: Eigene Teilnahme über den persönlichen iCal-Kalender erkennen
+# ADR 0004: Eigene Zusage über den persönlichen iCal-Kalender erkennen
 
 - **Status:** angenommen (Nutzer, 2026-12-30, samt Speicherung der Alarmzeiten der letzten
   14 Tage; vorgeschlagen vom Architekten am selben Tag). Ändert ADR 0002, Abschnitt 7
   („iCal-Feed: Ein eigener Abruf wird nicht gebaut“) und die zugehörige Alternative.
   Geändert am 2026-12-30 (Nutzer): Die Einrichtung fragt nur die Adresse der „Integrierten
   Authentifizierung“ ab, keine getrennten Zugangsdaten (Abschnitte 1 und 7).
+  Geändert am 2026-12-30 (Nutzer): Namen der Sensoren (Abschnitt 3), „zugesagt“ statt „beteiligt“;
+  zusätzlicher Abruf nach einer Rückmeldung über Home Assistant (Abschnitt 2).
 - **Datum:** 2026-12-30
 - **TODO:** `261230-ical-zusagestatus`
 - **Umsetzungsplan:** `docs/plaene/261230-ical-zusagestatus.md`
@@ -58,6 +60,9 @@ Maßgeblich ist das Alter des letzten echten Alarms:
 | bis 24 Stunden | stündlich | Abschluss und Nacherfassung (Fall B) |
 | sonst | alle 6 Stunden | späte Nacherfassung, geänderte Zugangsdaten |
 
+Zusätzlich folgt ein Abruf 30 Sekunden nach jeder erfolgreichen Rückmeldung über Home Assistant, damit der
+Sensor sie zeitnah zeigt.
+
 Das sind rund 40 Abrufe am ersten Tag nach einem Alarm und sonst vier täglich. Home Assistant
 erfährt nicht, wann ein Einsatz endet; der Plan rechnet deshalb ab dem Alarm. Eine Antwort mit 429
 oder 503 und `Retry-After` hat Vorrang. Die Zeiten sind Konstanten, keine Optionen. Wer öfter
@@ -65,11 +70,14 @@ abrufen will, nutzt `homeassistant.update_entity`.
 
 ### 3. Entität
 
-- Neu ist genau ein Binary-Sensor `participation`, „Am letzten Einsatz beteiligt“. Er bezieht sich
+- Neu ist genau ein Binary-Sensor `last_mission_accepted`, „Letzter Einsatz zugesagt (App und Home Assistant)“. Er
+  gilt unabhängig davon, auf welchem Weg zugesagt wurde. Er bezieht sich
   auf den letzten echten Alarm: an = steht im Kalender, aus = steht (noch) nicht darin, unbekannt =
   noch kein erfolgreicher Abruf seit diesem Alarm. Schlägt der Abruf fehl, ist er nicht verfügbar.
-- Der Name passt in Fall A und Fall B. „Letzte Rückmeldung“ bleibt das Ergebnis der Rückmeldung über
-  Home Assistant.
+- „Letzte Rückmeldung“ bleibt das Ergebnis der Rückmeldung über Home Assistant und heißt zur
+  Unterscheidung „Letzte Rückmeldung (Home Assistant)“; `unique_id` und bestehende Entity-IDs bleiben.
+- Die Namen hat der Nutzer festgelegt. „Zugesagt“ setzt Fall A voraus. In Fall B zeigt der Sensor erst die
+  nacherfasste Teilnahme; die README weist darauf hin, dass der Kalendereintrag maßgeblich ist.
 - Ohne Kalender ist er angelegt und deaktiviert (Grundsatz in `docs/architektur.md`).
 - Kein Event und kein Kalender in Home Assistant: Der Zustandswechsel reicht als Auslöser, und eine
   Kalender-Entität brächte Stichwort und Ort in den Recorder.
@@ -77,12 +85,12 @@ abrufen will, nutzt `homeassistant.update_entity`.
 ### 4. Zuordnung von Termin und Alarm
 
 - Mit eingerichtetem Kalender merkt sich der `EntryStore` die echten Alarme der letzten 14 Tage
-  (mindestens den letzten): Empfangszeit und Stand der Teilnahme. Das übersteht einen Neustart.
+  (mindestens den letzten): Empfangszeit und Stand der Zusage. Das übersteht einen Neustart.
 - Ein Termin passt, wenn `DTSTART` höchstens 30 Minuten vor und 5 Minuten nach dem Alarmeingang
   liegt. Zugeordnet wird eins zu eins, die bestehende Zuordnung zuerst, dann ein über Home Assistant
   zugesagter Alarm, dann der kleinste Abstand.
 - **Termine ohne passenden Alarm werden ignoriert.** Damit zählt die Historie im Feed nie.
-- „Beteiligt“ wird erst nach **zwei** aufeinanderfolgenden erfolgreichen Abrufen ohne den Termin
+- „Zugesagt“ wird erst nach **zwei** aufeinanderfolgenden erfolgreichen Abrufen ohne den Termin
   zurückgenommen. Fehlgeschlagene oder unvollständige Abrufe zählen nicht.
 
 ### 5. Zusagezähler: erst nach dem Nachweis von Fall A
@@ -107,12 +115,14 @@ den Monat und das Jahr des Alarms.
 Er lässt sich nicht direkt erkennen. Drei Sicherungen:
 
 1. Die Einrichtung erklärt die Haken und zeigt nach einem Probeabruf Anzahl und Datum des letzten
-   Einsatzes: „Warst du an allen beteiligt?“ Erst danach wird gespeichert.
+   Einsatzes: „Hast du allen zugesagt?“ Erst danach wird gespeichert.
 2. **Wächter im Betrieb:** Tauchen zwischen zwei Abrufen mindestens drei zusätzliche Einsätze auf, die
    schon vorher älter als 14 Tage waren, wurde vermutlich der Filter entfernt. Die Auswertung
    pausiert, der Sensor wird unbekannt, und ein Repair-Issue nennt den Haken. Es verschwindet, wenn
    die Zahl wieder passt oder der Nutzer den Kalender neu bestätigt.
 3. Verschwinden alle Einsätze auf einmal (vorher mindestens zwei), wird nichts zurückgenommen.
+   Der Vergleichswert des Wächters bleibt dann stehen, sonst gäbe die Rückkehr der Einsätze einen
+   Fehlalarm.
 
 **„nur anstehende/aktive Einsätze anzeigen“ bleibt aus.** Mit diesem Haken verschwände ein Einsatz beim
 Abschluss, was wie eine Absage aussähe. Außerdem ginge eine spätere Nacherfassung verloren, und den
@@ -178,7 +188,7 @@ Weiter Bronze mit ausgewählten Regeln aus Silber und Gold. `appropriate-polling
   Verzögerung im Feed [U]. In Fall B erscheint die Teilnahme erst nach der Erfassung.
 - FF Agent bekommt erstmals regelmäßige Abrufe von der Integration.
 - Einsätze, die Home Assistant nicht als echten Alarm gesehen hat (Ausfall, Zeitfenster eines
-  Probealarms), bleiben ohne Teilnahme.
+  Probealarms), bleiben ohne Zusage.
 - Löst derselbe Einsatz einen zweiten Alarm aus (Nachalarmierung), kann der Termin beim ersten Alarm
   bleiben und der Sensor „aus“ zeigen.
 - Der Haken in FF Agent gilt je Person für alle ihre Kalender-Abos.
@@ -187,7 +197,7 @@ Weiter Bronze mit ausgewählten Regeln aus Silber und Gold. `appropriate-polling
 
 | Nr. | Annahme | Wenn falsch |
 |---|---|---|
-| K1 | „Teilnehmer“ entsteht durch die Zusage (Fall A) [U] | Zähler nicht anbinden (5.), Texte bleiben gültig |
+| K1 | „Teilnehmer“ entsteht durch die Zusage (Fall A) [U] | Zähler nicht anbinden (5.), Name und Texte des Sensors prüfen |
 | K2 | Der Feed ist nach wenigen Minuten aktuell [U] | Abrufplan anpassen |
 | K3 | Nach einer Absage verschwindet der Termin [U] | Rücknahme nur über Home Assistant; dokumentieren |
 | K4 | `DTSTART` liegt höchstens 30 Minuten vor und 5 Minuten nach dem Alarmeingang [A] | Fenster anpassen; die Diagnose zeigt den Abstand |
