@@ -46,6 +46,7 @@ from .const import (
 )
 from .coordinator import CalendarCoordinator
 from .entry_store import EntryStore, async_get_entry_store, async_remove_entry_store
+from .features import async_delete_feature_issues, async_update_feature_issues
 from .models import FFAgentConfigEntry, FFAgentData, NtfySubscription
 from .ntfy_source import (
     NtfyAlarmSource,
@@ -243,6 +244,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
     async_update_filter_issue(
         hass, entry, store.calendar is not None and store.calendar.filter_suspected
     )
+
+    async_update_feature_issues(hass, entry)
 
     alarm = AlarmManager(
         hass,
@@ -474,6 +477,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> 
         ISSUE_CALENDAR_FILTER,
     ):
         ir.async_delete_issue(hass, DOMAIN, issue.format(entry_id=entry.entry_id))
+    async_delete_feature_issues(hass, entry)
 
     if entry.data.get(CONF_CLOUDHOOK):
         await async_delete_cloudhook(hass, entry.data[CONF_WEBHOOK_ID])

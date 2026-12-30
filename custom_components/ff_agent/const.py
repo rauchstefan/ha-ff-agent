@@ -327,3 +327,10 @@ TO_REDACT: Final = {
     # The entity ID of the ntfy entity contains the topic if it has no display name.
     "entity_id",
 }
+
+# Hints about functions that came with an update, see features.py. The entry data holds
+# the keys of the functions that need no hint (anymore).
+CONF_KNOWN_FEATURES: Final = "known_features"  # list[str], not secret
+ISSUE_NEW_FEATURE: Final = "new_feature_{key}_{entry_id}"
+# The frontend opens this page of its own instead of an external one.
+URL_INTEGRATION: Final = f"homeassistant://config/integrations/integration/{DOMAIN}"

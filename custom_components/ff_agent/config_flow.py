@@ -72,6 +72,7 @@ from .const import (
     CONF_DURATION,
     CONF_FREQUENCY,
     CONF_HEADER_TOKEN,
+    CONF_KNOWN_FEATURES,
     CONF_LIMIT_ENABLED,
     CONF_LOCATION_ENTITY,
     CONF_LOCATION_LATITUDE,
@@ -141,6 +142,7 @@ from .const import (
     TRANSPORTS,
 )
 from .entry_store import async_get_entry_store
+from .features import all_feature_keys
 from .models import NtfySubscription
 from .ntfy_source import (
     async_describe_entity,
@@ -921,6 +923,7 @@ class FFAgentConfigFlow(
                     CONF_NTFY_ENTITY_UUID: None,
                     CONF_NTFY_TOPIC: None,
                     CONF_NTFY_SERVER: None,
+                    CONF_KNOWN_FEATURES: all_feature_keys(),
                 },
                 options=self._new_entry_options(),
                 description=kind,
@@ -1078,7 +1081,11 @@ class FFAgentConfigFlow(
                 return self.async_abort(reason="already_configured")
             return self.async_create_entry(
                 title=self._name,
-                data={**self._reply_data, **ntfy_data},
+                data={
+                    **self._reply_data,
+                    **ntfy_data,
+                    CONF_KNOWN_FEATURES: all_feature_keys(),
+                },
                 options=self._new_entry_options(),
                 description=text,
                 description_placeholders=placeholders,

@@ -83,7 +83,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `exception-translations` | done | Abschnitt `exceptions` in den Übersetzungen, genutzt in `reply.py` und `alarm.py` |
 | `icon-translations` | done | `icons.json` |
 | `reconfiguration-flow` | done | `async_step_reconfigure` in `config_flow.py`, inklusive Wechsel des Alarmwegs (Webhook/ntfy, ADR 0003); `tests/test_reconfigure.py` |
-| `repair-issues` | done | Issue `webhook_token_rejected` in `webhook.py` und `ntfy_entity_missing` in `__init__.py` (ntfy-Entität fehlt, fremd oder deaktiviert), `calendar_filter` in `acceptance.py` (fremde Einsätze im Kalender), Übersetzungen unter `issues`; `tests/test_webhook.py`, `tests/test_ntfy_source.py` |
+| `repair-issues` | done | Issue `webhook_token_rejected` in `webhook.py` und `ntfy_entity_missing` in `__init__.py` (ntfy-Entität fehlt, fremd oder deaktiviert), `calendar_filter` in `acceptance.py` (fremde Einsätze im Kalender), `new_feature_*` in `features.py` (neue Funktion nach einem Update einrichten, `tests/test_features.py`), Übersetzungen unter `issues`; `tests/test_webhook.py`, `tests/test_ntfy_source.py` |
 | `stale-devices` | exempt | Das Gerät ist an den Eintrag gebunden |
 
 ## Platin (3)

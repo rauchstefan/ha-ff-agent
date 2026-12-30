@@ -136,7 +136,7 @@ Du brauchst dafür kein Custom Repository.
 
 1. In Home Assistant *HACS* öffnen, zu *Integrationen* wechseln und oben nach „FF Agent“
    suchen.
-2. „FF Agent“ öffnen, die neueste Version (aktuell 1.1.0) wählen, herunterladen und
+2. „FF Agent“ öffnen, die neueste Version (aktuell 1.2.0) wählen, herunterladen und
    Home Assistant neu starten.
 3. Unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „FF Agent“ wählen.
 
@@ -167,6 +167,11 @@ der HACS-Suche erscheint, oder wenn du eine andere Version willst, etwa eine Vor
 > Browser hart neu laden (Strg+F5, am Mac Cmd+Umschalt+R). In der Companion-App die App neu
 > starten bzw. den Frontend-Cache in den App-Einstellungen leeren. Sonst zeigen Dialoge der
 > Integration unter Umständen keinen oder alten Text.
+>
+> **Neue Funktion zum Einrichten?** Bringt ein Update eine Funktion mit, die du erst einrichten
+> musst, steht danach unter *Einstellungen → System → Reparaturen* ein Hinweis mit dem Weg dorthin,
+> zum Beispiel für den Einsatzkalender. Er verschwindet, sobald die Funktion eingerichtet ist.
+> Brauchst du sie nicht, wähle „Ignorieren“. Nach einer Neueinrichtung kommt kein solcher Hinweis.
 
 ## Wie kommt der Alarm an?
 
@@ -890,7 +895,7 @@ gesendet.
 
 **Kein Einsatz offen:** Antwortet FF Agent „kein passender Einsatz aktiv“, melden Buttons und
 Actions einen Fehler („In FF Agent ist gerade kein passender Einsatz offen …“), und „Letzte
-Rückmeldung“ zeigt `Kein Einsatz offen`. Das zählt nicht als Zusage oder Absage, und ein neuer
+Rückmeldung (Home Assistant)“ zeigt `Kein Einsatz offen`. Das zählt nicht als Zusage oder Absage, und ein neuer
 Versuch wird sofort gesendet.
 
 **Jede andere Antwort 2xx von FF Agent heißt nur „gesendet“, nicht sicher „verbucht“.** Wie FF
@@ -1422,6 +1427,9 @@ Optional. Mit deinem persönlichen Kalender aus FF Agent zeigt Home Assistant, o
 Einsatz zugesagt hast, **egal ob in der App oder über Home Assistant**. Ohne Kalender ändert sich
 nichts. Der Alarm selbst hängt nie vom Kalender ab.
 
+Noch nicht geprüft ist, ob eine Zusage in der App sofort im Kalender erscheint. Der Sensor kann
+also zunächst „aus“ zeigen, obwohl du zugesagt hast.
+
 **Einrichten**
 
 1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen
@@ -1725,7 +1733,7 @@ arrives as a push; nothing is polled for it. Only if you set up the
 store. You do not need a custom repository.
 
 1. In Home Assistant open *HACS*, go to *Integrations* and search for "FF Agent" at the top.
-2. Open "FF Agent", choose the latest version (currently 1.1.0), download it and restart
+2. Open "FF Agent", choose the latest version (currently 1.2.0), download it and restart
    Home Assistant.
 3. Under *Settings → Devices & services → Add integration* choose "FF Agent".
 
@@ -1754,6 +1762,11 @@ HACS search for you, or if you want a different version, such as a pre-release.
 > the browser (Ctrl+F5, on a Mac Cmd+Shift+R). In the companion app, restart the app or clear
 > the frontend cache in the app settings. Otherwise the dialogs of the integration may show
 > no text or old text.
+>
+> **A new function to set up?** If an update brings a function that you have to set up first, a hint
+> under *Settings → System → Repairs* shows you the way, for example for the mission calendar. It
+> disappears as soon as the function is set up. If you do not need it, choose "Ignore". There is no
+> such hint after a new setup.
 
 ## How does the alarm arrive?
 
@@ -2968,6 +2981,9 @@ calendar).
 Optional. With your personal calendar from FF Agent, Home Assistant shows whether you accepted the last
 mission, **no matter whether in the app or through Home Assistant**. Without a calendar nothing changes.
 The alarm itself never depends on the calendar.
+
+Not yet verified: whether an acceptance in the app shows up in the calendar immediately. The sensor
+may therefore show "off" at first although you accepted.
 
 **Setting it up**
 

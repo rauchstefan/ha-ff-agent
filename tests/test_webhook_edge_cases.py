@@ -226,13 +226,20 @@ async def test_repeated_rejections_keep_a_single_issue(
         assert (await client.post(PATH)).status == HTTPStatus.UNAUTHORIZED
     await webhook.async_handle_webhook(hass, WEBHOOK_ID, _post())
 
-    own = [key for key in registry.issues if key[0] == DOMAIN]
-    assert len(own) == 1
+    def _own() -> list[str]:
+        """Return the issues without the hints about new functions."""
+        return [
+            issue_id
+            for domain, issue_id in registry.issues
+            if domain == DOMAIN and not issue_id.startswith("new_feature_")
+        ]
+
+    assert len(_own()) == 1
     assert token_entry.runtime_data.alarm.rejected_total == 4
 
     good = await client.post(PATH, headers={TOKEN_HEADER: HEADER_TOKEN})
     assert good.status == HTTPStatus.OK
-    assert not [key for key in registry.issues if key[0] == DOMAIN]
+    assert not _own()
 
 
 async def test_rejected_call_does_not_read_the_body(

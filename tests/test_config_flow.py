@@ -752,6 +752,7 @@ async def test_user_flow_creates_entry_with_external_url(
         CONF_NTFY_ENTITY_UUID: None,
         CONF_NTFY_TOPIC: None,
         CONF_NTFY_SERVER: None,
+        "known_features": ["test_schedules", "calendar"],
     }
     assert entry.options == {
         CONF_RESET_MINUTES: 30,
@@ -1124,6 +1125,7 @@ async def test_ntfy_find_creates_the_entry(
         CONF_NTFY_ENTITY_UUID: registry_entry.id,
         CONF_NTFY_TOPIC: topic,
         CONF_NTFY_SERVER: "https://ntfy.sh/",
+        "known_features": ["test_schedules", "calendar"],
     }
     assert len(entry.data[CONF_HEADER_TOKEN]) >= 40
     assert entry.state is ConfigEntryState.LOADED

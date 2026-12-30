@@ -55,6 +55,7 @@ custom_components/ff_agent/
   calendar_feed.py   Einsatzkalender: Adresse zerlegen, abrufen, nur Startzeiten lesen
   coordinator.py     CalendarCoordinator: Abrufplan nach Alarm und Rückmeldung, Fehler, Diagnose
   acceptance.py      Einsätze den Alarmen zuordnen, Zusage setzen und zurücknehmen, Wächter für den Filter
+  features.py        Hinweise auf Funktionen, die mit einem Update kamen und eingerichtet werden müssen
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
   transport.py       TransportSelection: gewähltes Verkehrsmittel, sonst Standard der Optionen
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
@@ -388,6 +389,27 @@ einem Wechsel der Termine seit dem letzten Laden:
   „Probealarm“ trotz Termin, meldet im Zeitfenster kein Event, auch nicht bei einem echten Einsatz
   bis zur Zahl. Davor warnt die README.
 
+## Hinweise auf neue Funktionen
+
+**Regel (Nutzer, 2026-12-30):** Bringt ein Update eine Funktion mit, die ohne Einrichtung nichts tut, wird der
+Nutzer aktiv darauf hingewiesen. Dafür braucht jede solche Funktion einen Eintrag in `FEATURES` (`features.py`)
+und die Texte `issues.new_feature_<key>` in beiden Sprachen, mit dem Klickpfad. Heißt der Key wie der
+Menüpunkt der Optionen, prüft `tests/test_features.py` auch den Klickpfad. Freiwillige Prüfungen (zum Beispiel die
+der Rückmelde-URL) und geänderte Texte bekommen keinen Hinweis.
+
+- **Form:** Repair-Issue `new_feature_<key>_<entry_id>`, Warnung, je Eintrag. Nicht „fixable“: Ein Repair-Flow
+  kann in Home Assistant 2026.3 nicht in die Optionen eines Eintrags weiterleiten. Stattdessen öffnet der Knopf
+  des Hinweises (`learn_more_url` mit `homeassistant://`) die Seite der Integration.
+- **Nur nach einem Update:** Neue Einträge speichern in `data` unter `known_features` alle Funktionen ihrer
+  Version. Fehlt eine Funktion dort, ist der Eintrag älter als sie. Eine Migration ist nicht nötig. Einträge,
+  die mit 1.1.0 neu angelegt wurden, sind davon nicht zu unterscheiden und bekommen beide Hinweise.
+- **Ende:** Ist die Funktion eingerichtet, kommt sie in `known_features`, und der Hinweis verschwindet. Er
+  kehrt nicht zurück, wenn der Nutzer die Einrichtung später löscht.
+- **Ignorieren:** Home Assistant merkt sich das im Issue, auch über Neustarts. Deshalb wird ein offener Hinweis
+  beim Setup nie gelöscht, nur erneut angelegt. Beim Entfernen des Eintrags werden alle gelöscht.
+- **Alarm geht vor:** Ein Fehler in den Hinweisen bricht weder Setup noch Entfernen ab. Geloggt wird nur der
+  Fehlertyp. Ein ungültiges `known_features` zählt als leer.
+
 ## Selbst ausgelöste Tests
 
 Zum Testen von Automationen (Pläne `docs/plaene/261226-probealarm.md` und
@@ -489,7 +511,8 @@ Nutzer importieren sie über Home Assistant.
 - **`data`** (alles Geheimnisse außer `reply_host`, `cloudhook`, `alarm_source` und
   `ntfy_server`): `reply_id`, `reply_host`, `alarm_source` (`webhook`/`ntfy`),
   `webhook_id`, `cloudhook`, `cloudhook_url`, `header_token`, `ntfy_entity_uuid`
-  (Registry-UUID), `ntfy_topic`, `ntfy_server`. Webhook-ID und Token bleiben im
+  (Registry-UUID), `ntfy_topic`, `ntfy_server`, dazu `known_features` (kein Geheimnis, siehe
+  „Hinweise auf neue Funktionen“). Webhook-ID und Token bleiben im
   ntfy-Modus ruhend erhalten, damit ein Wechsel zurück ohne Sonderfall geht.
 - **`options`:** `require_token` (Standard aus), `reset_minutes`, `default_transport`
   (`car`, `feet` oder `bicycle`; an FF Agent gehen `CAR`, `FEET`, `BICYCLE`) und

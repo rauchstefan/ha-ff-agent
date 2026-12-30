@@ -128,6 +128,7 @@ async def test_set_up(
         "calendar_url": CALENDAR_URL,
         "calendar_username": "na@me",
         "calendar_password": "w&+rd",
+        "known_features": ["calendar"],
     }
     assert mock_config_entry.options == options
     assert mock_config_entry.state is ConfigEntryState.LOADED
@@ -246,7 +247,9 @@ async def test_replace_and_remove(
     aioclient_mock.clear_requests()
     result = await _submit(hass, form, {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.data == mock_config_entry.data
+    # Its hint does not come back.
+    known = {"known_features": ["calendar"]}
+    assert entry.data == {**mock_config_entry.data, **known}
     assert entry.options == mock_config_entry.options
     assert entry.runtime_data.calendar is None
     assert aioclient_mock.call_count == 0
@@ -305,7 +308,8 @@ async def test_reauth(
     await hass.async_block_till_done(wait_background_tasks=True)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
-    assert entry.data == {**mock_config_entry.data, **OTHER_DATA}
+    known = {"known_features": ["calendar"]}
+    assert entry.data == {**mock_config_entry.data, **OTHER_DATA, **known}
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.calendar.auth_failed is False
     assert entry.runtime_data.calendar.last_success is not None

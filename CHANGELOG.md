@@ -5,17 +5,36 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-30
+
+**Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
+
 ### Neu
 
+- **Hinweis auf neue Funktionen:** Bringt ein Update eine Funktion mit, die du erst einrichten musst, zeigt
+  Home Assistant unter „Reparaturen“ einen Hinweis mit dem Weg dorthin. Nach diesem Update gilt das für den
+  Einsatzkalender und die regelmäßigen Probealarme (seit 1.1.0), wenn du sie noch nicht eingerichtet hast. Der
+  Hinweis verschwindet nach dem Einrichten und lässt sich ignorieren. / **Hint about new functions:** If an
+  update brings a function that you have to set up first, Home Assistant shows a hint with the way there under
+  "Repairs". After this update this applies to the mission calendar and the regular tests (since 1.1.0) if you
+  have not set them up yet. The hint disappears after the setup and can be ignored.
 - **Letzter Einsatz zugesagt, auch über die App:** Der neue Binary-Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“
   zeigt, ob du dem letzten Einsatz zugesagt hast, egal auf welchem Weg. Dafür liest Home
   Assistant auf Wunsch deinen persönlichen Kalender aus FF Agent („Konfigurieren“ > „Einsatzkalender“).
+  Eingerichtet wird der Kalender als ein URL-Feld: Du kopierst die Adresse der „Integrierten
+  Authentifizierung“ aus FF Agent und fügst sie ein. Vorher setzt du in FF Agent den Haken „nur meine
+  Einsätze anzeigen (Teilnehmer)“, sonst gelten Einsätze anderer als deine.
   Mit Kalender speichert Home Assistant die Alarmzeiten der letzten 14 Tage, mindestens die letzte. Die Zähler „Zugesagte
   Einsätze“ zählen weiter nur Zusagen über Home Assistant. / **Last mission accepted, also through the
   app:** The new binary sensor "Last mission accepted (app and Home Assistant)" shows whether you accepted the last
   mission, no matter how. For this, Home Assistant reads your personal calendar from FF Agent if you set it
-  up ("Configure" > "Mission calendar"). With a calendar, Home Assistant stores the alarm times of the last
+  up ("Configure" > "Mission calendar"). The calendar is set up as one URL field: copy the address of the
+  "Integrated authentication" from FF Agent and paste it. Before that, tick "only show my missions (participant)"
+  in FF Agent, otherwise missions of others count as yours.
+  With a calendar, Home Assistant stores the alarm times of the last
   14 days, at least the latest one. The counters "Accepted missions" keep counting only replies through Home Assistant.
+  Noch nicht geprüft: ob eine Zusage in der App sofort im Kalender erscheint. / Not yet verified: whether
+  an acceptance in the app shows up in the calendar immediately.
 - **Rückmelde-URL prüfen:** Bei der Einrichtung und nach einer neuen Rückmelde-URL unter „Neu
   konfigurieren“ kann Home Assistant auf Wunsch testen, ob FF Agent unter dieser Adresse wie erwartet
   antwortet. **Prüfe nur, wenn für dich kein Einsatz offen ist, sonst sendet die Prüfung eine echte
@@ -503,7 +522,8 @@ Siehe README, Abschnitt „Bekannte Einschränkungen“. Die wichtigsten:
 - Belegt ist nur das Verkehrsmittel „Auto“.
 - Eine Antwort mit Status 2xx heißt nur „gesendet“, nicht sicher „verbucht“.
 
-[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.1.0
 [1.0.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.0.0
 [0.4.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v0.4.0
