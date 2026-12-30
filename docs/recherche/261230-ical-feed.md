@@ -24,7 +24,10 @@ TODO-ID: `261230-ical-zusagestatus` · 2026-12-30 · Abruf durch den Nutzer mit
 ## Offen
 
 - Beim Abruf war „nur meine Einsätze anzeigen (Teilnehmer)“ aktiv (Angabe des Nutzers).
-  Ob der Haken die 8 Einsätze tatsächlich filtert, zeigt ein Vergleichslauf ohne Haken.
+- **Filter belegt:** Vergleichslauf ohne Haken: 84 statt 8 Einsätze; Übungen, Schichten und
+  News unverändert. Der jüngste Einsatz ohne Haken fehlt in der gefilterten Liste.
+- Unklar bleibt, was „Teilnehmer“ speist: die Zusage in der App oder die nachträglich
+  erfasste Teilnahme.
 - Erscheint ein Einsatz nach Zusage in der App, und nach wie vielen Minuten?
 - Bleibt er nach Absage oder ohne Rückmeldung draußen?
 - Stehen Testalarme im Feed?
