@@ -182,7 +182,7 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261230-pages – Projektseite über GitHub Pages
 - **Status:** erledigt (2026-12-30, rauchstefan/ha-ff-agent#45)
-- **Ergebnis:** https://rauchstefan.github.io/ha-ff-agent/ aus `site/`, Deploy über `.github/workflows/pages.yml`. Offen beim Nutzer: Anmeldung in der Google Search Console.
+- **Ergebnis:** https://rauchstefan.github.io/ha-ff-agent/ aus `site/`, Deploy über `.github/workflows/pages.yml`. In der Google Search Console angemeldet; laut Nutzer ist die Seite im Google-Index.
 
 ### 261228-release-1-1-0 – Release 1.1.0
 - **Status:** erledigt (2026-12-28, rauchstefan/ha-ff-agent#42, Tag v1.1.0)
