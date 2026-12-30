@@ -49,22 +49,34 @@ function Show-Feed([string]$Ics) {
     # Art je Termin grob am ersten Wort der Ueberschrift erkennen.
     $kinds = @{}
     $samples = @{}
+    $fields = @{}
+    $nowText = [datetime]::UtcNow.ToString("yyyyMMdd'T'HHmmss")
     foreach ($event in $events) {
         $summary = ($event | Where-Object { $_ -match '^SUMMARY[;:]' } | Select-Object -First 1) -replace '^SUMMARY[^:]*:', ''
         $kind = 'unbekannt'
-        if ($summary -match '^\W*(Einsatz|.bung|Schicht|Reservierung|News|Alarm|Probealarm)') { $kind = $Matches[1] }
+        # Kurzes Kuerzel vor dem Doppelpunkt (hoechstens 3 Zeichen) ist die Terminart.
+        if ($summary -match '^\s*([^:\s]{1,3}):') { $kind = $Matches[1] }
+        $names = $event | ForEach-Object { ($_ -split '[;:]')[0].ToUpper() }
+        foreach ($name in ($names | Select-Object -Unique)) { $fields["$kind $name"] = 1 + $fields["$kind $name"] }
         $kinds[$kind] = 1 + $kinds[$kind]
-        # Neuesten Termin je Art merken.
+        # Je Art den juengsten begonnenen Termin merken, sonst den naechsten kuenftigen.
         $start = ($event | Where-Object { $_ -match '^DTSTART' } | Select-Object -First 1) -replace '^[^:]*:', ''
-        if (-not $samples.ContainsKey($kind) -or $start -gt $samples[$kind].Start) {
-            $samples[$kind] = @{ Start = $start; Lines = $event }
+        $past = $start -le $nowText
+        $old = $samples[$kind]
+        if ($null -eq $old -or ($past -and -not $old.Past) -or
+            ($past -and $start -gt $old.Start) -or (-not $past -and -not $old.Past -and $start -lt $old.Start)) {
+            $samples[$kind] = @{ Start = $start; Past = $past; Lines = $event }
         }
     }
-    foreach ($kind in $kinds.Keys) { Write-Output "  Art '$kind': $($kinds[$kind])" }
+    foreach ($kind in $kinds.Keys) { 
+        $used = $fields.Keys | Where-Object { $_.StartsWith("$kind ") } | Sort-Object |
+            ForEach-Object { "$($_.Substring($kind.Length + 1))=$($fields[$_])" }
+        Write-Output "  Art '$kind': $($kinds[$kind]) Termine; Felder: $($used -join ', ')"
+    }
 
     foreach ($kind in $samples.Keys) {
         Write-Output ""
-        Write-Output "--- Neuester Termin der Art '$kind' ---"
+        Write-Output "--- Juengster Termin der Art '$kind' ---"
         foreach ($line in $samples[$kind].Lines) {
             if ($line -notmatch '^([A-Za-z0-9-]+)((?:;[^=;:]+=(?:"[^"]*"|[^;:]*))*):(.*)$') { continue }
             $name = $Matches[1].ToUpper()
