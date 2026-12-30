@@ -40,7 +40,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `entity-unique-id` | done | `entity.py`: `unique_id = "{entry_id}_{key}"`; `tests/test_entities.py` (keine Rückmelde-UUID in der `unique_id`) |
 | `has-entity-name` | done | `entity.py`: `_attr_has_entity_name = True` |
 | `runtime-data` | done | `ConfigEntry.runtime_data` mit `FFAgentData` (`models.py`, `__init__.py`) |
-| `test-before-configure` | exempt | Projektbezogene Ausnahme: Offiziell nennt die Regel nur Helper und Discovery. Jeder Verbindungstest wäre eine echte Zu- oder Absage an FF Agent; die Erreichbarkeit des Webhooks lässt sich aus HA nicht prüfen. Das URL-Format wird offline in `reply_url.py` geprüft. ADR 0002, Abschnitt 3. |
+| `test-before-configure` | exempt | Projektbezogene Ausnahme: Offiziell nennt die Regel nur Helper und Discovery. Bei offenem Einsatz wäre ein Verbindungstest eine echte Zu- oder Absage an FF Agent, deshalb gibt es ihn nur als freiwillige Prüfung im Config Flow; die Erreichbarkeit des Webhooks lässt sich aus HA nicht prüfen. Das URL-Format wird offline in `reply_url.py` geprüft. ADR 0002, Abschnitt 3. |
 | `test-before-setup` | exempt | Passt zur offiziellen Ausnahme „cannot check its configuration during setup“: Beim Setup gibt es keinen Verbindungsaufbau, der Webhook wartet passiv. |
 | `unique-config-entry` | done | `unique_id` des Eintrags ist `sha256(reply_id)` gekürzt (`reply_url.py`); Abbruch `already_configured`; `tests/test_config_flow.py` |
 

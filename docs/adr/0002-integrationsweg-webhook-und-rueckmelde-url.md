@@ -120,8 +120,36 @@ Für die HA-APIs gilt der Stand von HA 2026.3.0 (Mindestversion laut `hacs.json`
   - Prüfung: Schema `https`; Host `ff-agent.com` oder eine Subdomain davon; Pfad
     `/app2/missionreplies/<uuid>/(accept|reject)`; die UUID muss sich parsen lassen.
   - Gespeichert werden `reply_id` (UUID in Kleinbuchstaben) und `reply_host`.
-- **Kein Verbindungstest.** Jeder Aufruf der Rückmelde-URL wäre eine echte Zu- oder Absage.
-  Die Regel `test-before-configure` gilt deshalb als begründete Ausnahme.
+- **Kein automatischer Verbindungstest, nur eine freiwillige Prüfung** (geändert 2026-12-30,
+  Nutzer). Bei offenem Einsatz ist jeder Aufruf der Rückmelde-URL eine echte Zu- oder Absage. Ist
+  keiner offen, antwortet FF Agent mit „Updated MissionStatus: kein passender Einsatz aktiv“ [G].
+  - Nach einer neuen Rückmelde-URL (Ersteinrichtung und Neukonfiguration) fragt das Menü
+    `reply_check`: „Ohne Prüfung fortfahren“ (zuerst) oder „Jetzt prüfen“, mit Warnung vor der
+    echten Absage. Ohne diese Wahl wird nie etwas gesendet, auch nicht beim Setup, Neustart oder erneuten
+    Öffnen des Dialogs.
+  - Aufgerufen wird einmal `/reject` ohne Parameter. Jede Anzeige des Menüs erlaubt genau eine
+    Prüfung: Ein Doppelklick wartet auf die laufende, ein verspäteter Klick zeigt nur ihr Ergebnis.
+    Erneut prüfen geht nur über das Menü mit der Warnung. In der ersten Sekunde nach dem Erscheinen
+    des Menüs sendet die Auswahl nichts, damit ein Doppelklick im Dialog davor nicht durchschlägt.
+  - aiohttp wiederholt ein GET von selbst, wenn die Verbindung vor der Antwort abbricht. Eine
+    Client-Middleware verhindert das für die Prüfung (nicht für die normale Rückmeldung).
+  - Weiterleitungen folgt die Prüfung höchstens dreimal und nur zu `https` auf `ff-agent.com` und
+    Subdomains, damit die UUID keinen fremden Host erreicht. Nie folgt sie zu einer schon
+    aufgerufenen Adresse oder zu einer, die auf `/accept` endet.
+  - Bestanden ist sie nur, wenn die Antwort „kein passender Einsatz aktiv“ enthält. Der HTTP-Status
+    zählt nicht, weil er für diesen Fall unbekannt ist [U]. Sonst kann der Nutzer die URL
+    korrigieren, erneut prüfen oder fortfahren. Der Antworttext wird weder geloggt noch gespeichert.
+  - Ist in irgendeinem Eintrag ein Einsatz oder Probealarm aktiv, gibt es keine Prüfung. Eine neue
+    UUID lässt sich keinem laufenden Alarm zuordnen, deshalb zählen alle Einträge.
+  - **Grenze dieser Sperre:** Sie kennt nur den Zustand in Home Assistant. Ist der Alarm dort schon
+    zurückgesetzt, nie angekommen oder die Integration gerade erst eingerichtet, kann der Einsatz in
+    FF Agent trotzdem offen sein. Davor schützt nur der Warntext.
+  - Die Prüfung ist keine Rückmeldung: „Letzte Rückmeldung“, Zähler und Wiederholschutz bleiben
+    unberührt.
+  - Ob eine unbekannte UUID denselben Text liefert, ist offen [U]. Dann erkennt die Prüfung nur
+    falsche Pfade und eine fehlende Verbindung.
+  - Die Regel `test-before-configure` bleibt eine begründete Ausnahme, weil die Prüfung nicht
+    verpflichtend sein kann.
 - **Webhook:** Der Flow erzeugt die ID mit `webhook.async_generate_id()`. Die URL wird in
   dieser Reihenfolge bestimmt:
   1. Cloudhook (`async_get_or_create_cloudhook`), wenn ein Nabu-Casa-Abo aktiv ist.
@@ -302,8 +330,8 @@ trägt. Testalarm, stiller Einsatz und echter Alarm sehen für HA gleich aus.
 Angestrebt ist **Bronze** der Integration Quality Scale, mit begründeten Ausnahmen:
 
 - `appropriate-polling`: kein Polling
-- `test-before-configure`, `test-before-setup`: Ein Test würde eine echte Rückmeldung senden
-  und die Webhook-Erreichbarkeit lässt sich aus HA nicht prüfen
+- `test-before-configure`, `test-before-setup`: Ein Test würde bei offenem Einsatz eine echte
+  Rückmeldung senden (freiwillige Prüfung siehe Abschnitt 3), und die Webhook-Erreichbarkeit lässt sich aus HA nicht prüfen
 - `docs-conditions`: keine Conditions
 
 Zusätzlich gelten diese Regeln aus Silber und Gold, weil sie fast nichts kosten:
@@ -368,7 +396,7 @@ Kennzeichnung wie in den Recherchen: unbestätigt [U], abgeleitet [A].
 | A4 | FF Agent akzeptiert HTTPS-URLs mit beliebigem Host und Pfad, auch `hooks.nabu.casa` [G für das Formular, A für den Cloudhook-Host]. Timeout je 5 s [G]. Ob FF Agent den Antwortstatus auswertet, ist [U]. | Hinweis in der Doku; der Handler antwortet ohnehin sofort |
 | A5 | Testalarme, Infoalarme und stille Einsätze lassen sich in FF Agent einzeln zuschalten; der Zeitplan ist optional [G]. Dass ein persönlicher Webhook nur bei Alarmen feuert, für die die Person alarmiert wird, ist [A]. | Doku anpassen. HA kann die Alarmarten nur mit Platzhaltern unterscheiden (A13). |
 | A6 | Die Rückmeldung funktioniert per GET ohne weitere Header und liefert bei Erfolg 2xx [A]. | Methode bzw. Header in `reply.py` anpassen |
-| A7 | Die Antwort bei ungültiger UUID oder ohne aktiven Einsatz ist unbekannt; vermutlich 4xx oder 200 mit HTML [U]. | Liefert sie immer 200, meldet die Integration nur „gesendet“, nicht „bestätigt“. Liefert sie bei ungültiger UUID einen eindeutigen Status, kommt ein Reauth-Flow dazu. |
+| A7 | Ohne aktiven Einsatz lautet die Antwort „kein passender Einsatz aktiv“ [G, Nutzer 2026-12-30], der HTTP-Status dazu ist unbekannt [U]. Die Antwort bei ungültiger UUID ist unbekannt; vermutlich 4xx oder 200 mit HTML [U]. | Liefert sie immer 200, meldet die Integration nur „gesendet“, nicht „bestätigt“. Liefert sie bei ungültiger UUID einen eindeutigen Status, kommt ein Reauth-Flow dazu. |
 | A8 | **Geklärt [G], 2026-10-17 (Recherche 3.7):** `REPLY_ID` gilt je Person; Zu- und Absage beziehen sich auf den jeweils aktiven Einsatz, und nur, wenn die Person dafür alarmiert wurde. Fundort: Personen > eigener Name > Bereich „Übung/Einsatz“ > „Weblinks für Einsatzmeldung“ (nicht „Automatisierung“). | – (Folgen für die Doku sind umgesetzt) |
 | A9 | **Geklärt [G], 2026-10-17 (Recherche 3.7):** `transport` ist optional mit den Werten `CAR` (Standard), `FEET` und `BICYCLE`; `lat`/`lng` sind optional. Offen bleibt nur der Dezimalpunkt [U]. | – (`const.TRANSPORTS` enthält die drei Werte) |
 | A10 | Der Host ist bei allen Lizenzen `www.ff-agent.com` oder eine Subdomain von `ff-agent.com` [A]. | Prüfregel für den Host erweitern |

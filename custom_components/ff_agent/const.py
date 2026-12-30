@@ -28,6 +28,16 @@ ALARM_SOURCES: Final = (SOURCE_WEBHOOK, SOURCE_NTFY)  # choice in the reconfigur
 
 # Menus of the config flow. The options are step IDs, the order is the display order
 # (menus have no preselection, so the recommended option comes first).
+# The check of the reply URL can be a real rejection: it is never the first option, and
+# only the menu with the full warning (reply_check) offers it.
+MENU_REPLY_CHECK: Final = ["reply_check_done", "reply_check_run"]
+MENU_REPLY_CHECK_PASSED: Final = ["reply_check_done"]
+MENU_REPLY_CHECK_FAILED: Final = [
+    "reply_check_edit",
+    "reply_check_done",
+    "reply_check",
+]
+MENU_REPLY_CHECK_BLOCKED: Final = ["reply_check_done", "reply_check"]
 MENU_ALARM_SOURCE: Final = ["cloud", "no_cloud"]
 MENU_NO_CLOUD: Final = ["ntfy", "cloud", "own_address"]
 MENU_CLOUD_SETUP: Final = ["cloud", "ntfy", "webhook_anyway"]
@@ -187,6 +197,14 @@ DEDUP_SECONDS: Final = 30
 # Reply to FF Agent: GET <host>/app2/missionreplies/<reply_id>/<accept|reject> (A6).
 REPLY_PATH: Final = "/app2/missionreplies/{reply_id}/{action}"
 REPLY_TIMEOUT_SECONDS: Final = 10
+# The voluntary check of the reply URL in the config flow (ADR 0002, 3.). Without an
+# open mission FF Agent answers with this text.
+REPLY_CHECK_TEXT: Final = "kein passender Einsatz aktiv"
+REPLY_CHECK_MAX_BYTES: Final = 64 * 1024
+REPLY_CHECK_MAX_REDIRECTS: Final = 3
+# A choice of the check this soon after its warning appeared is not deliberate: it is
+# the second half of a double click on the dialog before.
+REPLY_CHECK_MIN_DISPLAY_SECONDS: Final = 1.0
 # The same reply (action and transport) right after a success is not sent a second time
 # (double click).
 REPLY_REPEAT_GUARD_SECONDS: Final = 10

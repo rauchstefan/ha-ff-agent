@@ -199,8 +199,15 @@ Schritt für Schritt durch den gewählten Weg. Wechseln kannst du später jederz
      Gerätenamen und damit Teil der Entity-IDs.
    - **Rückmelde-URL (Zusage):** die kopierte URL.
 
-   Die Integration sendet dabei **nichts** an FF Agent, denn jeder Test wäre eine echte
-   Zusage.
+   Danach fragt der Dialog „Rückmelde-URL prüfen?“. Die Prüfung ist freiwillig; ohne deine
+   Auswahl sendet die Integration **nichts** an FF Agent.
+   - **Ohne Prüfung fortfahren:** Es geht direkt weiter.
+   - **Jetzt prüfen:** Home Assistant ruft einmal deine Absage-URL auf. **Wähle das nur, wenn für
+     dich gerade kein Einsatz offen ist. Sonst sendet die Prüfung eine echte Absage in deinem
+     Namen.** Ein Einsatz bleibt offen, bis er in FF Agent abgeschlossen ist. Bestanden ist die
+     Prüfung, wenn FF Agent mit „kein passender Einsatz aktiv“ antwortet. Ob die URL wirklich zu
+     dir gehört, zeigt sie nicht sicher. Ist in Home Assistant gerade ein Einsatz oder Probealarm
+     aktiv, ist die Prüfung gesperrt.
 3. **Zusage-Einstellungen wählen.** Der Schritt „Zusage: Verkehrsmittel und Standort“ fragt:
    - **Standard-Verkehrsmittel:** „Auto“, „Zu Fuß“ oder „Fahrrad“. Es ist der
      Ausgangswert der Entität „Verkehrsmittel“, mit der du es später umstellst.
@@ -366,7 +373,8 @@ zurück erhalten).
 - **Neue Rückmelde-URL (Zusage):** Nur ausfüllen, wenn sich die URL geändert hat, zum
   Beispiel nach dem Neuerzeugen der UUID in FF Agent. Leer bedeutet unverändert. Die
   bisherige URL wird nicht angezeigt. Gehört die neue URL zu einer anderen vorhandenen
-  Einrichtung, bricht der Dialog ab.
+  Einrichtung, bricht der Dialog ab. Eine neue URL kannst du wie bei der Einrichtung prüfen
+  lassen. **Bei offenem Einsatz sendet die Prüfung eine echte Absage.**
 - **Wie bekommt Home Assistant den Alarm?** Über Home Assistant Cloud oder eine eigene
   Internetadresse (empfohlen; Voraussetzung: ein Cloud-Abo oder eine aus dem Internet
   erreichbare Adresse, also IP-Adresse oder Domain) oder kostenlos über ntfy (kein Abo,
@@ -1691,8 +1699,14 @@ way. You can switch later at any time under *Reconfigure*.
      and thus part of the entity IDs.
    - **Mission reply URL (accept):** the copied URL.
 
-   The integration sends **nothing** to FF Agent here, because every test would be a real
-   acceptance.
+   The dialog then asks "Check the mission reply URL?". The check is voluntary; the integration
+   sends **nothing** to FF Agent unless you choose it.
+   - **Continue without a check:** The setup goes on directly.
+   - **Check now:** Home Assistant calls your decline URL once. **Only choose this while no mission
+     is open for you. Otherwise the check sends a real rejection in your name.** A mission stays
+     open until it is closed in FF Agent. The check passes if FF Agent answers "kein passender
+     Einsatz aktiv" (no matching mission active). It does not prove that the URL belongs to you.
+     While a mission or a test alarm is active in Home Assistant, the check is locked.
 3. **Choose the accept settings.** The step "Accepting: transport and location" asks for:
    - **Default transport:** "Car", "On foot" or "Bicycle". It is the starting value
      of the entity "Mode of transport", which you use to change it later.
@@ -1850,7 +1864,8 @@ does not exist there (a value that was set is kept for a later switch back).
 
 - **New mission reply URL (accept):** Only fill in if the URL has changed, for example after
   regenerating the UUID in FF Agent. Empty means unchanged. The current URL is not shown.
-  If the new URL belongs to another existing entry, the dialog aborts.
+  If the new URL belongs to another existing entry, the dialog aborts. You can have a new URL
+  checked as during setup. **With an open mission the check sends a real rejection.**
 - **How does Home Assistant receive the alarm?** Through Home Assistant Cloud or your own
   internet address (recommended; requires a cloud subscription or an address reachable from
   the internet, i.e. IP address or domain) or free through ntfy (no subscription, Home

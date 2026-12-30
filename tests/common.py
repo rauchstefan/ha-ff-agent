@@ -164,6 +164,18 @@ async def open_options(
     )
 
 
+async def skip_reply_check(hass: HomeAssistant, result: FlowResult) -> FlowResult:
+    """Continue without the check of the reply URL, if the flow offers it."""
+    if result["type"] is not FlowResultType.MENU or result["step_id"] not in (
+        "reply_check",
+        "reply_check_blocked",
+    ):
+        return result
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "reply_check_done"}
+    )
+
+
 def entry_with_calendar(entry: MockConfigEntry) -> MockConfigEntry:
     """Return a copy of the entry (not added yet) with a personal calendar."""
     return MockConfigEntry(

@@ -5,6 +5,16 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+### Neu
+
+- **Rückmelde-URL prüfen:** Bei der Einrichtung und nach einer neuen Rückmelde-URL unter „Neu
+  konfigurieren“ kann Home Assistant auf Wunsch testen, ob FF Agent unter dieser Adresse wie erwartet
+  antwortet. **Prüfe nur, wenn für dich kein Einsatz offen ist, sonst sendet die Prüfung eine echte
+  Absage.** Ohne deine Auswahl wird nichts gesendet. / **Check the mission reply URL:** During setup
+  and after entering a new mission reply URL under "Reconfigure", Home Assistant can test on request
+  whether FF Agent answers as expected at this address. **Only check while no mission is open for you,
+  otherwise the check sends a real rejection.** Nothing is sent unless you choose it.
+
 ## [1.1.0] – 2026-12-28
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.

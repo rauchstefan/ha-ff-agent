@@ -7,8 +7,12 @@ anything that contains the URL, the ID or the query:
 - aiohttp exceptions contain the URL. Only the name of their class is kept, and the
   errors raised from here are raised without the original exception (``from None``),
   so no traceback can show it either.
-- The response body is neither read nor logged. Success means an HTTP status 2xx; FF
-  Agent may answer 200 even if it did not record the reply (assumption A7).
+- The response body of a reply is neither read nor logged. Success means an HTTP status
+  2xx; FF Agent may answer 200 even if it did not record the reply (assumption A7).
+
+The check of the reply URL (async_check_reply_url) is the exception: it searches the
+body for one sentence and forgets it. It sends a real rejection if a mission is open,
+so only the config flow calls it, and only after the user has chosen it.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
+from yarl import URL
 
 from .const import (
     CONF_LOCATION_ENTITY,
@@ -42,6 +47,9 @@ from .const import (
     LOCATION_SOURCE_NONE,
     LOCATION_SOURCES,
     MAX_CONTENT_TYPE_CHARS,
+    REPLY_CHECK_MAX_BYTES,
+    REPLY_CHECK_MAX_REDIRECTS,
+    REPLY_CHECK_TEXT,
     REPLY_PATH,
     REPLY_REPEAT_GUARD_SECONDS,
     REPLY_TIMEOUT_SECONDS,
@@ -50,6 +58,7 @@ from .const import (
     TRANSPORTS,
 )
 from .models import CountedAlarm, FFAgentConfigEntry, ReplyAction, ReplyResult
+from .reply_url import ReplyTarget, is_ff_agent_url
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,6 +92,20 @@ class ReplyHttpError(ReplyError):
 
 class ReplyBlockedError(ReplyError):
     """A simulated alarm is running, so the reply was not sent."""
+
+
+class ReplyCheckError(ReplyError):
+    """The check got an answer, but not the one of a call without an open mission."""
+
+    def __init__(self, status: int) -> None:
+        """Keep the HTTP status, never the text of the answer."""
+        super().__init__(f"Unexpected answer from FF Agent (HTTP status {status})")
+        self.status = status
+
+
+def _reply_url(host: str, reply_id: str, action: ReplyAction) -> str:
+    """Return the URL of a reply. It is a secret and must never be logged."""
+    return f"https://{host}" + REPLY_PATH.format(reply_id=reply_id, action=action.value)
 
 
 class ReplyClient:
@@ -137,9 +160,7 @@ class ReplyClient:
 
     def _url(self, action: ReplyAction) -> str:
         """Return the URL of a reply. It is a secret and must never be logged."""
-        return f"https://{self._host}" + REPLY_PATH.format(
-            reply_id=self._reply_id, action=action.value
-        )
+        return _reply_url(self._host, self._reply_id, action)
 
     async def async_send(
         self,
@@ -273,6 +294,104 @@ class ReplyClient:
             self.failed_total += 1
         self.last_result = result
         async_dispatcher_send(self._hass, self._signal, result)
+
+
+async def async_check_reply_url(hass: HomeAssistant, target: ReplyTarget) -> None:
+    """Call the rejection URL once and check that FF Agent knows no open mission.
+
+    With an open mission this is a REAL rejection. Never call it without an explicit
+    choice of the user. It is no reply for Home Assistant: no result, no counter, no
+    signal and no repeat guard, and it is never repeated.
+
+    The check passes only with the known sentence in the answer, whatever the HTTP
+    status is. Raises ReplyCheckError for any other answer and ReplyConnectionError if
+    there was no complete one.
+    """
+    error_type: str | None = None
+    status = 0
+    text = ""
+    try:
+        async with asyncio.timeout(REPLY_TIMEOUT_SECONDS):
+            status, text = await _async_request_check(hass, target)
+    except (TimeoutError, aiohttp.ClientError, OSError, ValueError) as err:
+        # The text of the error contains the URL: keep the class name only.
+        error_type = type(err).__name__
+
+    # Raised outside of the except block, so that no traceback contains the URL.
+    if error_type is not None:
+        _LOGGER.debug("Check of the reply URL: %s", error_type)
+        raise ReplyConnectionError(error_type)
+    if REPLY_CHECK_TEXT.casefold() not in " ".join(text.split()).casefold():
+        _LOGGER.debug("Check of the reply URL failed: HTTP status %s", status)
+        raise ReplyCheckError(status)
+    _LOGGER.debug("Check of the reply URL passed")
+
+
+async def _async_no_second_attempt(
+    request: aiohttp.ClientRequest, handler: aiohttp.ClientHandlerType
+) -> aiohttp.ClientResponse:
+    """Client middleware that keeps aiohttp from repeating a request.
+
+    aiohttp sends a GET again on its own if the connection breaks before the answer.
+    The first one may have arrived, so the repetition could be a second rejection.
+    aiohttp only repeats after the two errors caught here.
+    """
+    try:
+        return await handler(request)
+    except aiohttp.ClientConnectorError:
+        # No connection at all; aiohttp does not repeat this one.
+        raise
+    except (aiohttp.ClientOSError, aiohttp.ServerDisconnectedError) as err:
+        error_type = type(err).__name__
+    raise aiohttp.ClientConnectionError(error_type)
+
+
+def _may_follow(url: URL, visited: set[URL]) -> bool:
+    """Return whether the check may follow a redirect to this URL.
+
+    Another host must not get the reply ID. An address that was already called would be
+    a second rejection, and an accept URL would be an acceptance.
+    """
+    return (
+        len(visited) <= REPLY_CHECK_MAX_REDIRECTS
+        and is_ff_agent_url(url)
+        and _without_query(url) not in visited
+        and not url.path.rstrip("/").casefold().endswith(f"/{ReplyAction.ACCEPT.value}")
+    )
+
+
+def _without_query(url: URL) -> URL:
+    return url.with_query(None).with_fragment(None)
+
+
+async def _async_request_check(
+    hass: HomeAssistant, target: ReplyTarget
+) -> tuple[int, str]:
+    """Return status and beginning of the answer; follow redirects within FF Agent.
+
+    A redirect that must not be followed is the final answer.
+    """
+    session = async_get_clientsession(hass)
+    url = URL(_reply_url(target.host, target.reply_id, ReplyAction.REJECT))
+    visited: set[URL] = set()
+    while True:
+        visited.add(_without_query(url))
+        async with session.get(
+            url, allow_redirects=False, middlewares=(_async_no_second_attempt,)
+        ) as response:
+            location = response.headers.get("Location")
+            if 300 <= response.status < 400 and location:
+                url = url.join(URL(location))
+                if not _may_follow(url, visited):
+                    return response.status, ""
+                continue
+            body = bytearray()
+            async for chunk in response.content.iter_chunked(REPLY_CHECK_MAX_BYTES):
+                body += chunk
+                if len(body) >= REPLY_CHECK_MAX_BYTES:
+                    break
+            content = bytes(body[:REPLY_CHECK_MAX_BYTES])
+            return response.status, content.decode("utf-8", errors="replace")
 
 
 def resolve_location(hass: HomeAssistant, entity_id: str) -> Location | None:

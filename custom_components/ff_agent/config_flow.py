@@ -1,14 +1,15 @@
 """Config flow, reconfigure flow and options flow for the FF Agent integration.
 
-The config flow first asks for the reply URL, then for what is sent with an acceptance
-(transport and location source, step "reply_settings"), then how the alarm reaches Home
-Assistant (ADR 0003): through Home Assistant Cloud or an own internet address (a
-webhook), or through the free service ntfy. Each path is a guide with numbered steps,
-and the user can switch between the paths at any time.
+The config flow first asks for the reply URL and offers to check it, then asks for what
+is sent with an acceptance (transport and location source, step "reply_settings"), then
+how the alarm reaches Home Assistant (ADR 0003): through Home Assistant Cloud or an own
+internet address (a webhook), or through the free service ntfy. Each path is a guide
+with numbered steps, and the user can switch between the paths at any time.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import secrets
 from collections.abc import Mapping
@@ -19,6 +20,7 @@ from homeassistant.components import webhook
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlowWithReload,
@@ -115,6 +117,10 @@ from .const import (
     MENU_NO_CLOUD,
     MENU_NTFY,
     MENU_OPTIONS,
+    MENU_REPLY_CHECK,
+    MENU_REPLY_CHECK_BLOCKED,
+    MENU_REPLY_CHECK_FAILED,
+    MENU_REPLY_CHECK_PASSED,
     MIN_DURATION_MINUTES,
     MIN_RESET_MINUTES,
     MIN_TEST_CALLS,
@@ -127,6 +133,7 @@ from .const import (
     NTFY_DEFAULT_SERVER,
     NTFY_DOMAIN,
     NTFY_PUBLISH_URL,
+    REPLY_CHECK_MIN_DISPLAY_SECONDS,
     SCHEDULE_SLOTS,
     SOURCE_NTFY,
     SOURCE_WEBHOOK,
@@ -141,13 +148,21 @@ from .ntfy_source import (
     ntfy_publish_url,
 )
 from .reply import (
+    ReplyCheckError,
+    ReplyConnectionError,
+    async_check_reply_url,
     configured_location_source,
     configured_transport,
     home_position,
     valid_latitude,
     valid_longitude,
 )
-from .reply_url import InvalidReplyUrl, parse_reply_input, reply_unique_id
+from .reply_url import (
+    InvalidReplyUrl,
+    ReplyTarget,
+    parse_reply_input,
+    reply_unique_id,
+)
 from .schedule import AlarmSchedule, parse_schedules
 from .webhook_url import (
     CloudhookUnavailable,
@@ -484,8 +499,9 @@ class FFAgentConfigFlow(
 ):
     """Handle the config flow for FF Agent.
 
-    One config entry stands for one person. The flow makes no request to FF Agent,
-    because every test call would be a real mission reply. The steps of the alarm
+    One config entry stands for one person. The only request to FF Agent is the check
+    of the reply URL, and only if the user chooses it: with an open mission it would be
+    a real rejection. The steps of the alarm
     paths are shared by the config flow and the reconfigure flow; only the closing
     step differs (``self.source``).
     """
@@ -507,6 +523,22 @@ class FFAgentConfigFlow(
         # The URL for FF Agent that the ntfy guide showed last (a secret, never logged).
         self._shown_ntfy_url: str | None = None
         self._cloud_attempts = 0  # unsuccessful checks in the cloud path
+        # The reply URL to check, and the form it comes from (to correct it).
+        self._reply_target: ReplyTarget | None = None
+        self._form_input: dict[str, Any] | None = None
+        self._check_status = 0  # HTTP status of the last failed check
+        self._check_result: str | None = None  # passed, failed or unreachable
+        self._check_task: asyncio.Task[None] | None = None  # the check under way
+        # When the menu with the warning appeared (loop time), until it is used.
+        self._check_offered_at: float | None = None
+        # reconfigure: updates, unique ID, alarm source, regenerate; used after the
+        # check of the reply URL.
+        self._reconfigure_choice: tuple[dict[str, Any], str | None, str, bool] = (
+            {},
+            None,
+            SOURCE_WEBHOOK,
+            False,
+        )
 
     @staticmethod
     @callback
@@ -545,13 +577,184 @@ class FFAgentConfigFlow(
                 # to the webhook then needs no special case.
                 self._webhook_id = webhook.async_generate_id()
                 self._header_token = secrets.token_urlsafe(32)
-                return await self.async_step_reply_settings()
+                self._reply_target = target
+                self._form_input = user_input
+                return await self.async_step_reply_check()
 
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(
+                USER_SCHEMA, user_input or self._form_input
+            ),
             errors=errors,
         )
+
+    # --- The voluntary check of the reply URL -----------------------
+
+    @callback
+    def _alarm_running(self) -> bool:
+        """Return whether an alarm is active in any entry, also a regular test.
+
+        A new entry or a new reply URL has no alarm of its own yet, so the alarms of
+        all entries count. A mission is probably open then, and the check would be a
+        real rejection.
+        """
+        return any(
+            entry.runtime_data.alarm.active or entry.runtime_data.alarm.test_active
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            if entry.state is ConfigEntryState.LOADED
+        )
+
+    @property
+    def _check_running(self) -> bool:
+        """Return whether the request of a check is under way."""
+        return self._check_task is not None and not self._check_task.done()
+
+    async def _async_end_check(self) -> None:
+        """Leave the check: a late click on it does nothing any more."""
+        self._check_offered_at = None
+        if self._check_task is not None:
+            await asyncio.wait([self._check_task])
+
+    async def _async_check_reply_url(self, target: ReplyTarget) -> None:
+        """Check the reply URL once and keep the result for all callers."""
+        # Also the result of a check that did not end: the call may have arrived.
+        self._check_result = "unreachable"
+        try:
+            await async_check_reply_url(self.hass, target)
+        except ReplyConnectionError:
+            return
+        except ReplyCheckError as err:
+            self._check_status = err.status
+            self._check_result = "failed"
+            return
+        self._check_result = "passed"
+
+    async def _async_show_check_result(self) -> ConfigFlowResult:
+        """Show the result of the last check; nothing is sent here."""
+        if self._check_result == "passed":
+            return await self.async_step_reply_check_passed()
+        if self._check_result == "failed":
+            return await self.async_step_reply_check_failed()
+        return await self.async_step_reply_check_unreachable()
+
+    @callback
+    def async_remove(self) -> None:
+        """Stop a check that is under way when the dialog is closed."""
+        if self._check_task is not None:
+            self._check_task.cancel()
+        super().async_remove()
+
+    async def async_step_reply_check(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Offer the check of the reply URL; nothing is sent here."""
+        if self._check_task is not None and self._check_running:
+            # The dialog was opened again while the check is under way.
+            await asyncio.wait([self._check_task])
+            return await self._async_show_check_result()
+        if self._alarm_running():
+            self._check_offered_at = None
+            return await self.async_step_reply_check_blocked()
+        if self._check_offered_at is None:
+            # Showing the same menu again does not restart the waiting time.
+            self._check_offered_at = self.hass.loop.time()
+        return self.async_show_menu(
+            step_id="reply_check", menu_options=MENU_REPLY_CHECK
+        )
+
+    async def async_step_reply_check_blocked(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """An alarm is active: the check is not possible now."""
+        return self.async_show_menu(
+            step_id="reply_check_blocked", menu_options=MENU_REPLY_CHECK_BLOCKED
+        )
+
+    async def async_step_reply_check_run(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Check the reply URL once. Only reached by choosing it in the menu.
+
+        Each display of the menu with the warning allows one check, and only after a
+        moment: the second half of a double click on the dialog before shows the menu
+        again. A second click on the check waits for the first one. Home Assistant
+        rejects a choice that the current menu does not offer; if the step is reached
+        anyway, it only shows the last result. No result has this step ID, so reopening
+        the dialog never sends anything.
+        """
+        if not self._check_running:
+            offered_at = self._check_offered_at
+            if offered_at is None or self._reply_target is None:
+                if self._check_result is None:
+                    return self.async_abort(reason="unknown")
+                return await self._async_show_check_result()
+            shown_for = self.hass.loop.time() - offered_at
+            if shown_for < REPLY_CHECK_MIN_DISPLAY_SECONDS:
+                return await self.async_step_reply_check()
+            self._check_offered_at = None
+            # An alarm may have started since the menu was shown.
+            if self._alarm_running():
+                return await self.async_step_reply_check_blocked()
+            self._check_task = self.hass.async_create_task(
+                self._async_check_reply_url(self._reply_target),
+                "ff_agent check of the reply URL",
+            )
+        task = self._check_task
+        assert task is not None
+        # The task belongs to all callers: a cancelled one must not cancel it.
+        await asyncio.wait([task])
+        if not task.cancelled():
+            task.result()
+        return await self._async_show_check_result()
+
+    async def async_step_reply_check_passed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """FF Agent answered as expected."""
+        return self.async_show_menu(
+            step_id="reply_check_passed", menu_options=MENU_REPLY_CHECK_PASSED
+        )
+
+    async def async_step_reply_check_failed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """FF Agent gave another answer: a wrong URL or an open mission."""
+        return self.async_show_menu(
+            step_id="reply_check_failed",
+            menu_options=MENU_REPLY_CHECK_FAILED,
+            description_placeholders={"status": str(self._check_status)},
+        )
+
+    async def async_step_reply_check_unreachable(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """There was no answer; the call may have arrived anyway."""
+        return self.async_show_menu(
+            step_id="reply_check_unreachable", menu_options=MENU_REPLY_CHECK_FAILED
+        )
+
+    async def async_step_reply_check_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Go back to the form with the last input of the user."""
+        await self._async_end_check()
+        if self._reconfiguring:
+            return await self.async_step_reconfigure()
+        return await self.async_step_user()
+
+    async def async_step_reply_check_done(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Go on, after the check or without it."""
+        await self._async_end_check()
+        if self._reconfiguring:
+            return await self._async_reconfigure_source(
+                self._get_reconfigure_entry(), *self._reconfigure_choice
+            )
+        return await self.async_step_reply_settings()
+
+    # --- What is sent with an acceptance -----------------------
 
     async def async_step_reply_settings(
         self, user_input: dict[str, Any] | None = None
@@ -1019,18 +1222,23 @@ class FFAgentConfigFlow(
                     return self.async_abort(reason="already_configured")
 
             if not errors:
-                return await self._async_reconfigure_source(
-                    entry,
+                self._reconfigure_choice = (
                     updates,
                     unique_id,
                     user_input.get(CONF_ALARM_SOURCE, current_source),
                     bool(user_input.get(CONF_REGENERATE_WEBHOOK)),
                 )
+                if updates.items() <= entry.data.items():
+                    # No new reply URL: there is nothing to check.
+                    return await self.async_step_reply_check_done()
+                self._reply_target = target
+                self._form_input = user_input
+                return await self.async_step_reply_check()
 
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                _reconfigure_schema(current_source), user_input
+                _reconfigure_schema(current_source), user_input or self._form_input
             ),
             errors=errors,
         )

@@ -51,7 +51,13 @@ from custom_components.ff_agent.const import (
 from custom_components.ff_agent.reply_url import reply_unique_id
 from custom_components.ff_agent.webhook_url import UrlKind
 
-from .common import add_ntfy_entity, add_ntfy_entry, open_options, patch_cloud
+from .common import (
+    add_ntfy_entity,
+    add_ntfy_entry,
+    open_options,
+    patch_cloud,
+    skip_reply_check,
+)
 from .const import (
     ACCEPT_URL,
     CLOUDHOOK_URL,
@@ -109,12 +115,14 @@ async def _submit(
 ) -> FlowResult:
     """Enter name and reply URL, then answer the step "reply_settings" if it comes.
 
-    With ``settings=None`` the flow stops at that step. Fields of the location
-    follow-up steps in ``settings`` are sent to that step.
+    The check of the reply URL is skipped, see test_reply_check.py. With
+    ``settings=None`` the flow stops at that step. Fields of the location follow-up
+    steps in ``settings`` are sent to that step.
     """
     result = await hass.config_entries.flow.async_configure(
         flow_id, {CONF_NAME: name, CONF_REPLY_URL: reply_url}
     )
+    result = await skip_reply_check(hass, result)
     if (
         settings is not None
         and result["type"] is FlowResultType.FORM
@@ -1482,6 +1490,7 @@ def test_every_step_text_has_its_placeholders_in_the_flow() -> None:
         "ntfy_topic",
         "ntfy_publish_url",
         "title",  # reauth_confirm, see test_calendar_flow
+        "status",  # reply_check_failed, see test_reply_check
     }
     for language in ("en", "de"):
         texts = json.loads((TRANSLATIONS / f"{language}.json").read_text("utf-8"))
