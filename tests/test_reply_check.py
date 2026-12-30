@@ -1,0 +1,410 @@
+"""Tests for the voluntary check of the reply URL in the config flow.
+
+With an open mission the check is a real rejection, so most tests are about when it is
+NOT sent. Every request goes to the mock of the HTTP client.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Any
+
+import aiohttp
+import pytest
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResult, FlowResultType
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.ff_agent.const import (
+    DOMAIN,
+    REPLY_CHECK_MAX_BYTES,
+    REPLY_CHECK_MAX_REDIRECTS,
+)
+from custom_components.ff_agent.models import ReplyAction
+from custom_components.ff_agent.reply import async_send_reply
+from custom_components.ff_agent.reply_url import reply_unique_id
+
+from .common import async_setup_entry
+from .const import (
+    ACCEPT_URL,
+    OTHER_REPLY_ID,
+    OTHER_REPLY_URL,
+    REJECT_URL,
+    REPLY_ID,
+    REPLY_URL,
+)
+
+if TYPE_CHECKING:
+    from pytest_homeassistant_custom_component.test_util.aiohttp import (
+        AiohttpClientMocker,
+    )
+
+NO_MISSION = "Updated MissionStatus: kein passender Einsatz aktiv"
+OTHER_REJECT_URL = REJECT_URL.replace(REPLY_ID, OTHER_REPLY_ID)
+MARKER = "answer-marker-placeholder"
+AFTER_FAILURE = ["reply_check_edit", "reply_check_run", "reply_check_done"]
+
+
+async def _configure(
+    hass: HomeAssistant, flow_id: str, values: dict[str, Any] | None = None
+) -> FlowResult:
+    result = await hass.config_entries.flow.async_configure(flow_id, values)
+    await hass.async_block_till_done()
+    return result
+
+
+async def _choose(hass: HomeAssistant, result: FlowResult, option: str) -> FlowResult:
+    assert option in result["menu_options"]
+    return await _configure(hass, result["flow_id"], {"next_step_id": option})
+
+
+async def _to_check(hass: HomeAssistant, url: str = REPLY_URL) -> FlowResult:
+    """Start the setup and enter the reply URL."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    return await _configure(
+        hass, result["flow_id"], {"name": "Test Person", "reply_url": url}
+    )
+
+
+async def _reconfigure(
+    hass: HomeAssistant, entry: MockConfigEntry, url: str = OTHER_REPLY_URL
+) -> FlowResult:
+    """Start the reconfiguration and enter another reply URL."""
+    result = await entry.start_reconfigure_flow(hass)
+    return await _configure(hass, result["flow_id"], {"reply_url": url})
+
+
+def _assert_menu(result: FlowResult, step: str) -> None:
+    assert (result["type"], result["step_id"]) == (FlowResultType.MENU, step)
+
+
+async def test_nothing_is_sent_without_the_choice(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Showing and reopening the menu sends nothing, and neither does going on."""
+    result = await _to_check(hass)
+    _assert_menu(result, "reply_check")
+    assert result["menu_options"] == ["reply_check_run", "reply_check_done"]
+    # Reopening the dialog asks for the current step again.
+    result = await _configure(hass, result["flow_id"])
+    _assert_menu(result, "reply_check")
+
+    result = await _choose(hass, result, "reply_check_done")
+    assert result["step_id"] == "reply_settings"
+    assert aioclient_mock.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"text": NO_MISSION},
+        {"text": f"<html><p>{NO_MISSION.upper()}.</p></html>"},
+        {"text": NO_MISSION.replace(" ", " \r\n ")},
+        # The status of this answer is not known.
+        {"text": NO_MISSION, "status": 404},
+        {"text": NO_MISSION.ljust(REPLY_CHECK_MAX_BYTES * 2)},
+        {"content": b"\xff" + NO_MISSION.encode()},
+    ],
+)
+async def test_the_check_passes(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, answer: dict[str, Any]
+) -> None:
+    """One call of the rejection URL without parameters; then the setup goes on."""
+    aioclient_mock.get(REJECT_URL, **answer)
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+
+    _assert_menu(result, "reply_check_passed")
+    assert result["menu_options"] == ["reply_check_done"]
+    ((method, url, _data, _headers),) = aioclient_mock.mock_calls
+    assert (method.lower(), str(url)) == ("get", REJECT_URL)
+
+    result = await _configure(hass, result["flow_id"])
+    _assert_menu(result, "reply_check_passed")
+    result = await _choose(hass, result, "reply_check_done")
+    assert result["step_id"] == "reply_settings"
+    assert aioclient_mock.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("answer", "step", "placeholders"),
+    [
+        ({"text": "Updated MissionStatus"}, "failed", {"status": "200"}),
+        ({"text": ""}, "failed", {"status": "200"}),
+        ({"text": "Not found", "status": 404}, "failed", {"status": "404"}),
+        ({"status": 500}, "failed", {"status": "500"}),
+        # Behind the limit nothing is read.
+        (
+            {"text": " " * REPLY_CHECK_MAX_BYTES + NO_MISSION},
+            "failed",
+            {"status": "200"},
+        ),
+        ({"exc": TimeoutError()}, "unreachable", None),
+        ({"exc": aiohttp.ClientError(REJECT_URL)}, "unreachable", None),
+    ],
+)
+async def test_every_other_answer_fails(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    answer: dict[str, Any],
+    step: str,
+    placeholders: dict[str, str] | None,
+) -> None:
+    """There is no repetition; the user can check again, or go on without it."""
+    aioclient_mock.get(REJECT_URL, **answer)
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    _assert_menu(result, f"reply_check_{step}")
+    assert result["menu_options"] == AFTER_FAILURE
+    assert result["description_placeholders"] == placeholders
+    result = await _configure(hass, result["flow_id"])
+    _assert_menu(result, f"reply_check_{step}")
+    assert aioclient_mock.call_count == 1
+
+    result = await _choose(hass, result, "reply_check_run")
+    _assert_menu(result, f"reply_check_{step}")
+    assert aioclient_mock.call_count == 2
+    result = await _choose(hass, result, "reply_check_done")
+    assert result["step_id"] == "reply_settings"
+    assert aioclient_mock.call_count == 2
+
+
+async def test_the_url_can_be_corrected(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The form comes back with the input; the new URL is offered for a check."""
+    aioclient_mock.get(REJECT_URL, status=404)
+    aioclient_mock.get(OTHER_REJECT_URL, text=NO_MISSION)
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    result = await _choose(hass, result, "reply_check_edit")
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "user")
+    assert {
+        str(key): key.description["suggested_value"]
+        for key in result["data_schema"].schema
+    } == {"name": "Test Person", "reply_url": REPLY_URL}
+
+    result = await _configure(
+        hass, result["flow_id"], {"name": "Test Person", "reply_url": OTHER_REPLY_URL}
+    )
+    _assert_menu(result, "reply_check")
+    assert aioclient_mock.call_count == 1
+    result = await _choose(hass, result, "reply_check_run")
+    _assert_menu(result, "reply_check_passed")
+    (flow,) = hass.config_entries.flow.async_progress()
+    assert flow["context"]["unique_id"] == reply_unique_id(OTHER_REPLY_ID)
+
+
+# --- Redirects -----------------------
+
+
+async def test_redirects_within_ff_agent_are_followed(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A relative and an absolute address on a host of FF Agent."""
+    path = f"/app2/other/{REPLY_ID}"
+    aioclient_mock.get(REJECT_URL, status=302, headers={"Location": path})
+    aioclient_mock.get(
+        f"https://www.ff-agent.com{path}",
+        status=307,
+        headers={"Location": f"https://free.ff-agent.com{path}"},
+    )
+    aioclient_mock.get(f"https://free.ff-agent.com{path}", text=NO_MISSION)
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    _assert_menu(result, "reply_check_passed")
+    assert aioclient_mock.call_count == 3
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        f"https://example.com/{REPLY_ID}",
+        f"//example.com/{REPLY_ID}",
+        f"https://ff-agent.com.example.com/{REPLY_ID}",
+        f"https://www.ff-agent.com@example.com/{REPLY_ID}",
+        REJECT_URL.replace("https://", "http://"),
+    ],
+)
+async def test_redirects_to_another_host_are_not_followed(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, location: str
+) -> None:
+    """The reply ID never leaves FF Agent and is never sent without encryption."""
+    # Also the text of the redirect itself does not count.
+    aioclient_mock.get(
+        REJECT_URL, status=302, headers={"Location": location}, text=NO_MISSION
+    )
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    _assert_menu(result, "reply_check_failed")
+    assert result["description_placeholders"] == {"status": "302"}
+    assert aioclient_mock.call_count == 1
+
+
+async def test_a_redirect_loop_ends(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The number of redirects is limited."""
+    aioclient_mock.get(REJECT_URL, status=302, headers={"Location": REJECT_URL})
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    _assert_menu(result, "reply_check_failed")
+    assert aioclient_mock.call_count == REPLY_CHECK_MAX_REDIRECTS + 1
+
+
+# --- An active alarm -----------------------
+
+
+@pytest.mark.parametrize("kind", ["alarm", "test"])
+async def test_no_check_during_an_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    kind: str,
+) -> None:
+    """The check is not offered, also not for a new reply URL of the same person."""
+    aioclient_mock.get(OTHER_REJECT_URL, text=NO_MISSION)
+    await async_setup_entry(hass, mock_config_entry)
+    alarm = mock_config_entry.runtime_data.alarm
+    if kind == "alarm":
+        alarm.async_handle_alarm(dt_util.utcnow())
+        assert alarm.active
+    else:
+        alarm.async_simulate(scheduled_test=True)
+        assert alarm.test_active
+
+    result = await _reconfigure(hass, mock_config_entry)
+    _assert_menu(result, "reply_check_blocked")
+    assert result["menu_options"] == ["reply_check", "reply_check_done"]
+    result = await _choose(hass, result, "reply_check")
+    _assert_menu(result, "reply_check_blocked")
+
+    alarm.async_reset()
+    alarm.async_reset_test()
+    result = await _choose(hass, result, "reply_check")
+    _assert_menu(result, "reply_check")
+    assert aioclient_mock.call_count == 0
+
+
+async def test_an_alarm_after_the_menu_stops_the_check(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The alarm of another entry counts too, up to the moment of sending."""
+    aioclient_mock.get(OTHER_REJECT_URL, text=NO_MISSION)
+    await async_setup_entry(hass, mock_config_entry)
+    result = await _to_check(hass, OTHER_REPLY_URL)
+    _assert_menu(result, "reply_check")
+    mock_config_entry.runtime_data.alarm.async_handle_alarm(dt_util.utcnow())
+
+    result = await _choose(hass, result, "reply_check_run")
+    _assert_menu(result, "reply_check_blocked")
+    assert aioclient_mock.call_count == 0
+    result = await _choose(hass, result, "reply_check_done")
+    assert result["step_id"] == "reply_settings"
+
+
+# --- Reconfigure -----------------------
+
+
+@pytest.mark.usefixtures("external_url")
+async def test_reconfigure_with_a_new_url(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The entry only changes after the check, and the URL can be corrected."""
+    aioclient_mock.get(OTHER_REJECT_URL, status=404)
+    await async_setup_entry(hass, mock_config_entry)
+    data = dict(mock_config_entry.data)
+    result = await _reconfigure(hass, mock_config_entry)
+    _assert_menu(result, "reply_check")
+    result = await _choose(hass, result, "reply_check_run")
+    _assert_menu(result, "reply_check_failed")
+    result = await _choose(hass, result, "reply_check_edit")
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "reconfigure")
+    assert mock_config_entry.data == data
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(OTHER_REJECT_URL, text=NO_MISSION)
+    result = await _configure(hass, result["flow_id"], {"reply_url": OTHER_REPLY_URL})
+    result = await _choose(hass, result, "reply_check_run")
+    _assert_menu(result, "reply_check_passed")
+    assert mock_config_entry.data == data
+    result = await _choose(hass, result, "reply_check_done")
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data == {**data, "reply_id": OTHER_REPLY_ID}
+    assert mock_config_entry.unique_id == reply_unique_id(OTHER_REPLY_ID)
+    # The reload sends nothing.
+    assert aioclient_mock.call_count == 1
+
+
+@pytest.mark.usefixtures("external_url")
+@pytest.mark.parametrize("url", ["", REPLY_URL])
+async def test_reconfigure_without_a_new_url_offers_no_check(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, url: str
+) -> None:
+    """Without a change of the reply URL there is no additional question."""
+    await async_setup_entry(hass, mock_config_entry)
+    result = await _reconfigure(hass, mock_config_entry, url)
+    assert result["reason"] == "reconfigure_successful"
+
+
+# --- No reply, no trace -----------------------
+
+
+async def test_the_check_is_no_reply(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Result, counters, states and the repeat guard of the entry stay the same."""
+    aioclient_mock.get(ACCEPT_URL)
+    aioclient_mock.get(OTHER_REJECT_URL, text=NO_MISSION)
+    await async_setup_entry(hass, mock_config_entry)
+    await async_send_reply(hass, mock_config_entry, ReplyAction.ACCEPT)
+    client = mock_config_entry.runtime_data.reply
+    last = client.last_result
+    states = {state.entity_id: state.state for state in hass.states.async_all()}
+
+    result = await _reconfigure(hass, mock_config_entry)
+    await _choose(hass, result, "reply_check_run")
+    assert aioclient_mock.call_count == 2
+    assert client.last_result is last
+    assert (client.attempts_total, client.failed_total) == (1, 0)
+    assert {s.entity_id: s.state for s in hass.states.async_all()} == states
+    # The same acceptance again is still a repetition.
+    again = await async_send_reply(hass, mock_config_entry, ReplyAction.ACCEPT)
+    assert again.skipped
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"text": NO_MISSION + MARKER},
+        {"text": MARKER, "status": 404},
+        {"exc": aiohttp.ClientError(f"{REJECT_URL} {MARKER}")},
+        {"status": 302, "headers": {"Location": f"https://example.com/{MARKER}"}},
+        {"status": 302, "headers": {"Location": f"https://[{MARKER}"}},
+    ],
+)
+async def test_the_check_leaves_no_trace(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+    answer: dict[str, Any],
+) -> None:
+    """Neither the reply ID nor the answer is in the log or in the dialog."""
+    caplog.set_level(logging.DEBUG)
+    aioclient_mock.get(REJECT_URL, **answer)
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    assert result["type"] is FlowResultType.MENU
+    shown = str(result.get("description_placeholders"))
+    ours = "\n".join(
+        f"{record.getMessage()}\n{record.exc_text or ''}"
+        for record in caplog.records
+        if record.name.startswith("custom_components.ff_agent")
+        or record.levelno >= logging.WARNING
+    )
+    for secret in (REPLY_ID, MARKER):
+        assert secret not in ours
+        assert secret not in shown

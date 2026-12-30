@@ -55,6 +55,7 @@ from .common import (
     entry_with_calendar,
     make_feed,
     patch_cloud,
+    skip_reply_check,
 )
 from .const import (
     CALENDAR_DATA,
@@ -101,7 +102,9 @@ async def _start(hass: HomeAssistant, entry: MockConfigEntry) -> FlowResult:
 async def _submit(
     hass: HomeAssistant, flow_id: str, values: dict[str, Any] | None = None
 ) -> FlowResult:
+    """Submit the form; the check of a new reply URL is skipped."""
     result = await hass.config_entries.flow.async_configure(flow_id, values or {})
+    result = await skip_reply_check(hass, result)
     await hass.async_block_till_done()
     return result
 

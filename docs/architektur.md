@@ -480,14 +480,15 @@ Nutzer importieren sie über Home Assistant.
   mit `location_entity` gilt `entity`, sonst `none`. Eine Migration gibt es dafür nicht
   (Entscheidung im PR zu `261018-standort-quelle`).
 - **Flows:**
-  - `user` mit Name und Rückmelde-URL; ohne Online-Test, weil jeder Test eine echte
-    Rückmeldung wäre. Danach der Schritt `reply_settings` (Standard-Verkehrsmittel,
+  - `user` mit Name und Rückmelde-URL. Danach das Menü `reply_check`: freiwillige Prüfung der URL,
+    nur auf Wahl des Nutzers, weil sie bei offenem Einsatz eine echte Absage ist (ADR 0002,
+    Abschnitt 3; `async_check_reply_url()` in `reply.py`). Danach der Schritt `reply_settings` (Standard-Verkehrsmittel,
     Standortquelle; ohne Zonen, die Werte hängt `reply.py` bei jeder Zusage
     an; an der gespeicherten Rückmelde-UUID ändert sich nichts) und die Frage „Nutzt du Home Assistant Cloud?“ (Menü
     `alarm_source` bzw. `alarm_source_cloud`) und je Pfad ein Einrichtungsdialog
     (`cloud_setup`/`cloud_setup_retry`/`cloud_not_connected` bzw. `ntfy`, `ntfy_select`).
     Plan: `docs/plaene/261017-alarmquelle-ntfy.md`.
-  - `reconfigure`: Rückmelde-URL ändern, Alarmweg wechseln, neue geheime Adresse
+  - `reconfigure`: Rückmelde-URL ändern (eine neue mit demselben Menü `reply_check`), Alarmweg wechseln, neue geheime Adresse
     (Webhook-ID und Token bzw. ntfy-Thema) erzeugen
   - Options Flow mit dem Menü `init`: `settings` und `test_schedules` (Übersicht, darin
     `add_schedule`, `edit_schedule`, `delete_schedule`; bei mehreren Terminen vorher

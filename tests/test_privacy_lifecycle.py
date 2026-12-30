@@ -68,6 +68,7 @@ from .common import (
     fire_ntfy,
     open_options,
     patch_cloud,
+    skip_reply_check,
 )
 from .const import (
     ACCEPT_URL,
@@ -222,6 +223,7 @@ async def test_whole_life_cycle_leaks_no_secret(
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_NAME: "Test Person", CONF_REPLY_URL: REPLY_URL}
         )
+        result = await skip_reply_check(hass, result)
         assert result["step_id"] == "reply_settings"
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_DEFAULT_TRANSPORT: "car"}
@@ -340,6 +342,7 @@ async def test_whole_life_cycle_leaks_no_secret(
             result["flow_id"],
             {CONF_REPLY_URL: OTHER_REPLY_URL, CONF_REGENERATE_WEBHOOK: True},
         )
+        result = await skip_reply_check(hass, result)
         await hass.async_block_till_done()
         assert result["type"] is FlowResultType.ABORT
         assert result["reason"] == "reconfigure_successful_new_webhook"
@@ -473,6 +476,7 @@ async def test_ntfy_life_cycle_leaks_no_topic(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_NAME: "Test Person", CONF_REPLY_URL: REPLY_URL}
     )
+    result = await skip_reply_check(hass, result)
     assert result["step_id"] == "reply_settings"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_DEFAULT_TRANSPORT: "car"}

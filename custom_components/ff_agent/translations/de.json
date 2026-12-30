@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "FF Agent einrichten",
-        "description": "Eine Einrichtung gehört zu genau einer Person. Es wird nichts an FF Agent gesendet. Danach legst du fest, was beim Zusagen mitgesendet wird, und wählst, wie der Alarm bei Home Assistant ankommt.",
+        "description": "Eine Einrichtung gehört zu genau einer Person. Im nächsten Schritt kannst du die Rückmelde-URL prüfen lassen; ohne deine Auswahl wird nichts an FF Agent gesendet. Danach legst du fest, was beim Zusagen mitgesendet wird, und wählst, wie der Alarm bei Home Assistant ankommt.",
         "data": {
           "name": "Name",
           "reply_url": "Rückmelde-URL (Zusage)"
@@ -13,9 +13,50 @@
           "reply_url": "Öffne die FF-Agent-Web-UI, gehe zu Personen > dein Name > Bereich „Übung/Einsatz“ > „Weblinks für Einsatzmeldung“ und kopiere die Zusage-URL hierher. Die URL gilt nur für dich und für den jeweils aktiven Einsatz. Sie ist ein Geheimnis: Mit ihr kann jemand in deinem Namen zu- oder absagen. Gib sie niemandem weiter."
         }
       },
+      "reply_check": {
+        "title": "Rückmelde-URL prüfen?",
+        "description": "Home Assistant kann jetzt einmal testen, ob deine Rückmelde-URL funktioniert. Dafür ruft es deine persönliche Absage-URL auf.\n\n**Prüfe nur, wenn für dich gerade kein Einsatz offen ist. Ist einer offen, sendet die Prüfung eine echte Absage in deinem Namen.** Ein Einsatz bleibt offen, bis er in FF Agent abgeschlossen ist, auch wenn er schon vorbei ist.\n\nIst kein Einsatz offen, antwortet FF Agent mit „kein passender Einsatz aktiv“. Daran erkennt Home Assistant, dass die URL funktioniert.",
+        "menu_options": {
+          "reply_check_run": "Jetzt prüfen (es ist kein Einsatz offen)",
+          "reply_check_done": "Ohne Prüfung fortfahren"
+        }
+      },
+      "reply_check_blocked": {
+        "title": "Prüfung gerade nicht möglich",
+        "description": "In Home Assistant ist gerade ein Einsatz oder Probealarm aktiv. Die Prüfung könnte jetzt eine echte Absage senden, deshalb wurde nichts gesendet.\n\nWarte, bis der Einsatz in FF Agent abgeschlossen und der Alarm in Home Assistant beendet ist, oder fahre ohne Prüfung fort.",
+        "menu_options": {
+          "reply_check": "Erneut versuchen",
+          "reply_check_done": "Ohne Prüfung fortfahren"
+        }
+      },
+      "reply_check_passed": {
+        "title": "Prüfung bestanden",
+        "description": "FF Agent hat wie erwartet mit „kein passender Einsatz aktiv“ geantwortet. Es wurde keine Zusage oder Absage eingetragen.",
+        "menu_options": {
+          "reply_check_done": "Weiter"
+        }
+      },
+      "reply_check_failed": {
+        "title": "Prüfung nicht bestanden",
+        "description": "FF Agent hat geantwortet (HTTP-Status {status}), aber nicht mit „kein passender Einsatz aktiv“. Mögliche Gründe:\n\n- Die Rückmelde-URL ist falsch oder wurde in FF Agent neu erzeugt. Kopiere sie dort noch einmal.\n- Gerade ist doch ein Einsatz offen. **Dann hat die Prüfung wahrscheinlich eine echte Absage gesendet.** Kontrolliere deine Rückmeldung in FF Agent und korrigiere sie dort.\n\nPrüfe nur erneut, wenn kein Einsatz offen ist. Sonst sendest du wieder eine echte Absage.",
+        "menu_options": {
+          "reply_check_edit": "Rückmelde-URL korrigieren",
+          "reply_check_run": "Erneut prüfen (es ist kein Einsatz offen)",
+          "reply_check_done": "Ohne Prüfung fortfahren"
+        }
+      },
+      "reply_check_unreachable": {
+        "title": "Keine Antwort von FF Agent",
+        "description": "FF Agent hat nicht oder nicht vollständig geantwortet. Prüfe die Internetverbindung von Home Assistant und die Adresse.\n\nDer Aufruf kann trotzdem angekommen sein. **War gerade ein Einsatz offen, kontrolliere deine Rückmeldung in FF Agent.**\n\nPrüfe nur erneut, wenn kein Einsatz offen ist. Sonst sendest du eine echte Absage.",
+        "menu_options": {
+          "reply_check_edit": "Rückmelde-URL korrigieren",
+          "reply_check_run": "Erneut prüfen (es ist kein Einsatz offen)",
+          "reply_check_done": "Ohne Prüfung fortfahren"
+        }
+      },
       "reply_settings": {
         "title": "Zusage: Verkehrsmittel und Standort",
-        "description": "Diese Angaben schickt Home Assistant bei jeder Zusage an FF Agent mit, über den Button und über die Action. Die Rückmelde-URL aus dem vorigen Schritt bleibt dabei unverändert; die Werte werden bei jeder Zusage angehängt. Jetzt wird nichts gesendet. Du kannst beides später unter „Konfigurieren“ ändern.",
+        "description": "Diese Angaben schickt Home Assistant bei jeder Zusage an FF Agent mit, über den Button und über die Action. Die eingegebene Rückmelde-URL bleibt dabei unverändert; die Werte werden bei jeder Zusage angehängt. Jetzt wird nichts gesendet. Du kannst beides später unter „Konfigurieren“ ändern.",
         "data": {
           "default_transport": "Standard-Verkehrsmittel",
           "location_source": "Standortquelle"
@@ -118,7 +159,7 @@
       },
       "reconfigure": {
         "title": "FF Agent neu konfigurieren",
-        "description": "Hier kannst du die Rückmelde-URL ersetzen (zum Beispiel nach dem Neuerzeugen in FF Agent), den Weg für den Alarm wechseln oder eine neue geheime Adresse erzeugen. Lässt du alles unverändert, passiert nichts. Es wird nichts an FF Agent gesendet.\n\nSpeichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.",
+        "description": "Hier kannst du die Rückmelde-URL ersetzen (zum Beispiel nach dem Neuerzeugen in FF Agent), den Weg für den Alarm wechseln oder eine neue geheime Adresse erzeugen. Lässt du alles unverändert, passiert nichts. Eine neue Rückmelde-URL kannst du im nächsten Schritt prüfen lassen; ohne deine Auswahl wird nichts an FF Agent gesendet.\n\nSpeichern lädt die Integration neu; ein gerade aktiver Alarm wird dabei zurückgesetzt.",
         "data": {
           "reply_url": "Neue Rückmelde-URL (Zusage)",
           "alarm_source": "Wie bekommt Home Assistant den Alarm?",

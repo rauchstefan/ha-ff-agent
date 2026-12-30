@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up FF Agent",
-        "description": "One entry belongs to exactly one person. Nothing is sent to FF Agent. Next you choose what is sent with an acceptance and how the alarm reaches Home Assistant.",
+        "description": "One entry belongs to exactly one person. In the next step you can have the mission reply URL checked; nothing is sent to FF Agent unless you choose that. Then you choose what is sent with an acceptance and how the alarm reaches Home Assistant.",
         "data": {
           "name": "Name",
           "reply_url": "Mission reply URL (accept)"
@@ -13,9 +13,50 @@
           "reply_url": "Open the FF Agent web UI, go to Persons > your name > section \"Übung/Einsatz\" (exercise/operation) > \"Weblinks für Einsatzmeldung\" (web links for mission reply) and copy the accept URL here. The URL only applies to you and to the currently active mission. It is a secret: anyone who has it can accept or decline on your behalf. Do not share it."
         }
       },
+      "reply_check": {
+        "title": "Check the mission reply URL?",
+        "description": "Home Assistant can test once whether your mission reply URL works. To do so it calls your personal rejection URL.\n\n**Only check while no mission is open for you. If one is open, the check sends a real rejection in your name.** A mission stays open until it is closed in FF Agent, even if it is already over.\n\nWithout an open mission FF Agent answers \"kein passender Einsatz aktiv\" (no matching mission active). This tells Home Assistant that the URL works.",
+        "menu_options": {
+          "reply_check_run": "Check now (no mission is open)",
+          "reply_check_done": "Continue without a check"
+        }
+      },
+      "reply_check_blocked": {
+        "title": "The check is not possible now",
+        "description": "A mission or a test alarm is active in Home Assistant. The check could send a real rejection now, so nothing was sent.\n\nWait until the mission is closed in FF Agent and the alarm in Home Assistant is over, or continue without a check.",
+        "menu_options": {
+          "reply_check": "Try again",
+          "reply_check_done": "Continue without a check"
+        }
+      },
+      "reply_check_passed": {
+        "title": "Check passed",
+        "description": "FF Agent answered \"kein passender Einsatz aktiv\" (no matching mission active), as expected. No acceptance or rejection was recorded.",
+        "menu_options": {
+          "reply_check_done": "Continue"
+        }
+      },
+      "reply_check_failed": {
+        "title": "Check not passed",
+        "description": "FF Agent answered (HTTP status {status}), but not with \"kein passender Einsatz aktiv\" (no matching mission active). Possible reasons:\n\n- The mission reply URL is wrong or was regenerated in FF Agent. Copy it there again.\n- A mission is open after all. **Then the check has probably sent a real rejection.** Look at your reply in FF Agent and correct it there.\n\nOnly check again while no mission is open. Otherwise you send a real rejection again.",
+        "menu_options": {
+          "reply_check_edit": "Correct the mission reply URL",
+          "reply_check_run": "Check again (no mission is open)",
+          "reply_check_done": "Continue without a check"
+        }
+      },
+      "reply_check_unreachable": {
+        "title": "No answer from FF Agent",
+        "description": "FF Agent gave no answer or an incomplete one. Check the internet connection of Home Assistant and the address.\n\nThe call may have arrived anyway. **If a mission was open, look at your reply in FF Agent.**\n\nOnly check again while no mission is open. Otherwise you send a real rejection.",
+        "menu_options": {
+          "reply_check_edit": "Correct the mission reply URL",
+          "reply_check_run": "Check again (no mission is open)",
+          "reply_check_done": "Continue without a check"
+        }
+      },
       "reply_settings": {
         "title": "Accepting: transport and location",
-        "description": "Home Assistant sends these values to FF Agent with every acceptance, through the button and the action. The mission reply URL from the previous step stays as it is; the values are added to each acceptance. Nothing is sent now. You can change both later under \"Configure\".",
+        "description": "Home Assistant sends these values to FF Agent with every acceptance, through the button and the action. The mission reply URL you entered stays as it is; the values are added to each acceptance. Nothing is sent now. You can change both later under \"Configure\".",
         "data": {
           "default_transport": "Default transport",
           "location_source": "Location source"
@@ -118,7 +159,7 @@
       },
       "reconfigure": {
         "title": "Reconfigure FF Agent",
-        "description": "Here you can replace the mission reply URL (for example after you regenerated it in FF Agent), switch the way the alarm comes in or create a new secret address. If you leave everything unchanged, nothing happens. Nothing is sent to FF Agent.\n\nSaving reloads the integration; an alarm that is active at that moment is reset.",
+        "description": "Here you can replace the mission reply URL (for example after you regenerated it in FF Agent), switch the way the alarm comes in or create a new secret address. If you leave everything unchanged, nothing happens. You can have a new mission reply URL checked in the next step; nothing is sent to FF Agent unless you choose that.\n\nSaving reloads the integration; an alarm that is active at that moment is reset.",
         "data": {
           "reply_url": "New mission reply URL (accept)",
           "alarm_source": "How does Home Assistant receive the alarm?",

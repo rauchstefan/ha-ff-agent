@@ -25,6 +25,10 @@ from custom_components.ff_agent.const import (
     MENU_NO_CLOUD,
     MENU_NTFY,
     MENU_OPTIONS,
+    MENU_REPLY_CHECK,
+    MENU_REPLY_CHECK_BLOCKED,
+    MENU_REPLY_CHECK_FAILED,
+    MENU_REPLY_CHECK_PASSED,
     SCHEDULE_SLOTS,
     SIMULATE_KINDS,
     TRANSPORT_API_VALUES,
@@ -42,6 +46,11 @@ _FORBIDDEN_VENDOR_WORDS = tuple(
 )
 # Menus of the config flow: step ID -> options.
 MENUS = {
+    "reply_check": MENU_REPLY_CHECK,
+    "reply_check_blocked": MENU_REPLY_CHECK_BLOCKED,
+    "reply_check_passed": MENU_REPLY_CHECK_PASSED,
+    "reply_check_failed": MENU_REPLY_CHECK_FAILED,
+    "reply_check_unreachable": MENU_REPLY_CHECK_FAILED,
     "alarm_source": MENU_ALARM_SOURCE,
     "alarm_source_cloud": MENU_ALARM_SOURCE,
     "no_cloud": MENU_NO_CLOUD,
@@ -722,6 +731,17 @@ def test_reply_url_help_names_the_place_in_the_person_settings(language: str) ->
 
 
 # --- The alarm source (ADR 0003) -----------------------
+
+
+@pytest.mark.parametrize(
+    ("language", "warning"), [("en", "real rejection"), ("de", "echte Absage")]
+)
+def test_every_menu_with_the_check_warns(language: str, warning: str) -> None:
+    """The check of the reply URL can be a real rejection; every dialog says so."""
+    steps = _load(INTEGRATION / "translations" / f"{language}.json")["config"]["step"]
+    for step, options in MENUS.items():
+        if "reply_check_run" in options:
+            assert warning in steps[step]["description"]
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
