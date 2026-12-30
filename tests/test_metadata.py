@@ -820,7 +820,7 @@ def test_no_vendor_name_in_code_and_user_docs() -> None:
     This is an unofficial community project; the device info shows a neutral
     manufacturer and no text names the vendor or operator of FF Agent. The
     repository is public, so names of third parties must not reappear anywhere:
-    not in the integration, README or CHANGELOG, and not in the project docs
+    not in the integration, README, CHANGELOG or project page, nor in the project docs
     (``docs/``, ``ai/``, ``CLAUDE.md``, ``CONTRIBUTING.md``, agent definitions).
     This test file is not scanned because it holds the words (encoded).
     """
@@ -833,6 +833,7 @@ def test_no_vendor_name_in_code_and_user_docs() -> None:
     blueprints = list((ROOT / "blueprints").rglob("*.yaml"))
     assert blueprints
     files += blueprints
+    files += [ROOT / "site" / "index.html", ROOT / "site" / "sitemap.xml"]
     assert len(files) > 10
     docs = [
         *(ROOT / "docs").rglob("*.md"),
@@ -848,6 +849,20 @@ def test_no_vendor_name_in_code_and_user_docs() -> None:
             assert forbidden not in text, (
                 f"{forbidden!r} found in {path.relative_to(ROOT)}"
             )
+
+
+def test_project_page_links_only_to_known_hosts() -> None:
+    """The page has no third-party scripts and no link to the FF Agent website."""
+    page = (ROOT / "site" / "index.html").read_text("utf-8")
+    assert set(re.findall(r"https?://([^/\"]+)", page)) == {
+        "github.com",
+        "hacs.xyz",
+        "my.home-assistant.io",
+        "rauchstefan.github.io",
+        "www.home-assistant.io",
+    }
+    assert "<script" not in page
+    assert "nicht mit dem Hersteller von FF Agent" in page
 
 
 def test_manifest_does_not_depend_on_ntfy() -> None:
