@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – new-pr-95f36c – Zugriffstest Rückmelde-URL (#48)
+- **Nutzer-Auftrag:** „einen Access Check einführen für alle URLs, die man von FF-Agent konfiguriert“.
+- **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).
+- **Erledigt:** #48 gemergt: freiwillige Prüfung der Rückmelde-URL über /reject, bestanden nur bei „kein passender Einsatz aktiv“. Zwei Review-Runden (Doppelklick, Menü-Reihenfolge).
+- **Offen / Übergabe:** Unbekannt, ob eine falsche UUID denselben Text liefert. TODO 261230-rueckmelde-ohne-einsatz. Nie gegen echtes FF Agent getestet.
+- **Für die nächste Session:** PR 2 des Kalender-Plans ist noch nicht beauftragt.
+
 ## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Sonderzeichen in der Kalender-Adresse
 - **Nutzer-Auftrag:** Sonderzeichen umsetzen; Zugriffstest für alle FF-Agent-Adressen.
 - **Delegiert:** entwickler, tester (sonnet), reviewer.

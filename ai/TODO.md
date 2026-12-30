@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261230-ical-zusagestatus – Zusagestatus über den persönlichen Kalender
-- **Status:** in Arbeit (claude/ff-agent-status-query-4561d2, 2026-12-30); PR 1 rauchstefan/ha-ff-agent#44, Ein-Feld-Einrichtung #46, Sonderzeichen #47, Zugriffstest Rückmelde-URL offen (Browser-Test des Nutzers), PR 2 und 3 offen; Plan docs/plaene/261230-ical-zusagestatus.md
+- **Status:** in Arbeit (claude/ff-agent-status-query-4561d2, 2026-12-30); PR 1 rauchstefan/ha-ff-agent#44, Ein-Feld-Einrichtung #46, Sonderzeichen #47, Zugriffstest Rückmelde-URL #48, PR 2 und 3 offen; Plan docs/plaene/261230-ical-zusagestatus.md
 - **Vor dem nächsten Release:** PR 2 oder mindestens die Doku nachziehen (README „kein eigener Kalenderabruf“, docs/architektur.md, docs/quality-scale.md, CHANGELOG).
 - **Priorität:** mittel
 - **Rolle(n):** architekt, entwickler, tester, reviewer, doku
@@ -724,3 +724,9 @@ Gemeinsame Angaben für alle sechs Schritte:
 - **Rolle(n):** Projektleiter
 - **Beschreibung:** Rollen-Agenten, Orchestrierungsregeln, Doku-Struktur, Übergabedateien,
   Repo-Grundgerüst.
+
+### 261230-rueckmelde-ohne-einsatz – Rückmeldung ohne offenen Einsatz nicht als Erfolg werten
+- **Status:** offen
+- **Priorität:** mittel
+- **Rolle(n):** entwickler, tester, reviewer
+- **Beschreibung:** Laut Nutzer antwortet FF Agent ohne offenen Einsatz „Updated MissionStatus: kein passender Einsatz aktiv“. Die Integration wertet jede 2xx-Antwort vermutlich als erfolgreiche Zu-/Absage. Zu prüfen: Text erkennen und als eigenes Ergebnis melden. Außerdem offen (Review K2, #48): vor dem Speichern der Neukonfiguration die Dublettenprüfung wiederholen.
