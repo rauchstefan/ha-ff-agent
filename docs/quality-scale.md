@@ -90,7 +90,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | Regel | Status | Beleg bzw. Begründung |
 |---|---|---|
 | `async-dependency` | exempt | Keine Abhängigkeiten |
-| `inject-websession` | done | `reply.py` nutzt `async_get_clientsession` |
+| `inject-websession` | done | `reply.py` nutzt `async_create_clientsession` (eigene Session wegen der Middleware, ADR 0002 Abschnitt 6) |
 | `strict-typing` | todo | Kein mypy-strict-Gate |
 
 ## Offene `todo`s

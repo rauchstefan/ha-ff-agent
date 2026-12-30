@@ -175,12 +175,17 @@ async def test_last_reply_sensor_is_translated(
 async def test_last_reply_sensor_is_an_enum_without_attributes(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """The three results are the options; there are no further attributes."""
+    """The four results are the options; there are no further attributes."""
     await async_setup_entry(hass, mock_config_entry)
 
     state = _state(hass, _entity_id(hass, mock_config_entry, "sensor", "last_reply"))
     assert state.attributes["device_class"] == "enum"
-    assert state.attributes["options"] == ["accepted", "rejected", "failed"]
+    assert state.attributes["options"] == [
+        "accepted",
+        "rejected",
+        "failed",
+        "no_mission",
+    ]
     assert set(state.attributes) == {"friendly_name", "device_class", "options"}
 
 

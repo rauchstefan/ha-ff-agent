@@ -126,7 +126,7 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Sensoren „Alarme heute / diesen Monat / dieses Jahr“ | `alarms_day`, `alarms_month`, `alarms_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset`; ab Mitternacht 0 | Zahl, `last_reset` |
 | Sensor „Zugesagte Einsätze gesamt“ | `accepted_total` | Zahl der zugesagten unter den gezählten Alarmen; `TOTAL`, weil der Wert sinken kann; siehe „Zugesagte Einsätze zählen“ | Zahl |
 | Sensoren „Zugesagte Einsätze heute / diesen Monat / dieses Jahr“ | `accepted_day`, `accepted_month`, `accepted_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset` | Zahl, `last_reset` |
-| Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed` | Zustand |
+| Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed`, `no_mission` | Zustand |
 | Select „Verkehrsmittel“ | `transport` | `car`, `feet` oder `bicycle`: was eine Zusage ohne eigene Angabe sendet; Ausgangswert ist `default_transport`; bleibt bis zur nächsten Änderung; sendet selbst nichts; siehe „Gewähltes Verkehrsmittel“ | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit gewähltem Verkehrsmittel und optional Standort | Zeitstempel |
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
@@ -194,8 +194,8 @@ kennt.
   nach dem Entladen, zählt sie trotzdem für den richtigen. Trifft ein weiterer Alarm ein, gilt die
   Rückmeldung für den neuesten. Eine Wiederholung im Dedup-Fenster ist kein neuer Alarm. Ein
   geplanter Probealarm während eines aktiven Einsatzes ändert die Zuordnung nicht.
-- **Letzte erfolgreiche Rückmeldung entscheidet**, höchstens 1 je Alarm. Eine Anfrage ohne 2xx ändert
-  nichts. Bei Timeout oder Abbruch ist offen, was FF Agent gespeichert hat; der Zähler rät nicht,
+- **Letzte erfolgreiche Rückmeldung entscheidet**, höchstens 1 je Alarm. Eine Anfrage ohne 2xx oder
+  mit der Antwort „kein passender Einsatz aktiv“ (`no_mission`) ändert nichts. Bei Timeout oder Abbruch ist offen, was FF Agent gespeichert hat; der Zähler rät nicht,
   sondern behält den letzten bestätigten Stand. Der Wiederholschutz ist nach einem Fehlschlag aus,
   die nächste Rückmeldung wird also gesendet und klärt den Stand. Eine übersprungene Wiederholung
   wurde nicht gesendet und zählt nicht.

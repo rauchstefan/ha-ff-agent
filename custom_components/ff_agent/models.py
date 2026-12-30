@@ -106,6 +106,8 @@ class ReplyResult:
     error_type: str | None = None  # class name of a connection error, never its text
     # True if the reply was not sent because the same reply had just succeeded.
     skipped: bool = False
+    # True if FF Agent answered that no mission is open: nothing was recorded.
+    no_mission: bool = False
 
     def as_diagnostics(self) -> dict[str, Any]:
         """Return the result as JSON-serializable data for the diagnostics."""
@@ -116,6 +118,7 @@ class ReplyResult:
             "status": self.status,
             "content_type": self.content_type,
             "error_type": self.error_type,
+            "no_mission": self.no_mission,
         }
 
 

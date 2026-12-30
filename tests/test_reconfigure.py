@@ -41,6 +41,7 @@ from custom_components.ff_agent.const import (
     MY_NETWORK_URL,
     MY_NTFY_INTEGRATION_URL,
     MY_NTFY_SETUP_URL,
+    SOURCE_NTFY,
     TOKEN_HEADER,
 )
 from custom_components.ff_agent.models import ReplyAction
@@ -69,6 +70,7 @@ from .const import (
     NTFY_PUBLISH_URL,
     NTFY_TOPIC,
     OTHER_ACCEPT_URL,
+    NTFY_SUBENTRY_ID,
     OTHER_NTFY_ENTITY_ID,
     OTHER_NTFY_SUBENTRY_ID,
     OTHER_REPLY_ID,
@@ -282,6 +284,55 @@ async def test_url_of_another_person_aborts_with_already_configured(
     # Nothing was created or deleted before the abort.
     cloud_mocks["get_or_create"].assert_not_called()
     cloud_mocks["delete"].assert_not_called()
+
+
+@pytest.mark.parametrize("moment", ["check", "ntfy", "cloud"])
+async def test_another_entry_with_the_url_appears_while_the_dialog_is_open(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    other_entry: MockConfigEntry,
+    moment: str,
+) -> None:
+    """The check for duplicates is repeated right before saving."""
+    created: list[str] = []
+
+    async def get_or_create(_hass: HomeAssistant, webhook_id: str) -> str:
+        # The last moment: the cloud answers after the other entry was added.
+        created.append(webhook_id)
+        other_entry.add_to_hass(hass)
+        return CLOUDHOOK_URL
+
+    values: dict[str, Any] = {CONF_REPLY_URL: OTHER_REPLY_URL}
+    if moment == "ntfy":
+        values[CONF_ALARM_SOURCE] = SOURCE_NTFY
+    elif moment == "cloud":
+        values[CONF_REGENERATE_WEBHOOK] = True
+    with patch_cloud(hass) as cloud_mocks:
+        cloud_mocks["get_or_create"].side_effect = get_or_create
+        await async_setup_entry(hass, mock_config_entry)
+        data = dict(mock_config_entry.data)
+        flow_id = (await _start(hass, mock_config_entry))["flow_id"]
+        if moment == "check":
+            result = await hass.config_entries.flow.async_configure(flow_id, values)
+            assert result["step_id"] == "reply_check"
+            other_entry.add_to_hass(hass)
+            result = await _choose(hass, flow_id, "reply_check_done")
+        else:
+            result = await _submit(hass, flow_id, values)
+        if moment == "ntfy":
+            topic = result["description_placeholders"]["ntfy_topic"]
+            add_ntfy_entity(hass, add_ntfy_entry(hass, {NTFY_SUBENTRY_ID: topic}))
+            other_entry.add_to_hass(hass)
+            result = await _choose(hass, flow_id, "ntfy_find")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert dict(mock_config_entry.data) == data
+    assert mock_config_entry.unique_id == reply_unique_id(REPLY_ID)
+    # A cloudhook that was only created for this dialog does not stay.
+    deleted = [call.args[1] for call in cloud_mocks["delete"].await_args_list]
+    assert deleted == created
+    assert len(created) == (moment == "cloud")
 
 
 @pytest.mark.parametrize(

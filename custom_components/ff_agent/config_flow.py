@@ -923,6 +923,11 @@ class FFAgentConfigFlow(
             )
 
         entry = self._get_reconfigure_entry()
+        if self._used_by_another_entry(entry, self._unique_id):
+            if cloudhook and self._webhook_id != entry.data[CONF_WEBHOOK_ID]:
+                # Created for this dialog only; the entry keeps its old one.
+                await self._async_delete_old_cloudhook(self._webhook_id)
+            return self.async_abort(reason="already_configured")
         data = {**entry.data, **self._reply_updates, **webhook_data}
         if data == dict(entry.data) and self._unique_id == entry.unique_id:
             # Nothing changed: no reload (which would reset a running alarm).
@@ -1070,6 +1075,8 @@ class FFAgentConfigFlow(
             )
 
         entry = self._get_reconfigure_entry()
+        if self._used_by_another_entry(entry, self._unique_id):
+            return self.async_abort(reason="already_configured")
         data = {**entry.data, **self._reply_updates, **ntfy_data}
         if data == dict(entry.data) and self._unique_id == entry.unique_id:
             # Nothing changed: no reload (which would reset a running alarm).
@@ -1156,6 +1163,20 @@ class FFAgentConfigFlow(
     # --- Shared helpers of the reconfigure flow -----------------------
 
     @callback
+    def _used_by_another_entry(self, entry: ConfigEntry, unique_id: str | None) -> bool:
+        """Return whether another entry has the unique ID (the same reply URL).
+
+        Checked again right before saving: another dialog may have used the reply URL
+        while this one was open.
+        """
+        if unique_id is None or unique_id == entry.unique_id:
+            return False
+        other = self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, unique_id
+        )
+        return other is not None and other.entry_id != entry.entry_id
+
+    @callback
     def _async_update(self, entry: ConfigEntry, data: dict[str, Any]) -> None:
         """Store the new data and schedule the reload of the entry."""
         self.hass.config_entries.async_update_entry(
@@ -1214,12 +1235,8 @@ class FFAgentConfigFlow(
                     }
                     unique_id = reply_unique_id(target.reply_id)
 
-            if not errors and unique_id != entry.unique_id:
-                other = self.hass.config_entries.async_entry_for_domain_unique_id(
-                    DOMAIN, unique_id
-                )
-                if other is not None and other.entry_id != entry.entry_id:
-                    return self.async_abort(reason="already_configured")
+            if not errors and self._used_by_another_entry(entry, unique_id):
+                return self.async_abort(reason="already_configured")
 
             if not errors:
                 self._reconfigure_choice = (
@@ -1258,6 +1275,10 @@ class FFAgentConfigFlow(
         self._regenerate = regenerate
         self._webhook_id = entry.data[CONF_WEBHOOK_ID]
         self._header_token = entry.data[CONF_HEADER_TOKEN]
+
+        # The menu of the check may have been open for a while.
+        if self._used_by_another_entry(entry, unique_id):
+            return self.async_abort(reason="already_configured")
 
         if regenerate:
             # A new secret address renews the webhook values, also the dormant ones

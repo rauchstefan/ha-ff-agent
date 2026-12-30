@@ -14,7 +14,6 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -24,7 +23,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.entry_store import DATA_STORES
 from custom_components.ff_agent.models import ReplyAction
-from custom_components.ff_agent.reply import async_send_reply
+from custom_components.ff_agent.reply import async_get_reply_session, async_send_reply
 
 from .common import async_setup_entry, entry_with_schedules
 from .const import ACCEPT_URL, OTHER_DAY, REJECT_URL, TEST_START, WEEKLY
@@ -106,7 +105,7 @@ async def _in_flight(
     """Send a reply whose answer arrives at the end of the block."""
     started = asyncio.Event()
     release = asyncio.Event()
-    session = async_get_clientsession(hass)
+    session = async_get_reply_session(hass)
     original = session._request
 
     async def _slow(*args: Any, **kwargs: Any) -> Any:

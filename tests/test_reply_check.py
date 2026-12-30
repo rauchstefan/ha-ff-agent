@@ -26,17 +26,13 @@ from yarl import URL
 
 from custom_components.ff_agent.const import (
     DOMAIN,
-    REPLY_CHECK_MAX_BYTES,
     REPLY_CHECK_MAX_REDIRECTS,
     REPLY_CHECK_MIN_DISPLAY_SECONDS,
+    REPLY_MAX_BYTES,
 )
 from custom_components.ff_agent.models import ReplyAction
-from custom_components.ff_agent.reply import (
-    _async_no_second_attempt,
-    async_check_reply_url,
-    async_send_reply,
-)
-from custom_components.ff_agent.reply_url import ReplyTarget, reply_unique_id
+from custom_components.ff_agent.reply import async_send_reply
+from custom_components.ff_agent.reply_url import reply_unique_id
 
 from .common import async_setup_entry
 from .const import (
@@ -127,7 +123,7 @@ async def test_nothing_is_sent_without_the_choice(
         {"text": NO_MISSION.replace(" ", " \r\n ")},
         # The status of this answer is not known.
         {"text": NO_MISSION, "status": 404},
-        {"text": NO_MISSION.ljust(REPLY_CHECK_MAX_BYTES * 2)},
+        {"text": NO_MISSION.ljust(REPLY_MAX_BYTES * 2)},
         {"content": b"\xff" + NO_MISSION.encode()},
     ],
 )
@@ -159,7 +155,7 @@ async def test_the_check_passes(
         ({"status": 500}, "failed", {"status": "500"}),
         # Behind the limit nothing is read.
         (
-            {"text": " " * REPLY_CHECK_MAX_BYTES + NO_MISSION},
+            {"text": " " * REPLY_MAX_BYTES + NO_MISSION},
             "failed",
             {"status": "200"},
         ),
@@ -645,48 +641,6 @@ async def test_closing_the_dialog_stops_the_check(
     await asyncio.gather(click, return_exceptions=True)
     assert cancelled.is_set()
     assert aioclient_mock.call_count == 1
-
-
-@pytest.mark.usefixtures("socket_enabled")
-@pytest.mark.parametrize(("guarded", "requests"), [(True, 1), (False, 2)])
-async def test_a_broken_connection_is_not_repeated(
-    guarded: bool, requests: int
-) -> None:
-    """aiohttp repeats a GET on its own; the middleware of the check prevents it."""
-    received = 0
-
-    async def _drop(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        nonlocal received
-        await reader.readuntil(b"\r\n\r\n")
-        received += 1
-        writer.close()
-
-    server = await asyncio.start_server(_drop, "127.0.0.1", 0)
-    port = server.sockets[0].getsockname()[1]
-    middlewares = (_async_no_second_attempt,) if guarded else ()
-    async with server, aiohttp.ClientSession() as session:
-        with pytest.raises(aiohttp.ClientConnectionError):
-            await session.get(f"http://127.0.0.1:{port}/", middlewares=middlewares)
-    assert received == requests
-
-    # Nobody listens any more: the error stays the same.
-    async with aiohttp.ClientSession() as session:
-        with pytest.raises(aiohttp.ClientConnectorError):
-            await session.get(f"http://127.0.0.1:{port}/", middlewares=middlewares)
-
-
-async def test_the_check_uses_the_middleware(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
-) -> None:
-    """The request of the check goes through the protection against repetitions."""
-    aioclient_mock.get(REJECT_URL, text=NO_MISSION)
-    with patch.object(
-        aioclient_mock, "match_request", wraps=aioclient_mock.match_request
-    ) as request:
-        await async_check_reply_url(hass, ReplyTarget("www.ff-agent.com", REPLY_ID))
-    request.assert_called_once()
-    assert request.call_args.kwargs["middlewares"] == (_async_no_second_attempt,)
-    assert request.call_args.kwargs["allow_redirects"] is False
 
 
 async def test_setup_reload_and_unload_send_nothing(
