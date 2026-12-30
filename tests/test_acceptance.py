@@ -802,7 +802,7 @@ async def test_no_mission_data_leaves_the_parser(
         await calendar.finish()
     assert calendar.issue is not None
 
-    diagnostics = coordinator.diagnostics()
+    diagnostics = coordinator.as_diagnostics()
     assert diagnostics["filter_suspected"] is True
     (alarm,) = diagnostics["alarms"]
     assert alarm == {
