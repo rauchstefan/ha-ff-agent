@@ -20,7 +20,8 @@ TODO-ID: `261230-ical-zusagestatus` · 2026-12-30 · Abruf durch den Nutzer mit
 
 ## Offen
 
-- War beim Abruf „nur meine Einsätze anzeigen (Teilnehmer)“ aktiv?
+- Beim Abruf war „nur meine Einsätze anzeigen (Teilnehmer)“ aktiv (Angabe des Nutzers).
+  Ob der Haken die 8 Einsätze tatsächlich filtert, zeigt ein Vergleichslauf ohne Haken.
 - Erscheint ein Einsatz nach Zusage in der App, und nach wie vielen Minuten?
 - Bleibt er nach Absage oder ohne Rückmeldung draußen?
 - Stehen Testalarme im Feed?
