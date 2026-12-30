@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 23:15 – new-pr-95f36c – Release 1.2.1 (#56)
+- **Nutzer-Auftrag:** Screenshot in die Kalenderkonfiguration, Sensoren umbenennen, „Letzte Zusage“ als Zeitpunkt (neuerer aus Kalender und HA-Zusage), Release 1.2.1; Todos für Multiuser und Einrichtungsdoku.
+- **Delegiert:** entwickler, tester, reviewer (Standardmodelle).
+- **Erledigt:** #53, #54, #55, #56; GitHub-Release v1.2.1.
+- **Offen / Übergabe:** Prüfung in echter HA-Instanz; TODO 261230-zusage-randfaelle, 261230-multiuser, 261230-doku-einrichtung. Öffentliche Beiträge nennen 1.2.x noch nicht.
+- **Für die nächste Session:** Sensorwerte der Nutzerinstanz kann die Session „PC-Stefan HA“ lesen.
+
 ## 2026-12-30 – new-pr-95f36c – Release 1.2.0 (#51)
 - **Nutzer-Auftrag:** „Ja, vorbereiten“; nach Test „Dann kannst du version 1.2.0 releasen“. Zusatz: nach Updates auf neu Einzurichtendes hinweisen.
 - **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).

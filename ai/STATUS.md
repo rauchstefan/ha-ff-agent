@@ -3,7 +3,11 @@
 Was ist der aktuelle Stand der Integration? Diese Datei beantwortet das für jede neue
 Session. Von Hand gepflegt.
 
-- **Version:** 1.2.0. GitHub-Release `v1.2.0` (Latest; 2026-12-30, Tag auf 5c8f13f,
+- **Version:** 1.2.1. GitHub-Release `v1.2.1` (Latest; 2026-12-30, Tag auf a3087d8,
+  rauchstefan/ha-ff-agent#56), vom Nutzer vorab freigegeben. Neu: Zeitstempel „Letzte Zusage
+  via App und Home Assistant“ statt des An/Aus-Sensors (#55), „Letzte Rückmeldung via Home
+  Assistant“ (#54), Screenshot im Kalenderdialog (#53). Noch nicht in einer echten Instanz
+  geprüft. Davor `v1.2.0` (2026-12-30, Tag auf 5c8f13f,
   rauchstefan/ha-ff-agent#51), vom Nutzer nach Test des Stands d20d73f freigegeben. Neu:
   Einsatzkalender mit Sensor „Letzter Einsatz zugesagt“, Prüfung der Rückmelde-URL,
   „kein passender Einsatz aktiv“, Update-Hinweise (#44 bis #50). Ob eine Zusage in der App
@@ -61,7 +65,7 @@ Session. Von Hand gepflegt.
   - `tests.yml`: ruff, pytest mit pytest-homeassistant-custom-component, Python 3.14,
     Abdeckungs-Gate 95 %, aktuell 100 %
   - Dependabot
-- **Letzte Änderung:** 2026-12-30 – Release 1.2.0.
+- **Letzte Änderung:** 2026-12-30 – Release 1.2.1.
 
 ## Was funktioniert
 

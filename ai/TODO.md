@@ -52,6 +52,13 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Randbedingungen:** Repo ist öffentlich: Screenshots ohne Zugangsdaten, UUIDs, Namen und Einsatzdaten; kein Hersteller- oder Firmenname. Die Bilder liefert bzw. bestätigt der Nutzer.
 - **Definition of Done:** Jeder Einrichtungsschritt (Alarmweg, Rückmelde-URL, Kalender, Probealarme) ist in README de/en bebildert und nachvollziehbar beschrieben.
 
+### 261230-zusage-randfaelle – Randfälle „Letzte Zusage“ (Review zu #55)
+- **Status:** offen
+- **Priorität:** niedrig
+- **Rolle(n):** entwickler, tester, reviewer
+- **Beschreibung:** (1) Eine einzelne leere, gültige Kalenderantwort setzt `last_mission` auf leer; besser behalten. (2) Bei erneuter HA-Zusage den Fehlzähler `misses` des Alarms auf 0 setzen, sonst kann der nächste Abruf die frische Zusage löschen.
+- **Definition of Done:** Beide Fälle mit Tests behoben.
+
 ### 261230-multiuser – Mehrere Personen in einem Home Assistant
 - **Status:** offen (Nutzer 2026-12-30: erstmal nur notieren, keine Umsetzung)
 - **Priorität:** mittel
