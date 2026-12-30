@@ -18,6 +18,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Sonderzeichen in der Kalender-Adresse
+- **Nutzer-Auftrag:** Sonderzeichen umsetzen; Zugriffstest für alle FF-Agent-Adressen.
+- **Delegiert:** entwickler, tester (sonnet), reviewer.
+- **Erledigt:** rauchstefan/ha-ff-agent#47 gemergt.
+- **Offen / Übergabe:** Rückmelde-URL nie testweise mit accept/reject aufrufen. Nutzer prüft im Browser, ob die URL ohne Aktion echte und falsche Kennung unterscheidet. PR 2 nicht beauftragt.
+
 ## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Nur integrierte Anmeldung
 - **Nutzer-Auftrag:** „Lass uns nur die integrierte authentifizierung anbieten“.
 - **Delegiert:** entwickler, tester (sonnet), reviewer.
