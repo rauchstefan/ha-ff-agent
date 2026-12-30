@@ -133,6 +133,7 @@ from .const import (
     NTFY_DEFAULT_SERVER,
     NTFY_DOMAIN,
     NTFY_PUBLISH_URL,
+    REPLY_CHECK_MIN_DISPLAY_SECONDS,
     SCHEDULE_SLOTS,
     SOURCE_NTFY,
     SOURCE_WEBHOOK,
@@ -528,7 +529,8 @@ class FFAgentConfigFlow(
         self._check_status = 0  # HTTP status of the last failed check
         self._check_result: str | None = None  # passed, failed or unreachable
         self._check_task: asyncio.Task[None] | None = None  # the check under way
-        self._check_offered = False  # the menu was shown and not used yet
+        # When the menu with the warning appeared (loop time), until it is used.
+        self._check_offered_at: float | None = None
         # reconfigure: updates, unique ID, alarm source, regenerate; used after the
         # check of the reply URL.
         self._reconfigure_choice: tuple[dict[str, Any], str | None, str, bool] = (
@@ -610,7 +612,7 @@ class FFAgentConfigFlow(
 
     async def _async_end_check(self) -> None:
         """Leave the check: a late click on it does nothing any more."""
-        self._check_offered = False
+        self._check_offered_at = None
         if self._check_task is not None:
             await asyncio.wait([self._check_task])
 
@@ -652,8 +654,11 @@ class FFAgentConfigFlow(
             await asyncio.wait([self._check_task])
             return await self._async_show_check_result()
         if self._alarm_running():
+            self._check_offered_at = None
             return await self.async_step_reply_check_blocked()
-        self._check_offered = True
+        if self._check_offered_at is None:
+            # Showing the same menu again does not restart the waiting time.
+            self._check_offered_at = self.hass.loop.time()
         return self.async_show_menu(
             step_id="reply_check", menu_options=MENU_REPLY_CHECK
         )
@@ -671,17 +676,23 @@ class FFAgentConfigFlow(
     ) -> ConfigFlowResult:
         """Check the reply URL once. Only reached by choosing it in the menu.
 
-        Older versions of Home Assistant accept this step ID in every menu of the flow.
-        So each display of the menu with the warning allows one check: a second click
-        waits for the first check or, if it comes later, only shows its result. No
-        result has this step ID, so reopening the dialog never sends anything.
+        Each display of the menu with the warning allows one check, and only after a
+        moment: the second half of a double click on the dialog before shows the menu
+        again. A second click on the check waits for the first one. Home Assistant
+        rejects a choice that the current menu does not offer; if the step is reached
+        anyway, it only shows the last result. No result has this step ID, so reopening
+        the dialog never sends anything.
         """
         if not self._check_running:
-            if not self._check_offered or self._reply_target is None:
+            offered_at = self._check_offered_at
+            if offered_at is None or self._reply_target is None:
                 if self._check_result is None:
                     return self.async_abort(reason="unknown")
                 return await self._async_show_check_result()
-            self._check_offered = False
+            shown_for = self.hass.loop.time() - offered_at
+            if shown_for < REPLY_CHECK_MIN_DISPLAY_SECONDS:
+                return await self.async_step_reply_check()
+            self._check_offered_at = None
             # An alarm may have started since the menu was shown.
             if self._alarm_running():
                 return await self.async_step_reply_check_blocked()

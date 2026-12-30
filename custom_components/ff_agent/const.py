@@ -202,6 +202,9 @@ REPLY_TIMEOUT_SECONDS: Final = 10
 REPLY_CHECK_TEXT: Final = "kein passender Einsatz aktiv"
 REPLY_CHECK_MAX_BYTES: Final = 64 * 1024
 REPLY_CHECK_MAX_REDIRECTS: Final = 3
+# A choice of the check this soon after its warning appeared is not deliberate: it is
+# the second half of a double click on the dialog before.
+REPLY_CHECK_MIN_DISPLAY_SECONDS: Final = 1.0
 # The same reply (action and transport) right after a success is not sent a second time
 # (double click).
 REPLY_REPEAT_GUARD_SECONDS: Final = 10

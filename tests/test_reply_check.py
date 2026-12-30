@@ -7,8 +7,8 @@ NOT sent. Every request goes to the mock of the HTTP client.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
+from collections.abc import Generator
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -28,6 +28,7 @@ from custom_components.ff_agent.const import (
     DOMAIN,
     REPLY_CHECK_MAX_BYTES,
     REPLY_CHECK_MAX_REDIRECTS,
+    REPLY_CHECK_MIN_DISPLAY_SECONDS,
 )
 from custom_components.ff_agent.models import ReplyAction
 from custom_components.ff_agent.reply import (
@@ -54,8 +55,17 @@ if TYPE_CHECKING:
 
 NO_MISSION = "Updated MissionStatus: kein passender Einsatz aktiv"
 OTHER_REJECT_URL = REJECT_URL.replace(REPLY_ID, OTHER_REPLY_ID)
+CONFIG_FLOW = "custom_components.ff_agent.config_flow"
 MARKER = "answer-marker-placeholder"
 AFTER_FAILURE = ["reply_check_edit", "reply_check_done", "reply_check"]
+
+
+@pytest.fixture(autouse=True)
+def min_display_seconds(request: pytest.FixtureRequest) -> Generator[None]:
+    """Skip the waiting time of the menu, except in the tests of it."""
+    seconds = getattr(request, "param", 0)
+    with patch(f"{CONFIG_FLOW}.REPLY_CHECK_MIN_DISPLAY_SECONDS", seconds):
+        yield
 
 
 async def _configure(
@@ -489,13 +499,12 @@ async def test_a_double_click_sends_one_request(
 async def test_a_late_second_click_sends_nothing(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status: int
 ) -> None:
-    """The result stays, whether Home Assistant accepts the outdated choice or not."""
+    """Home Assistant rejects the outdated choice, and the step sends nothing."""
     text = NO_MISSION if status == 200 else ""
     aioclient_mock.get(REJECT_URL, status=status, text=text)
     first = await _choose(hass, await _to_check(hass), "reply_check_run")
     flow_id = first["flow_id"]
-    # Newer versions of Home Assistant only accept the options of the current menu.
-    with contextlib.suppress(InvalidData):
+    with pytest.raises(InvalidData):
         await _configure(hass, flow_id, {"next_step_id": "reply_check_run"})
     assert (await _configure(hass, flow_id))["step_id"] == first["step_id"]
 
@@ -519,6 +528,62 @@ async def test_the_check_needs_the_menu_with_the_warning(
     flow = hass.config_entries.flow._progress[result["flow_id"]]
     result = await flow.async_step_reply_check_run()
     assert result["type"] is FlowResultType.ABORT
+    assert aioclient_mock.call_count == 0
+
+
+def _age_menu(hass: HomeAssistant, flow_id: str, seconds: float) -> None:
+    """Pretend that the menu with the warning appeared earlier."""
+    flow = hass.config_entries.flow._progress[flow_id]
+    assert flow._check_offered_at is not None
+    flow._check_offered_at -= seconds
+
+
+@pytest.mark.parametrize(
+    "min_display_seconds", [REPLY_CHECK_MIN_DISPLAY_SECONDS], indirect=True
+)
+async def test_a_double_click_on_the_dialog_before_sends_nothing(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """After the form and after "check again" the menu has to be shown for a moment."""
+    aioclient_mock.get(REJECT_URL, status=404)
+    result = await _to_check(hass)
+    flow_id = result["flow_id"]
+    for calls in (1, 2):
+        # Early clicks show the menu again, and do not restart the waiting time.
+        result = await _choose(hass, result, "reply_check_run")
+        _assert_menu(result, "reply_check")
+        _age_menu(hass, flow_id, REPLY_CHECK_MIN_DISPLAY_SECONDS / 2)
+        result = await _choose(hass, result, "reply_check_run")
+        _assert_menu(result, "reply_check")
+        assert aioclient_mock.call_count == calls - 1
+        _age_menu(hass, flow_id, REPLY_CHECK_MIN_DISPLAY_SECONDS / 2)
+        result = await _choose(hass, result, "reply_check_run")
+        _assert_menu(result, "reply_check_failed")
+        assert aioclient_mock.call_count == calls
+        result = await _choose(hass, result, "reply_check")
+        _assert_menu(result, "reply_check")
+
+
+@pytest.mark.parametrize(
+    "min_display_seconds", [REPLY_CHECK_MIN_DISPLAY_SECONDS], indirect=True
+)
+async def test_the_waiting_time_starts_again_after_an_alarm(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Trying again after an alarm is a new display of the warning."""
+    await async_setup_entry(hass, mock_config_entry)
+    alarm = mock_config_entry.runtime_data.alarm
+    result = await _to_check(hass, OTHER_REPLY_URL)
+    _age_menu(hass, result["flow_id"], REPLY_CHECK_MIN_DISPLAY_SECONDS)
+    alarm.async_handle_alarm(dt_util.utcnow())
+    result = await _configure(hass, result["flow_id"])
+    _assert_menu(result, "reply_check_blocked")
+    alarm.async_reset()
+    result = await _choose(hass, result, "reply_check")
+    result = await _choose(hass, result, "reply_check_run")
+    _assert_menu(result, "reply_check")
     assert aioclient_mock.call_count == 0
 
 

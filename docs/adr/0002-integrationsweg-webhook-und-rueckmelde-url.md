@@ -129,7 +129,8 @@ Für die HA-APIs gilt der Stand von HA 2026.3.0 (Mindestversion laut `hacs.json`
     Öffnen des Dialogs.
   - Aufgerufen wird einmal `/reject` ohne Parameter. Jede Anzeige des Menüs erlaubt genau eine
     Prüfung: Ein Doppelklick wartet auf die laufende, ein verspäteter Klick zeigt nur ihr Ergebnis.
-    Erneut prüfen geht nur über das Menü mit der Warnung.
+    Erneut prüfen geht nur über das Menü mit der Warnung. In der ersten Sekunde nach dem Erscheinen
+    des Menüs sendet die Auswahl nichts, damit ein Doppelklick im Dialog davor nicht durchschlägt.
   - aiohttp wiederholt ein GET von selbst, wenn die Verbindung vor der Antwort abbricht. Eine
     Client-Middleware verhindert das für die Prüfung (nicht für die normale Rückmeldung).
   - Weiterleitungen folgt die Prüfung höchstens dreimal und nur zu `https` auf `ff-agent.com` und
@@ -140,6 +141,9 @@ Für die HA-APIs gilt der Stand von HA 2026.3.0 (Mindestversion laut `hacs.json`
     korrigieren, erneut prüfen oder fortfahren. Der Antworttext wird weder geloggt noch gespeichert.
   - Ist in irgendeinem Eintrag ein Einsatz oder Probealarm aktiv, gibt es keine Prüfung. Eine neue
     UUID lässt sich keinem laufenden Alarm zuordnen, deshalb zählen alle Einträge.
+  - **Grenze dieser Sperre:** Sie kennt nur den Zustand in Home Assistant. Ist der Alarm dort schon
+    zurückgesetzt, nie angekommen oder die Integration gerade erst eingerichtet, kann der Einsatz in
+    FF Agent trotzdem offen sein. Davor schützt nur der Warntext.
   - Die Prüfung ist keine Rückmeldung: „Letzte Rückmeldung“, Zähler und Wiederholschutz bleiben
     unberührt.
   - Ob eine unbekannte UUID denselben Text liefert, ist offen [U]. Dann erkennt die Prüfung nur
