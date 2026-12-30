@@ -15,23 +15,23 @@
       },
       "reply_check": {
         "title": "Check the mission reply URL?",
-        "description": "Home Assistant can test once whether your mission reply URL works. To do so it calls your personal rejection URL.\n\n**Only check while no mission is open for you. If one is open, the check sends a real rejection in your name.** A mission stays open until it is closed in FF Agent, even if it is already over.\n\nWithout an open mission FF Agent answers \"kein passender Einsatz aktiv\" (no matching mission active). This tells Home Assistant that the URL works.",
+        "description": "Home Assistant can test once whether your mission reply URL can be reached. To do so it calls your personal rejection URL.\n\n**Only check while no mission is open for you. If one is open, the check sends a real rejection in your name.** A mission stays open until it is closed in FF Agent, even if it is already over.\n\nWithout an open mission FF Agent answers \"kein passender Einsatz aktiv\" (no matching mission active). Then the address can be reached and answers as expected.",
         "menu_options": {
-          "reply_check_run": "Check now (no mission is open)",
-          "reply_check_done": "Continue without a check"
+          "reply_check_done": "Continue without a check",
+          "reply_check_run": "Check now (no mission is open)"
         }
       },
       "reply_check_blocked": {
         "title": "The check is not possible now",
         "description": "A mission or a test alarm is active in Home Assistant. The check could send a real rejection now, so nothing was sent.\n\nWait until the mission is closed in FF Agent and the alarm in Home Assistant is over, or continue without a check.",
         "menu_options": {
-          "reply_check": "Try again",
-          "reply_check_done": "Continue without a check"
+          "reply_check_done": "Continue without a check",
+          "reply_check": "Try again"
         }
       },
       "reply_check_passed": {
         "title": "Check passed",
-        "description": "FF Agent answered \"kein passender Einsatz aktiv\" (no matching mission active), as expected. No acceptance or rejection was recorded.",
+        "description": "FF Agent can be reached and answered \"kein passender Einsatz aktiv\" (no matching mission active), as expected. So no mission was open for which a rejection could be recorded.\n\nThis does not prove that the URL belongs to you. Make sure that you copied it completely and from your own person.",
         "menu_options": {
           "reply_check_done": "Continue"
         }
@@ -41,8 +41,8 @@
         "description": "FF Agent answered (HTTP status {status}), but not with \"kein passender Einsatz aktiv\" (no matching mission active). Possible reasons:\n\n- The mission reply URL is wrong or was regenerated in FF Agent. Copy it there again.\n- A mission is open after all. **Then the check has probably sent a real rejection.** Look at your reply in FF Agent and correct it there.\n\nOnly check again while no mission is open. Otherwise you send a real rejection again.",
         "menu_options": {
           "reply_check_edit": "Correct the mission reply URL",
-          "reply_check_run": "Check again (no mission is open)",
-          "reply_check_done": "Continue without a check"
+          "reply_check_done": "Continue without a check",
+          "reply_check": "Check again"
         }
       },
       "reply_check_unreachable": {
@@ -50,8 +50,8 @@
         "description": "FF Agent gave no answer or an incomplete one. Check the internet connection of Home Assistant and the address.\n\nThe call may have arrived anyway. **If a mission was open, look at your reply in FF Agent.**\n\nOnly check again while no mission is open. Otherwise you send a real rejection.",
         "menu_options": {
           "reply_check_edit": "Correct the mission reply URL",
-          "reply_check_run": "Check again (no mission is open)",
-          "reply_check_done": "Continue without a check"
+          "reply_check_done": "Continue without a check",
+          "reply_check": "Check again"
         }
       },
       "reply_settings": {

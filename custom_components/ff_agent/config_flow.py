@@ -9,6 +9,7 @@ with numbered steps, and the user can switch between the paths at any time.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import secrets
 from collections.abc import Mapping
@@ -525,6 +526,9 @@ class FFAgentConfigFlow(
         self._reply_target: ReplyTarget | None = None
         self._form_input: dict[str, Any] | None = None
         self._check_status = 0  # HTTP status of the last failed check
+        self._check_result: str | None = None  # passed, failed or unreachable
+        self._check_task: asyncio.Task[None] | None = None  # the check under way
+        self._check_offered = False  # the menu was shown and not used yet
         # reconfigure: updates, unique ID, alarm source, regenerate; used after the
         # check of the reply URL.
         self._reconfigure_choice: tuple[dict[str, Any], str | None, str, bool] = (
@@ -599,12 +603,57 @@ class FFAgentConfigFlow(
             if entry.state is ConfigEntryState.LOADED
         )
 
+    @property
+    def _check_running(self) -> bool:
+        """Return whether the request of a check is under way."""
+        return self._check_task is not None and not self._check_task.done()
+
+    async def _async_end_check(self) -> None:
+        """Leave the check: a late click on it does nothing any more."""
+        self._check_offered = False
+        if self._check_task is not None:
+            await asyncio.wait([self._check_task])
+
+    async def _async_check_reply_url(self, target: ReplyTarget) -> None:
+        """Check the reply URL once and keep the result for all callers."""
+        # Also the result of a check that did not end: the call may have arrived.
+        self._check_result = "unreachable"
+        try:
+            await async_check_reply_url(self.hass, target)
+        except ReplyConnectionError:
+            return
+        except ReplyCheckError as err:
+            self._check_status = err.status
+            self._check_result = "failed"
+            return
+        self._check_result = "passed"
+
+    async def _async_show_check_result(self) -> ConfigFlowResult:
+        """Show the result of the last check; nothing is sent here."""
+        if self._check_result == "passed":
+            return await self.async_step_reply_check_passed()
+        if self._check_result == "failed":
+            return await self.async_step_reply_check_failed()
+        return await self.async_step_reply_check_unreachable()
+
+    @callback
+    def async_remove(self) -> None:
+        """Stop a check that is under way when the dialog is closed."""
+        if self._check_task is not None:
+            self._check_task.cancel()
+        super().async_remove()
+
     async def async_step_reply_check(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Offer the check of the reply URL; nothing is sent here."""
+        if self._check_task is not None and self._check_running:
+            # The dialog was opened again while the check is under way.
+            await asyncio.wait([self._check_task])
+            return await self._async_show_check_result()
         if self._alarm_running():
             return await self.async_step_reply_check_blocked()
+        self._check_offered = True
         return self.async_show_menu(
             step_id="reply_check", menu_options=MENU_REPLY_CHECK
         )
@@ -620,23 +669,33 @@ class FFAgentConfigFlow(
     async def async_step_reply_check_run(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Check the reply URL once. Only reached by choosing it in a menu.
+        """Check the reply URL once. Only reached by choosing it in the menu.
 
-        No result has this step ID, so reopening the dialog never sends anything.
+        Home Assistant accepts this step ID in every menu of the flow. So each display
+        of the menu with the warning allows one check: a second click waits for the
+        first check or, if it comes later, only shows its result. No result has this
+        step ID, so reopening the dialog never sends anything.
         """
-        if self._reply_target is None:
-            return self.async_abort(reason="unknown")
-        # An alarm may have started since the menu was shown.
-        if self._alarm_running():
-            return await self.async_step_reply_check_blocked()
-        try:
-            await async_check_reply_url(self.hass, self._reply_target)
-        except ReplyConnectionError:
-            return await self.async_step_reply_check_unreachable()
-        except ReplyCheckError as err:
-            self._check_status = err.status
-            return await self.async_step_reply_check_failed()
-        return await self.async_step_reply_check_passed()
+        if not self._check_running:
+            if not self._check_offered or self._reply_target is None:
+                if self._check_result is None:
+                    return self.async_abort(reason="unknown")
+                return await self._async_show_check_result()
+            self._check_offered = False
+            # An alarm may have started since the menu was shown.
+            if self._alarm_running():
+                return await self.async_step_reply_check_blocked()
+            self._check_task = self.hass.async_create_task(
+                self._async_check_reply_url(self._reply_target),
+                "ff_agent check of the reply URL",
+            )
+        task = self._check_task
+        assert task is not None
+        # The task belongs to all callers: a cancelled one must not cancel it.
+        await asyncio.wait([task])
+        if not task.cancelled():
+            task.result()
+        return await self._async_show_check_result()
 
     async def async_step_reply_check_passed(
         self, user_input: dict[str, Any] | None = None
@@ -668,6 +727,7 @@ class FFAgentConfigFlow(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Go back to the form with the last input of the user."""
+        await self._async_end_check()
         if self._reconfiguring:
             return await self.async_step_reconfigure()
         return await self.async_step_user()
@@ -676,6 +736,7 @@ class FFAgentConfigFlow(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Go on, after the check or without it."""
+        await self._async_end_check()
         if self._reconfiguring:
             return await self._async_reconfigure_source(
                 self._get_reconfigure_entry(), *self._reconfigure_choice

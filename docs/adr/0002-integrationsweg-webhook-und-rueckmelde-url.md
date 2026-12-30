@@ -124,12 +124,17 @@ Für die HA-APIs gilt der Stand von HA 2026.3.0 (Mindestversion laut `hacs.json`
   Nutzer). Bei offenem Einsatz ist jeder Aufruf der Rückmelde-URL eine echte Zu- oder Absage. Ist
   keiner offen, antwortet FF Agent mit „Updated MissionStatus: kein passender Einsatz aktiv“ [G].
   - Nach einer neuen Rückmelde-URL (Ersteinrichtung und Neukonfiguration) fragt das Menü
-    `reply_check`: „Jetzt prüfen“ oder „Ohne Prüfung fortfahren“, mit Warnung vor der echten
-    Absage. Ohne diese Wahl wird nie etwas gesendet, auch nicht beim Setup, Neustart oder erneuten
+    `reply_check`: „Ohne Prüfung fortfahren“ (zuerst) oder „Jetzt prüfen“, mit Warnung vor der
+    echten Absage. Ohne diese Wahl wird nie etwas gesendet, auch nicht beim Setup, Neustart oder erneuten
     Öffnen des Dialogs.
-  - Aufgerufen wird einmal `/reject` ohne Parameter, ohne Wiederholung. Weiterleitungen folgt die
-    Prüfung höchstens dreimal und nur zu `https` auf `ff-agent.com` und Subdomains, damit die UUID
-    keinen fremden Host erreicht.
+  - Aufgerufen wird einmal `/reject` ohne Parameter. Jede Anzeige des Menüs erlaubt genau eine
+    Prüfung: Ein Doppelklick wartet auf die laufende, ein verspäteter Klick zeigt nur ihr Ergebnis.
+    Erneut prüfen geht nur über das Menü mit der Warnung.
+  - aiohttp wiederholt ein GET von selbst, wenn die Verbindung vor der Antwort abbricht. Eine
+    Client-Middleware verhindert das für die Prüfung (nicht für die normale Rückmeldung).
+  - Weiterleitungen folgt die Prüfung höchstens dreimal und nur zu `https` auf `ff-agent.com` und
+    Subdomains, damit die UUID keinen fremden Host erreicht. Nie folgt sie zu einer schon
+    aufgerufenen Adresse oder zu einer, die auf `/accept` endet.
   - Bestanden ist sie nur, wenn die Antwort „kein passender Einsatz aktiv“ enthält. Der HTTP-Status
     zählt nicht, weil er für diesen Fall unbekannt ist [U]. Sonst kann der Nutzer die URL
     korrigieren, erneut prüfen oder fortfahren. Der Antworttext wird weder geloggt noch gespeichert.

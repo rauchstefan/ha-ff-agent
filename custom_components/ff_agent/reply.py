@@ -327,23 +327,62 @@ async def async_check_reply_url(hass: HomeAssistant, target: ReplyTarget) -> Non
     _LOGGER.debug("Check of the reply URL passed")
 
 
+async def _async_no_second_attempt(
+    request: aiohttp.ClientRequest, handler: aiohttp.ClientHandlerType
+) -> aiohttp.ClientResponse:
+    """Client middleware that keeps aiohttp from repeating a request.
+
+    aiohttp sends a GET again on its own if the connection breaks before the answer.
+    The first one may have arrived, so the repetition could be a second rejection.
+    aiohttp only repeats after the two errors caught here.
+    """
+    try:
+        return await handler(request)
+    except aiohttp.ClientConnectorError:
+        # No connection at all; aiohttp does not repeat this one.
+        raise
+    except (aiohttp.ClientOSError, aiohttp.ServerDisconnectedError) as err:
+        error_type = type(err).__name__
+    raise aiohttp.ClientConnectionError(error_type)
+
+
+def _may_follow(url: URL, visited: set[URL]) -> bool:
+    """Return whether the check may follow a redirect to this URL.
+
+    Another host must not get the reply ID. An address that was already called would be
+    a second rejection, and an accept URL would be an acceptance.
+    """
+    return (
+        len(visited) <= REPLY_CHECK_MAX_REDIRECTS
+        and is_ff_agent_url(url)
+        and _without_query(url) not in visited
+        and not url.path.rstrip("/").casefold().endswith(f"/{ReplyAction.ACCEPT.value}")
+    )
+
+
+def _without_query(url: URL) -> URL:
+    return url.with_query(None).with_fragment(None)
+
+
 async def _async_request_check(
     hass: HomeAssistant, target: ReplyTarget
 ) -> tuple[int, str]:
     """Return status and beginning of the answer; follow redirects within FF Agent.
 
-    Another host must not get the reply ID, so such a redirect is the final answer.
+    A redirect that must not be followed is the final answer.
     """
     session = async_get_clientsession(hass)
     url = URL(_reply_url(target.host, target.reply_id, ReplyAction.REJECT))
-    redirects = 0
+    visited: set[URL] = set()
     while True:
-        async with session.get(url, allow_redirects=False) as response:
+        visited.add(_without_query(url))
+        async with session.get(
+            url, allow_redirects=False, middlewares=(_async_no_second_attempt,)
+        ) as response:
             location = response.headers.get("Location")
             if 300 <= response.status < 400 and location:
                 url = url.join(URL(location))
-                redirects += 1
-                if redirects > REPLY_CHECK_MAX_REDIRECTS or not is_ff_agent_url(url):
+                if not _may_follow(url, visited):
                     return response.status, ""
                 continue
             body = bytearray()

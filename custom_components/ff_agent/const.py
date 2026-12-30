@@ -28,14 +28,16 @@ ALARM_SOURCES: Final = (SOURCE_WEBHOOK, SOURCE_NTFY)  # choice in the reconfigur
 
 # Menus of the config flow. The options are step IDs, the order is the display order
 # (menus have no preselection, so the recommended option comes first).
-MENU_REPLY_CHECK: Final = ["reply_check_run", "reply_check_done"]
+# The check of the reply URL can be a real rejection: it is never the first option, and
+# only the menu with the full warning (reply_check) offers it.
+MENU_REPLY_CHECK: Final = ["reply_check_done", "reply_check_run"]
 MENU_REPLY_CHECK_PASSED: Final = ["reply_check_done"]
 MENU_REPLY_CHECK_FAILED: Final = [
     "reply_check_edit",
-    "reply_check_run",
     "reply_check_done",
+    "reply_check",
 ]
-MENU_REPLY_CHECK_BLOCKED: Final = ["reply_check", "reply_check_done"]
+MENU_REPLY_CHECK_BLOCKED: Final = ["reply_check_done", "reply_check"]
 MENU_ALARM_SOURCE: Final = ["cloud", "no_cloud"]
 MENU_NO_CLOUD: Final = ["ntfy", "cloud", "own_address"]
 MENU_CLOUD_SETUP: Final = ["cloud", "ntfy", "webhook_anyway"]
