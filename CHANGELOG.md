@@ -5,6 +5,10 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+## [1.2.1] – 2026-12-30
+
+**Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
+
 ### Geändert
 
 - **Letzte Zusage mit Datum und Uhrzeit:** „Letzte Zusage via App und Home Assistant“ zeigt jetzt, wann du
@@ -554,7 +558,8 @@ Siehe README, Abschnitt „Bekannte Einschränkungen“. Die wichtigsten:
 - Belegt ist nur das Verkehrsmittel „Auto“.
 - Eine Antwort mit Status 2xx heißt nur „gesendet“, nicht sicher „verbucht“.
 
-[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.1
 [1.2.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.1.0
 [1.0.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.0.0

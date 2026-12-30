@@ -136,7 +136,7 @@ Du brauchst dafür kein Custom Repository.
 
 1. In Home Assistant *HACS* öffnen, zu *Integrationen* wechseln und oben nach „FF Agent“
    suchen.
-2. „FF Agent“ öffnen, die neueste Version (aktuell 1.2.0) wählen, herunterladen und
+2. „FF Agent“ öffnen, die neueste Version (aktuell 1.2.1) wählen, herunterladen und
    Home Assistant neu starten.
 3. Unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „FF Agent“ wählen.
 
@@ -1477,9 +1477,10 @@ Beispiel: Am 18.12. hast du in der App zugesagt, beim Alarm am 28.12. nicht. Der
 - FF Agent liefert keinen Status, nur den Kalendereintrag. Trägt deine Wehr die Teilnehmer erst nach dem
   Einsatz ein, erscheint er auch erst dann. Einträge, die mehr als 5 Minuten in der Zukunft liegen, zählen nicht.
 - **Absage:** Sagst du denselben Alarm über Home Assistant wieder ab, zählt die Zusage nicht mehr, und der
-  Sensor springt auf die davor. Steht der Einsatz weiter im Kalender, gilt der Kalender. Eine Absage in
-  der App erkennt Home Assistant daran, dass der Einsatz im Kalender stand und bei zwei Abrufen
-  nacheinander fehlt.
+  Sensor springt auf die davor. Steht der Einsatz weiter im Kalender, gilt der Kalender. Sagst du in
+  der App ab und verschwindet der Einsatz dadurch aus dem Kalender, springt der Sensor beim nächsten Abruf
+  zurück. Hast du diesem Einsatz auch über Home Assistant zugesagt, entfällt diese Zusage erst, wenn der
+  Einsatz im Kalender stand und danach bei zwei Abrufen nacheinander fehlt.
 - Nach einem Neustart bleibt der Wert erhalten. Zusagen über Home Assistant merkt sich die Integration nur
   mit eingerichtetem Kalender.
 - „Letzte Rückmeldung via Home Assistant“ zeigt dagegen nur, was Home Assistant selbst gesendet hat. Auch die
@@ -1755,7 +1756,7 @@ arrives as a push; nothing is polled for it. Only if you set up the
 store. You do not need a custom repository.
 
 1. In Home Assistant open *HACS*, go to *Integrations* and search for "FF Agent" at the top.
-2. Open "FF Agent", choose the latest version (currently 1.2.0), download it and restart
+2. Open "FF Agent", choose the latest version (currently 1.2.1), download it and restart
    Home Assistant.
 3. Under *Settings → Devices & services → Add integration* choose "FF Agent".
 
@@ -3056,8 +3057,9 @@ Example: you accepted in the app on 18 December, but not the alarm on 28 Decembe
   the mission, it shows up only then. Entries more than 5 minutes in the future do not count.
 - **Declining:** If you decline the same alarm through Home Assistant afterwards, the acceptance no longer
   counts and the sensor goes back to the one before. If the mission stays in the calendar, the calendar
-  decides. Home Assistant notices that you declined in the app when the mission was in the calendar and is
-  missing in two retrievals in a row.
+  decides. If you decline in the app and the mission leaves the calendar because of it, the sensor goes back at
+  the next retrieval. If you also accepted that mission through Home Assistant, that acceptance only stops
+  counting once the mission was in the calendar and is then missing in two retrievals in a row.
 - The value survives a restart. The integration only remembers acceptances through Home Assistant while a
   calendar is set up.
 - "Last reply via Home Assistant" on the other hand only shows what Home Assistant itself sent. The counters
