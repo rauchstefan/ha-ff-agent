@@ -219,3 +219,89 @@ async def test_replies_and_the_check_share_the_protected_session(
         hass, auto_cleanup=False, middlewares=(_async_no_second_attempt,)
     )
     assert aioclient_mock.call_count == 3
+
+
+# --- A real connection -----------------------
+
+
+def _answer(status: str, body: str, length: int | None = None) -> bytes:
+    declared = len(body.encode()) if length is None else length
+    head = f"HTTP/1.1 {status}\r\nContent-Length: {declared}\r\nConnection: close\r\n"
+    return f"{head}\r\n{body}".encode()
+
+
+@pytest.mark.usefixtures("socket_enabled")
+@pytest.mark.parametrize("stall", [True, False], ids=["timeout", "cut off"])
+@pytest.mark.parametrize("status", ["200 OK", "404 Not Found"])
+async def test_a_body_that_does_not_arrive_leaves_the_status(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    status: str,
+    stall: bool,
+) -> None:
+    """With real aiohttp errors: one request, and the status decides alone."""
+    received = 0
+    release = asyncio.Event()
+
+    async def _serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        nonlocal received
+        await reader.readuntil(b"\r\n\r\n")
+        received += 1
+        writer.write(_answer(status, "Updated", length=100))
+        await writer.drain()
+        if stall:
+            await release.wait()
+        writer.close()
+
+    await async_setup_entry(hass, mock_config_entry)
+    server = await asyncio.start_server(_serve, "127.0.0.1", 0)
+    url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}/"
+    async with server:
+        with (
+            patch("custom_components.ff_agent.reply._reply_url", return_value=url),
+            patch("custom_components.ff_agent.reply.REPLY_TIMEOUT_SECONDS", 0.5),
+        ):
+            if status.startswith("200"):
+                result = await async_send_reply(
+                    hass, mock_config_entry, ReplyAction.REJECT
+                )
+                assert (result.success, result.no_mission) == (True, False)
+            else:
+                with pytest.raises(HomeAssistantError) as error:
+                    await async_send_reply(hass, mock_config_entry, ReplyAction.REJECT)
+                assert error.value.translation_key == "reply_http_error"
+        release.set()
+    assert received == 1
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_the_answer_after_a_redirect_counts(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """A reply still follows redirects, and the final text is searched."""
+    paths: list[str] = []
+
+    async def _serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        request = await reader.readuntil(b"\r\n\r\n")
+        paths.append(request.split()[1].decode())
+        if paths[-1] == "/":
+            writer.write(
+                b"HTTP/1.1 302 Found\r\nLocation: /final\r\n"
+                b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+        else:
+            writer.write(_answer("200 OK", NO_MISSION))
+        await writer.drain()
+        writer.close()
+
+    await async_setup_entry(hass, mock_config_entry)
+    server = await asyncio.start_server(_serve, "127.0.0.1", 0)
+    url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}/"
+    async with server:
+        with (
+            patch("custom_components.ff_agent.reply._reply_url", return_value=url),
+            pytest.raises(HomeAssistantError) as error,
+        ):
+            await async_send_reply(hass, mock_config_entry, ReplyAction.REJECT)
+    assert error.value.translation_key == "reply_no_mission"
+    assert paths == ["/", "/final"]
