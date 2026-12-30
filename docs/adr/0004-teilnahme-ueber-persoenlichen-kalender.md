@@ -1,6 +1,7 @@
 # ADR 0004: Eigene Teilnahme über den persönlichen iCal-Kalender erkennen
 
-- **Status:** vorgeschlagen (Architekt, 2026-12-30). Ändert ADR 0002, Abschnitt 7
+- **Status:** angenommen (Nutzer, 2026-12-30, samt Speicherung der Alarmzeiten der letzten
+  14 Tage; vorgeschlagen vom Architekten am selben Tag). Ändert ADR 0002, Abschnitt 7
   („iCal-Feed: Ein eigener Abruf wird nicht gebaut“) und die zugehörige Alternative.
 - **Datum:** 2026-12-30
 - **TODO:** `261230-ical-zusagestatus`
