@@ -367,6 +367,8 @@ async def test_an_acceptance_that_was_taken_back_in_the_app(calendar: Calendar) 
     await calendar.set_up()
     await calendar.alarm()
     accepted = await calendar.reply(ReplyAction.ACCEPT)
+    # The planned retrievals are over, so the following ones are the only ones.
+    await calendar.wait(minutes=3)
     assert await calendar.retrieve(MISSION, OTHER) == accepted
     assert await calendar.retrieve(OTHER) == accepted
     assert await calendar.retrieve(OTHER) == OTHER_STATE
@@ -389,6 +391,29 @@ async def test_an_acceptance_survives_a_reload_and_a_restart(
 
     await calendar.reply(ReplyAction.REJECT)
     assert calendar.state.state == "unavailable"
+
+
+async def test_without_a_calendar_nothing_is_remembered(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, calendar: Calendar
+) -> None:
+    """Enabled by hand, the sensor stays unknown."""
+    mock_config_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{mock_config_entry.entry_id}_{KEY}",
+        config_entry=mock_config_entry,
+    ).entity_id
+    calendar.entry = mock_config_entry
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await calendar.finish()
+    await calendar.alarm()
+    await calendar.reply(ReplyAction.ACCEPT)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == "unknown"
+    assert mock_config_entry.runtime_data.store.calendar is None
 
 
 async def test_an_older_acceptance_does_not_hide_a_failure(calendar: Calendar) -> None:
