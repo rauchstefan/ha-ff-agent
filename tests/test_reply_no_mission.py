@@ -243,7 +243,9 @@ async def test_a_body_that_does_not_arrive_leaves_the_status(
     received = 0
     release = asyncio.Event()
 
-    async def _serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    async def _serve(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
         nonlocal received
         await reader.readuntil(b"\r\n\r\n")
         received += 1
@@ -281,7 +283,9 @@ async def test_the_answer_after_a_redirect_counts(
     """A reply still follows redirects, and the final text is searched."""
     paths: list[str] = []
 
-    async def _serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    async def _serve(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
         request = await reader.readuntil(b"\r\n\r\n")
         paths.append(request.split()[1].decode())
         if paths[-1] == "/":
