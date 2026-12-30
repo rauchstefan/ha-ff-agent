@@ -115,8 +115,8 @@ async def _submit(
 ) -> FlowResult:
     """Enter name and reply URL, then answer the step "reply_settings" if it comes.
 
-    The check of the reply URL is skipped, see test_reply_check.py. With ``settings=None`` the flow stops at that step. Fields of the location
-    follow-up steps in ``settings`` are sent to that step.
+    The check of the reply URL is skipped, see test_reply_check.py. With
+    ``settings=None`` the flow stops at that step. Fields of the location follow-up steps in ``settings`` are sent to that step.
     """
     result = await hass.config_entries.flow.async_configure(
         flow_id, {CONF_NAME: name, CONF_REPLY_URL: reply_url}

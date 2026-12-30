@@ -1,9 +1,9 @@
 """Config flow, reconfigure flow and options flow for the FF Agent integration.
 
-The config flow first asks for the reply URL and offers to check it, then asks for what is sent with an acceptance
-(transport and location source, step "reply_settings"), then how the alarm reaches Home
-Assistant (ADR 0003): through Home Assistant Cloud or an own internet address (a
-webhook), or through the free service ntfy. Each path is a guide with numbered steps,
+The config flow first asks for the reply URL and offers to check it, then asks for what
+is sent with an acceptance (transport and location source, step "reply_settings"), then
+how the alarm reaches Home Assistant (ADR 0003): through Home Assistant Cloud or an own
+internet address (a webhook), or through the free service ntfy. Each path is a guide with numbered steps,
 and the user can switch between the paths at any time.
 """
 

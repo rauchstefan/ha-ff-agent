@@ -268,6 +268,8 @@ async def test_no_check_during_an_alarm(
         alarm.async_handle_alarm(dt_util.utcnow())
         assert alarm.active
     else:
+        # No test time is set up in this entry.
+        alarm._can_simulate_test = lambda: True
         alarm.async_simulate(scheduled_test=True)
         assert alarm.test_active
 

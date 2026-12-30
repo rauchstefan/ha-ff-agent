@@ -7,8 +7,8 @@ anything that contains the URL, the ID or the query:
 - aiohttp exceptions contain the URL. Only the name of their class is kept, and the
   errors raised from here are raised without the original exception (``from None``),
   so no traceback can show it either.
-- The response body of a reply is neither read nor logged. Success means an HTTP status 2xx; FF
-  Agent may answer 200 even if it did not record the reply (assumption A7).
+- The response body of a reply is neither read nor logged. Success means an HTTP status
+  2xx; FF Agent may answer 200 even if it did not record the reply (assumption A7).
 
 The check of the reply URL (async_check_reply_url) is the exception: it searches the
 body for one sentence and forgets it. It sends a real rejection if a mission is open,
