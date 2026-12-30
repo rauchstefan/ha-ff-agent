@@ -129,6 +129,20 @@
           "alarm_source": "If you switch, the setup guides you step by step. Afterwards delete the old webhook in FF Agent.",
           "regenerate_webhook": "Creates a new address for FF Agent: a new webhook address and a new token for the direct way, a new topic for ntfy. The old address stops working; you have to enter the new one in FF Agent. Useful if the address has become known."
         }
+      },
+      "reauth_confirm": {
+        "title": "FF Agent: Access to the mission calendar",
+        "description": "FF Agent refuses the access to the calendar of **{title}**. Alarms and replies keep working. The access may have been renewed or turned off; the address can change as well.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. Enter the address, user name and password of the basic authentication here.\n\nThe credentials are secret. If you no longer need the calendar, remove it under \"Configure\" > \"Mission calendar\".\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "data": {
+          "calendar_url": "Address of the calendar",
+          "calendar_username": "User name",
+          "calendar_password": "Password"
+        },
+        "data_description": {
+          "calendar_url": "The address contains /app2/ical/. If it already contains the user name and the password, you can leave both fields empty.",
+          "calendar_username": "The user name of the basic authentication from FF Agent.",
+          "calendar_password": "The password of the basic authentication from FF Agent. After an error you have to enter it again."
+        }
       }
     },
     "error": {
@@ -138,7 +152,13 @@
       "ntfy_not_set_up": "The ntfy integration is not set up yet. Set it up first (step 1 of the previous dialog) and then try again.",
       "ntfy_entity_not_found": "No ntfy subscription with this topic found. Check step 2 and try again after a few seconds, or choose the entity yourself.",
       "ntfy_entity_invalid": "This entity is not an enabled event entity of the ntfy integration. Choose the entity of an ntfy topic.",
-      "ntfy_entity_in_use": "This ntfy entity is already used by another FF Agent entry. Every person needs their own topic."
+      "ntfy_entity_in_use": "This ntfy entity is already used by another FF Agent entry. Every person needs their own topic.",
+      "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier.",
+      "calendar_credentials_missing": "The user name or the password is missing or invalid. A user name contains no colon.",
+      "calendar_auth_failed": "FF Agent refuses the access. Check the address, user name and password and that \"Zugriff aktiviert\" is on.",
+      "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later.",
+      "calendar_invalid": "The answer is not a complete calendar. Check the address and try again.",
+      "calendar_in_use": "Another FF Agent entry already uses this calendar. Every person needs their own."
     },
     "abort": {
       "already_in_progress": "Setup for this mission reply URL is already in progress.",
@@ -149,7 +169,8 @@
       "reconfigure_successful_local": "**Saved. Accepting and declining work, but alarms do not arrive yet.** Your Home Assistant is only reachable in your home network (`{webhook_url}`), and FF Agent is on the internet.\n\nThis is how you add the alarm later:\n\n1. Set up [Home Assistant Cloud]({cloud_url}) (called Home Assistant Link from December 2026) or enter your own internet address.\n2. Open \"Reconfigure\" of this entry again and save. You then get the address and the settings for FF Agent.\n\nOr choose the free way through ntfy under \"Reconfigure\".\n\nIf you used ntfy before, delete the webhook with the ntfy address in FF Agent. Only create the new webhook once you have the new address.\n\nThe integration is reloaded; an alarm that is active at that moment is reset.",
       "reconfigure_successful_ntfy_topic_unknown": "The alarm now comes through ntfy. The integration cannot read the topic of the chosen ntfy entity, so it shows no address. In FF Agent (web UI > Automation > Personal webhooks) enter method GET and as URL the service URL of your ntfy subscription followed by /TOPIC/trigger (TOPIC is the subscribed topic). Leave basic authentication, headers, content and query parameters empty.\n\nDelete a previous webhook that points directly at Home Assistant in FF Agent; it no longer works.\n\nThe integration is reloaded; an alarm that is active at that moment is reset.",
       "reconfigure_successful_ntfy": "The alarm now comes through ntfy. If you created the webhook in FF Agent as shown in the guide (step 3), there is nothing left to do; check it with a test alarm.\n\nDelete a previous webhook with an older address (directly to Home Assistant or an old ntfy topic) in FF Agent; it no longer works.\n\nThe integration is reloaded; an alarm that is active at that moment is reset.",
-      "reconfigure_successful_ntfy_other_address": "The alarm now comes through ntfy. **Note: The address differs from the previous dialog**, because the chosen entity uses another topic or another ntfy server. Enter this address in FF Agent (web UI > Automation > Personal webhooks): method GET, URL `{ntfy_publish_url}`, basic authentication, headers, content and query parameters empty.\n\nDelete a previous webhook with an older address (directly to Home Assistant or an old ntfy topic) in FF Agent; it no longer works.\n\nThe URL contains your secret topic. Enter it only in FF Agent.\n\nThe integration is reloaded; an alarm that is active at that moment is reset."
+      "reconfigure_successful_ntfy_other_address": "The alarm now comes through ntfy. **Note: The address differs from the previous dialog**, because the chosen entity uses another topic or another ntfy server. Enter this address in FF Agent (web UI > Automation > Personal webhooks): method GET, URL `{ntfy_publish_url}`, basic authentication, headers, content and query parameters empty.\n\nDelete a previous webhook with an older address (directly to Home Assistant or an old ntfy topic) in FF Agent; it no longer works.\n\nThe URL contains your secret topic. Enter it only in FF Agent.\n\nThe integration is reloaded; an alarm that is active at that moment is reset.",
+      "reauth_successful": "The credentials of the mission calendar are saved."
     },
     "create_entry": {
       "cloud": "Done: Home Assistant is reachable through Home Assistant Cloud. Now just set up FF Agent:\n\n1. Open FF Agent in the browser: web UI > Automation > Personal webhooks > Add webhook.\n2. Type: Alarm, Webhook type: Generic webhook.\n3. Method: POST.\n4. URL: `{webhook_url}`\n5. Active: on; also for test alarms: on (for testing; automations then also run for test alarms); also for info alarms: off; schedule enabled: off.\n6. Leave basic authentication, content and query parameters empty, save.\n7. Check with a test alarm: \"Mission active\" turns on in Home Assistant.\n\nThe URL is a secret. Enter it only in FF Agent.",
@@ -168,7 +189,8 @@
         "description": "What do you want to set up?",
         "menu_options": {
           "settings": "General settings",
-          "test_schedules": "Regular tests"
+          "test_schedules": "Regular tests",
+          "calendar": "Mission calendar"
         }
       },
       "settings": {
@@ -285,13 +307,61 @@
       "delete_schedule": {
         "title": "FF Agent: Delete a time",
         "description": "Delete **{schedule}**? Alarms at this time then count as a real mission.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**"
+      },
+      "calendar": {
+        "title": "FF Agent: Mission calendar",
+        "description": "The mission calendar is set up. What do you want to do?",
+        "menu_options": {
+          "calendar_setup": "Replace the credentials",
+          "calendar_remove": "Remove the calendar"
+        }
+      },
+      "calendar_setup": {
+        "title": "FF Agent: Mission calendar",
+        "description": "With your personal calendar Home Assistant recognizes which missions you take part in, even if you accept in the FF Agent app.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. Enter the address, user name and password of the basic authentication here.\n\nThe settings apply to all devices that subscribed to this calendar. If missions are missing completely, you may need the permission \"Einsatzhistorie ansehen\" (view mission history) in FF Agent. The credentials are secret. Home Assistant only reads the calendar. In the next step you check the result.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**",
+        "data": {
+          "calendar_url": "Address of the calendar",
+          "calendar_username": "User name",
+          "calendar_password": "Password"
+        },
+        "data_description": {
+          "calendar_url": "The address contains /app2/ical/. If it already contains the user name and the password, you can leave both fields empty.",
+          "calendar_username": "The user name of the basic authentication from FF Agent.",
+          "calendar_password": "The password of the basic authentication from FF Agent. After an error you have to enter it again."
+        }
+      },
+      "calendar_confirm": {
+        "title": "FF Agent: Check the missions",
+        "description": "The retrieval works. The calendar contains **{count}** missions, the last one on **{last}**.\n\n**Did you take part in all of them?** If not, turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" in FF Agent and go back.",
+        "menu_options": {
+          "calendar_save": "Yes, save",
+          "calendar_setup": "No, go back"
+        }
+      },
+      "calendar_confirm_empty": {
+        "title": "FF Agent: No missions found",
+        "description": "The retrieval works, but the calendar contains no mission. That is fine if you have not taken part in any yet.\n\nOtherwise check in FF Agent that \"nur anstehende/aktive Einsätze\" is off and that you have the permission \"Einsatzhistorie ansehen\". Save anyway?",
+        "menu_options": {
+          "calendar_save": "Yes, save",
+          "calendar_setup": "No, go back"
+        }
+      },
+      "calendar_remove": {
+        "title": "FF Agent: Remove the calendar",
+        "description": "Home Assistant then no longer retrieves the calendar and deletes the stored credentials. Nothing changes in FF Agent.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.**"
       }
     },
     "error": {
       "invalid_latitude": "The latitude must be between -90 and 90.",
       "invalid_longitude": "The longitude must be between -180 and 180.",
       "test_calls_required": "Enter how many calls count as a test, or turn off \"Treat further alarms in the time window as a real mission\".",
-      "test_calls_without_limit": "This number only works with the switch \"Treat further alarms in the time window as a real mission\". Turn it on or delete the number."
+      "test_calls_without_limit": "This number only works with the switch \"Treat further alarms in the time window as a real mission\". Turn it on or delete the number.",
+      "invalid_calendar_url": "This is not a valid calendar address. It starts with https and contains /app2/ical/ and your identifier.",
+      "calendar_credentials_missing": "The user name or the password is missing or invalid. A user name contains no colon.",
+      "calendar_auth_failed": "FF Agent refuses the access. Check the address, user name and password and that \"Zugriff aktiviert\" is on.",
+      "calendar_unreachable": "The calendar cannot be reached at the moment. Try again later.",
+      "calendar_invalid": "The answer is not a complete calendar. Check the address and try again.",
+      "calendar_in_use": "Another FF Agent entry already uses this calendar. Every person needs their own."
     }
   },
   "entity": {

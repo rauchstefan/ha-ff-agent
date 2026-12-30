@@ -61,3 +61,15 @@ WEEKLY: Final[dict[str, Any]] = {
 OTHER_DAY: Final[dict[str, Any]] = {**WEEKLY, "weekday": "mon"}
 # The start of a window of WEEKLY, 19:00 in Berlin.
 TEST_START: Final = datetime(2026, 10, 14, 17, 0, tzinfo=UTC)
+
+# The personal calendar: an invented address and invented credentials.
+CALENDAR_ID: Final = "calendar-id-placeholder"
+CALENDAR_URL: Final = f"https://api.ff-agent.com/app2/ical/{CALENDAR_ID}"
+OTHER_CALENDAR_URL: Final = f"{CALENDAR_URL}-other"
+CALENDAR_USERNAME: Final = "calendar-user-placeholder"
+CALENDAR_PASSWORD: Final = "calendar-pässword-placeholder"
+CALENDAR_DATA: Final = {
+    "calendar_url": CALENDAR_URL,
+    "calendar_username": CALENDAR_USERNAME,
+    "calendar_password": CALENDAR_PASSWORD,
+}

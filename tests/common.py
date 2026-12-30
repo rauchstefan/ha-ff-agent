@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .const import (
+    CALENDAR_DATA,
     CLOUDHOOK_URL,
     NTFY_ENTITY_ID,
     NTFY_SERVER,
@@ -153,14 +154,39 @@ def entry_with_schedules(
 async def open_options(
     hass: HomeAssistant, entry: MockConfigEntry, step: str
 ) -> FlowResult:
-    """Open the options of an entry and choose one of the two menu items."""
+    """Open the options of an entry and choose one of the menu items."""
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.MENU
     assert result["step_id"] == "init"
-    assert result["menu_options"] == ["settings", "test_schedules"]
+    assert result["menu_options"] == ["settings", "test_schedules", "calendar"]
     return await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": step}
     )
+
+
+def entry_with_calendar(entry: MockConfigEntry) -> MockConfigEntry:
+    """Return a copy of the entry (not added yet) with a personal calendar."""
+    return MockConfigEntry(
+        domain=entry.domain,
+        minor_version=entry.minor_version,
+        title=entry.title,
+        unique_id=entry.unique_id,
+        data={**entry.data, **CALENDAR_DATA},
+        options=dict(entry.options),
+    )
+
+
+def make_feed(*events: str) -> str:
+    """Return an invented calendar; an event is given as its lines."""
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//invented//test//EN"]
+    for number, event in enumerate(events):
+        lines += ["BEGIN:VEVENT", f"UID:invented-{number}", event, "END:VEVENT"]
+    return "\r\n".join([*lines, "END:VCALENDAR", ""])
+
+
+def mission(start: str, title: str = "Invented keyword, Invented street 1") -> str:
+    """Return the lines of a mission in the calendar."""
+    return f"DTSTART:{start}\r\nSUMMARY:E: {title}"
 
 
 def add_ntfy_entry(

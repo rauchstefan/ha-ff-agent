@@ -2,9 +2,10 @@
 
 Secrets (reply ID, webhook ID, cloudhook URL, token, ntfy topic, the registry UUID
 and the entity ID of the ntfy entity), the title, the location entity and the manual
-coordinates are redacted (the chosen location source is not). Of the last webhook
-call and the last ntfy message only the shape is available, of the last reply only
-the outcome: no address, no coordinates.
+coordinates are redacted (the chosen location source is not), and so are the address
+and the credentials of the calendar, of which only numbers are shown. Of the last
+webhook call and the last ntfy message only the shape is available, of the last reply
+only the outcome: no address, no coordinates.
 """
 
 from __future__ import annotations
@@ -147,6 +148,13 @@ def _ntfy(
     return result
 
 
+def _calendar(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
+    """Return the state of the calendar retrieval; None without a calendar."""
+    if runtime_data is None or runtime_data.calendar is None:
+        return None
+    return runtime_data.calendar.as_diagnostics()
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: FFAgentConfigEntry
 ) -> dict[str, Any]:
@@ -165,4 +173,5 @@ async def async_get_config_entry_diagnostics(
         "stats": _stats(alarm),
         "alarm": _alarm(runtime_data),
         "reply": _reply(runtime_data),
+        "calendar": _calendar(runtime_data),
     }
