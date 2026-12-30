@@ -20,6 +20,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.models import ReplyAction
+from custom_components.ff_agent.reply import async_get_reply_session
 
 from .common import async_setup_entry, entry_with_schedules
 from .const import (
