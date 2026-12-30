@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – new-pr-95f36c – Rückmeldung ohne offenen Einsatz (#49)
+- **Nutzer-Auftrag:** „Ja, umsetzen“.
+- **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).
+- **Erledigt:** #49 gemergt: „kein passender Einsatz aktiv“ ist ein eigenes Ergebnis, keine Zusage; keine aiohttp-Zweitsendung; Dublettenprüfung vor dem Speichern.
+- **Offen / Übergabe:** Nie gegen echtes FF Agent getestet. Redirect-Härtung (261017-reply-redirects) offen.
+- **Für die nächste Session:** Eine Middleware je Request ersetzt die von HA (Redirect-Schutz); deshalb eigene Session in reply.py.
+
 ## 2026-12-30 – new-pr-95f36c – Zugriffstest Rückmelde-URL (#48)
 - **Nutzer-Auftrag:** „einen Access Check einführen für alle URLs, die man von FF-Agent konfiguriert“.
 - **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).

@@ -725,7 +725,7 @@ Gemeinsame Angaben für alle sechs Schritte:
   Repo-Grundgerüst.
 
 ### 261230-rueckmelde-ohne-einsatz – Rückmeldung ohne offenen Einsatz nicht als Erfolg werten
-- **Status:** offen
+- **Status:** erledigt (2026-12-30, rauchstefan/ha-ff-agent#49)
 - **Priorität:** mittel
 - **Rolle(n):** entwickler, tester, reviewer
 - **Beschreibung:** Laut Nutzer antwortet FF Agent ohne offenen Einsatz „Updated MissionStatus: kein passender Einsatz aktiv“. Die Integration wertet jede 2xx-Antwort vermutlich als erfolgreiche Zu-/Absage. Zu prüfen: Text erkennen und als eigenes Ergebnis melden. Außerdem offen (Review K2, #48): vor dem Speichern der Neukonfiguration die Dublettenprüfung wiederholen.
