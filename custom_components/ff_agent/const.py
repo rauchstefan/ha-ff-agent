@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Final
 
 from homeassistant.const import CONF_WEBHOOK_ID
@@ -143,7 +144,27 @@ KEY_ACCEPTED_TOTAL: Final = "accepted_total"
 KEY_ACCEPTED_PERIOD: Final = "accepted_{period}"
 
 # Menus of the options flow; the options are step IDs in display order.
-MENU_OPTIONS: Final = ["settings", "test_schedules"]
+MENU_OPTIONS: Final = ["settings", "test_schedules", "calendar"]
+MENU_CALENDAR: Final = ["calendar_setup", "calendar_remove"]
+MENU_CALENDAR_CONFIRM: Final = ["calendar_save", "calendar_setup"]
+
+# The personal calendar (ADR 0004): optional, all three values or none, all secret.
+CONF_CALENDAR_URL: Final = "calendar_url"  # without a query
+CONF_CALENDAR_USERNAME: Final = "calendar_username"
+CONF_CALENDAR_PASSWORD: Final = "calendar_password"
+CALENDAR_KEYS: Final = (
+    CONF_CALENDAR_URL,
+    CONF_CALENDAR_USERNAME,
+    CONF_CALENDAR_PASSWORD,
+)
+CALENDAR_TIMEOUT_SECONDS: Final = 20
+CALENDAR_MAX_BYTES: Final = 5 * 1024 * 1024
+CALENDAR_IDLE_INTERVAL: Final = timedelta(hours=6)
+# Limits for the pause that the server asks for with "Retry-After".
+CALENDAR_MIN_RETRY_AFTER_SECONDS: Final = 60
+CALENDAR_MAX_RETRY_AFTER_SECONDS: Final = 86400
+# The kind of a calendar entry is in front of the first colon of its title.
+CALENDAR_MISSION_PREFIX: Final = "E"
 
 TOKEN_HEADER: Final = "X-FF-Agent-Token"
 ISSUE_TOKEN_REJECTED: Final = "webhook_token_rejected_{entry_id}"
@@ -243,6 +264,7 @@ TO_REDACT: Final = {
     CONF_CLOUDHOOK_URL,
     "webhook_url",
     CONF_HEADER_TOKEN,
+    *CALENDAR_KEYS,
     "unique_id",
     "title",
     CONF_LOCATION_ENTITY,

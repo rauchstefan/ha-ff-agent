@@ -1481,6 +1481,7 @@ def test_every_step_text_has_its_placeholders_in_the_flow() -> None:
         "token",
         "ntfy_topic",
         "ntfy_publish_url",
+        "title",  # reauth_confirm, see test_calendar_flow
     }
     for language in ("en", "de"):
         texts = json.loads((TRANSLATIONS / f"{language}.json").read_text("utf-8"))

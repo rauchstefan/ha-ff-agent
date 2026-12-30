@@ -28,9 +28,12 @@ from custom_components.ff_agent.models import ReplyAction
 from custom_components.ff_agent.reply import async_send_reply
 from custom_components.ff_agent.reply_url import reply_unique_id
 
-from .common import fire_ntfy
+from .common import entry_with_calendar, fire_ntfy, make_feed, mission
 from .const import (
     ACCEPT_URL,
+    CALENDAR_DATA,
+    CALENDAR_ID,
+    CALENDAR_URL,
     CLOUDHOOK_URL,
     HEADER_TOKEN,
     INTERNAL_URL,
@@ -530,3 +533,53 @@ async def test_diagnostics_of_the_ntfy_mode_with_a_disabled_entity(
     assert (ntfy["entity_found"], ntfy["entity_platform_ok"]) == (True, True)
     assert (ntfy["entity_disabled"], ntfy["entity_available"]) == (True, False)
     assert "running" not in ntfy
+
+
+# --- The personal calendar --------------------------------------------------------
+
+
+async def test_diagnostics_without_a_calendar(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Without a calendar there is no block, loaded or not."""
+    await _setup(hass, mock_config_entry)
+    result = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+    assert result["calendar"] is None
+
+
+async def test_diagnostics_of_the_calendar(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Numbers only: no credentials, no content and no time of a mission."""
+    freezer.move_to("2026-10-17 12:00:00+00:00")
+    aioclient_mock.get(
+        CALENDAR_URL,
+        text=make_feed(
+            mission("20261014T170000Z", BODY_VALUE),
+            mission("20261014", BODY_VALUE),
+            "DTSTART:20261015T170000Z\r\nSUMMARY:Ü: Invented training",
+        ),
+    )
+    entry = entry_with_calendar(mock_config_entry)
+    await _setup(hass, entry)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert result["calendar"] == {
+        "last_success": "2026-10-17T12:00:00+00:00",
+        "last_error": None,
+        "auth_failed": False,
+        "update_interval_minutes": 360,
+        "events_total": 3,
+        "missions": 1,
+        "skipped": 1,
+    }
+    data = result["entry"]["data"]
+    assert {data[key] for key in CALENDAR_DATA} == {REDACTED}
+    dumped = json.dumps(result, ensure_ascii=False)
+    for secret in (*CALENDAR_DATA.values(), CALENDAR_ID, BODY_VALUE, "2026-10-14"):
+        assert secret not in dumped

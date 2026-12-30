@@ -18,10 +18,13 @@ from custom_components.ff_agent.const import (
     FREQUENCIES,
     LOCATION_SOURCES,
     MENU_ALARM_SOURCE,
+    MENU_CALENDAR,
+    MENU_CALENDAR_CONFIRM,
     MENU_CLOUD_NOT_CONNECTED,
     MENU_CLOUD_SETUP,
     MENU_NO_CLOUD,
     MENU_NTFY,
+    MENU_OPTIONS,
     SCHEDULE_SLOTS,
     SIMULATE_KINDS,
     TRANSPORT_API_VALUES,
@@ -923,3 +926,54 @@ def test_simulated_alarm_is_never_called_a_test_alarm(
     dumped = json.dumps(simulation, ensure_ascii=False)
     assert word.lower() in dumped.lower()
     assert forbidden.lower() not in dumped.lower()
+
+
+# --- The personal calendar (ADR 0004) -----------------------
+
+
+@pytest.mark.parametrize(
+    ("language", "reload_hint", "keep_working"),
+    [
+        ("en", "Saving reloads the integration", "keep working"),
+        ("de", "Speichern lädt die Integration neu", "funktionieren weiter"),
+    ],
+)
+def test_calendar_dialogs_are_complete(
+    language: str, reload_hint: str, keep_working: str
+) -> None:
+    """Both flows explain the two settings; menus, fields and errors have texts."""
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    options = texts["options"]["step"]
+    reauth = texts["config"]["step"]["reauth_confirm"]
+    fields = {"calendar_url", "calendar_username", "calendar_password"}
+    for step in (options["calendar_setup"], reauth):
+        for setting in (
+            "nur meine Einsätze anzeigen (Teilnehmer)",
+            "nur anstehende/aktive Einsätze",
+        ):
+            assert setting in step["description"]
+        assert reload_hint in step["description"]
+        assert set(step["data"]) == fields
+        assert set(step["data_description"]) == fields
+    assert reload_hint in options["calendar_remove"]["description"]
+    assert keep_working in reauth["description"]
+    assert "{title}" in reauth["description"]
+    assert texts["config"]["abort"]["reauth_successful"]
+
+    assert list(options["init"]["menu_options"]) == MENU_OPTIONS
+    assert list(options["calendar"]["menu_options"]) == MENU_CALENDAR
+    for step in ("calendar_confirm", "calendar_confirm_empty"):
+        assert list(options[step]["menu_options"]) == MENU_CALENDAR_CONFIRM
+    confirm = options["calendar_confirm"]["description"]
+    assert set(re.findall(r"\{(\w+)\}", confirm)) == {"count", "last"}
+
+    errors = {
+        "invalid_calendar_url",
+        "calendar_credentials_missing",
+        "calendar_auth_failed",
+        "calendar_unreachable",
+        "calendar_invalid",
+        "calendar_in_use",
+    }
+    for flow in ("config", "options"):
+        assert errors <= set(texts[flow]["error"])

@@ -36,6 +36,15 @@ Reihenfolge wie unten. Die Features teilen sich `const.py`, Übersetzungen, READ
 CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und reviewer. Ein
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
+### 261230-ical-zusagestatus – Zusagestatus über den persönlichen Kalender
+- **Status:** in Arbeit (claude/ff-agent-status-query-4561d2, 2026-12-30); PR 1 rauchstefan/ha-ff-agent#44, PR 2 und 3 offen; Plan docs/plaene/261230-ical-zusagestatus.md
+- **Vor dem nächsten Release:** PR 2 oder mindestens die Doku nachziehen (README „kein eigener Kalenderabruf“, docs/architektur.md, docs/quality-scale.md, CHANGELOG).
+- **Priorität:** mittel
+- **Rolle(n):** architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Wunsch des Nutzers: Die Integration ruft den persönlichen iCal-Kalender selbst ab und erkennt so auch Zusagen aus der App. In FF Agent muss „nur meine Einsätze anzeigen (Teilnehmer)“ angehakt sein. Vor dem Design `scripts/ical_probe.ps1` gegen den echten Feed laufen lassen (beide Anmeldearten, anonymisierte Ausgabe).
+- **Offen zu klären:** Zählt eine Zusage als Teilnahme? Wie schnell erscheint der Einsatz? Welche Felder hat er? Was passiert bei Absage? Berechtigung „Einsatzhistorie ansehen“ nötig (Hinweis in der Oberfläche). Es gibt nur einen persönlichen Kalender je Person, der Haken wirkt auch auf bestehende Abos.
+- **Definition of Done:** Testergebnis in docs/recherche/ (ohne Zugangsdaten und Einsatzdaten), ADR und Plan, danach Umsetzung.
+
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
 - **Priorität:** niedrig

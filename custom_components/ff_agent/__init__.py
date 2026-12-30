@@ -16,6 +16,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .alarm import AlarmManager
 from .alarm_path import AlarmPathMonitor
+from .calendar_feed import calendar_access
 from .const import (
     CONF_ALARM_SOURCE,
     CONF_CLOUDHOOK,
@@ -40,6 +41,7 @@ from .const import (
     SOURCE_WEBHOOK,
     WEBHOOK_ALLOWED_METHODS,
 )
+from .coordinator import CalendarCoordinator
 from .entry_store import EntryStore, async_get_entry_store, async_remove_entry_store
 from .models import FFAgentConfigEntry, FFAgentData, NtfySubscription
 from .ntfy_source import (
@@ -283,7 +285,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
     entry.async_on_unload(path.async_stop)
     entry.runtime_data.path = path
 
+    calendar: CalendarCoordinator | None = None
+    if (access := calendar_access(entry.data)) is not None:
+        calendar = CalendarCoordinator(hass, entry, access)
+        # The coordinator only goes on as long as it has a listener. This one keeps it
+        # running, whatever the user does with the entities.
+        entry.async_on_unload(calendar.async_add_listener(lambda: None))
+        entry.runtime_data.calendar = calendar
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    if calendar is not None:
+        # In the background and never async_config_entry_first_refresh(): a slow or
+        # failing calendar must not keep the alarm from working.
+        entry.async_create_background_task(
+            hass, calendar.async_refresh(), "ff_agent calendar first refresh"
+        )
     return True
 
 

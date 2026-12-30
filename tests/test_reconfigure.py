@@ -52,9 +52,13 @@ from .common import (
     add_ntfy_entity,
     add_ntfy_entry,
     async_setup_entry,
+    entry_with_calendar,
+    make_feed,
     patch_cloud,
 )
 from .const import (
+    CALENDAR_DATA,
+    CALENDAR_URL,
     CLOUDHOOK_URL,
     EXTERNAL_URL,
     HEADER_TOKEN,
@@ -1124,3 +1128,44 @@ async def test_webhook_to_ntfy_without_the_ntfy_integration(
     key = next(key for key in result["data_schema"].schema if key == "ntfy_entity")
     assert key.description is None
     assert dict(mock_config_entry.data) == data
+
+
+async def test_the_calendar_survives_every_change(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A new reply URL and another alarm source keep the access to the calendar."""
+    aioclient_mock.get(CALENDAR_URL, text=make_feed())
+    entry = entry_with_calendar(mock_config_entry)
+
+    def stored() -> dict[str, Any]:
+        return {key: entry.data.get(key) for key in CALENDAR_DATA}
+
+    with patch_cloud(hass):
+        await async_setup_entry(hass, entry)
+
+        result = await _start(hass, entry)
+        result = await _submit(
+            hass,
+            result["flow_id"],
+            {CONF_REPLY_URL: OTHER_REPLY_URL, CONF_ALARM_SOURCE: "webhook"},
+        )
+        assert result["type"] is FlowResultType.ABORT
+        assert entry.data[CONF_REPLY_ID] == OTHER_REPLY_ID
+        assert stored() == CALENDAR_DATA
+
+        result = await _start(hass, entry)
+        result = await _submit(hass, result["flow_id"], {CONF_ALARM_SOURCE: "ntfy"})
+        _subscribe(hass, result["description_placeholders"]["ntfy_topic"])
+        result = await _choose(hass, result["flow_id"], "ntfy_find")
+        assert entry.data[CONF_ALARM_SOURCE] == "ntfy"
+        assert stored() == CALENDAR_DATA
+
+        result = await _start(hass, entry)
+        await _submit(hass, result["flow_id"], {CONF_ALARM_SOURCE: "webhook"})
+        assert entry.data[CONF_ALARM_SOURCE] == "webhook"
+        assert stored() == CALENDAR_DATA
+
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.runtime_data.calendar is not None

@@ -44,11 +44,28 @@ from homeassistant.helpers.selector import (
     TimeSelector,
 )
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
 from .alarm import clamp_reset_minutes
+from .calendar_feed import (
+    CalendarAccess,
+    CalendarAuthError,
+    CalendarClient,
+    CalendarError,
+    CalendarFeed,
+    CalendarFormatError,
+    InvalidCalendarUrl,
+    MissingCalendarCredentials,
+    calendar_access,
+    parse_calendar_input,
+)
 from .const import (
     ALARM_SOURCES,
+    CALENDAR_KEYS,
     CONF_ALARM_SOURCE,
+    CONF_CALENDAR_PASSWORD,
+    CONF_CALENDAR_URL,
+    CONF_CALENDAR_USERNAME,
     CONF_CLOUDHOOK,
     CONF_CLOUDHOOK_URL,
     CONF_DEFAULT_TRANSPORT,
@@ -93,6 +110,8 @@ from .const import (
     MAX_RESET_MINUTES,
     MAX_TEST_CALLS,
     MENU_ALARM_SOURCE,
+    MENU_CALENDAR,
+    MENU_CALENDAR_CONFIRM,
     MENU_CLOUD_NOT_CONNECTED,
     MENU_CLOUD_SETUP,
     MENU_NO_CLOUD,
@@ -265,6 +284,21 @@ NTFY_ENTITY_SELECTOR = EntitySelector(
     EntitySelectorConfig(integration=NTFY_DOMAIN, domain="event")
 )
 
+# The address may contain the password, but it has to be readable while pasting it.
+CALENDAR_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_CALENDAR_URL): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.TEXT)
+        ),
+        vol.Optional(CONF_CALENDAR_USERNAME): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.TEXT)
+        ),
+        vol.Optional(CONF_CALENDAR_PASSWORD): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
+    }
+)
+
 # Kinds of a webhook URL that FF Agent cannot reach from the internet.
 UNREACHABLE_KINDS = (UrlKind.INTERNAL, UrlKind.PATH_ONLY)
 
@@ -394,7 +428,81 @@ class LocationStepsMixin:
         )
 
 
-class FFAgentConfigFlow(LocationStepsMixin, ConfigFlow, domain=DOMAIN):
+class CalendarStepsMixin:
+    """The form for the personal calendar, shared by the options and the reauth flow.
+
+    The mixin belongs in front of a flow handler. Stored values are never shown. After
+    a mistake the form keeps the address without its query and the user name, but not
+    the password.
+    """
+
+    # The checked access and its content, until the user saves it.
+    _calendar: CalendarAccess | None = None
+    _feed: CalendarFeed | None = None
+
+    async def _async_check_calendar(
+        self, entry: ConfigEntry, user_input: dict[str, Any]
+    ) -> dict[str, str]:
+        """Check the input with a trial retrieval; return the errors of the form."""
+        self._calendar = self._feed = None
+        try:
+            access = parse_calendar_input(
+                user_input[CONF_CALENDAR_URL],
+                user_input.get(CONF_CALENDAR_USERNAME),
+                user_input.get(CONF_CALENDAR_PASSWORD),
+            )
+        except InvalidCalendarUrl:
+            return {CONF_CALENDAR_URL: "invalid_calendar_url"}
+        except MissingCalendarCredentials:
+            return {"base": "calendar_credentials_missing"}
+        if any(
+            other.entry_id != entry.entry_id
+            and other.data.get(CONF_CALENDAR_URL) == access.url
+            for other in self.hass.config_entries.async_entries(DOMAIN)
+        ):
+            # Otherwise the missions of one person would count for another one.
+            return {CONF_CALENDAR_URL: "calendar_in_use"}
+
+        try:
+            feed = await CalendarClient(self.hass, access).async_fetch()
+        except CalendarAuthError:
+            return {"base": "calendar_auth_failed"}
+        except CalendarFormatError:
+            return {"base": "calendar_invalid"}
+        except CalendarError:
+            return {"base": "calendar_unreachable"}
+        self._calendar = access
+        self._feed = feed
+        return {}
+
+    @callback
+    def _async_show_calendar_form(
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        errors: dict[str, str],
+        placeholders: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
+        """Show the form with what may be kept of the last input."""
+        suggested: dict[str, str] = {}
+        if user_input is not None:
+            url = user_input[CONF_CALENDAR_URL].partition("?")[0]
+            if "@" not in url:  # a password in front of the host
+                suggested[CONF_CALENDAR_URL] = url
+            suggested[CONF_CALENDAR_USERNAME] = user_input.get(
+                CONF_CALENDAR_USERNAME, ""
+            )
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(CALENDAR_SCHEMA, suggested),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+
+class FFAgentConfigFlow(
+    CalendarStepsMixin, LocationStepsMixin, ConfigFlow, domain=DOMAIN
+):
     """Handle the config flow for FF Agent.
 
     One config entry stands for one person. The flow makes no request to FF Agent,
@@ -994,8 +1102,32 @@ class FFAgentConfigFlow(LocationStepsMixin, ConfigFlow, domain=DOMAIN):
             entry, unique_id=unique_id, data_updates=updates
         )
 
+    # --- New credentials of the calendar -----------------------
 
-class FFAgentOptionsFlow(LocationStepsMixin, OptionsFlowWithReload):
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """The calendar refused the access; alarm and replies go on meanwhile."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the address too: a renewed calendar may have a new one."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_check_calendar(entry, user_input)
+            if self._calendar is not None:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates=self._calendar.as_entry_data()
+                )
+        return self._async_show_calendar_form(
+            "reauth_confirm", user_input, errors, {"title": entry.title}
+        )
+
+
+class FFAgentOptionsFlow(CalendarStepsMixin, LocationStepsMixin, OptionsFlowWithReload):
     """Options of one entry. Saving reloads the entry and resets a running alarm."""
 
     def __init__(self) -> None:
@@ -1010,7 +1142,7 @@ class FFAgentOptionsFlow(LocationStepsMixin, OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Choose between the general settings and the regular test times."""
+        """Choose between the general settings, the test times and the calendar."""
         return self.async_show_menu(step_id="init", menu_options=MENU_OPTIONS)
 
     async def async_step_settings(
@@ -1264,6 +1396,85 @@ class FFAgentOptionsFlow(LocationStepsMixin, OptionsFlowWithReload):
             self.hass, self.hass.config.language, "selector", [DOMAIN]
         )
         return translations[f"component.{DOMAIN}.selector.{selector}.options.{option}"]
+
+    # --- The personal calendar ---
+
+    async def async_step_calendar(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Offer to replace or remove the calendar; without one ask for it."""
+        if calendar_access(self.config_entry.data) is None:
+            return await self.async_step_calendar_setup()
+        return self.async_show_menu(step_id="calendar", menu_options=MENU_CALENDAR)
+
+    async def async_step_calendar_setup(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the access and retrieve the calendar once."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_check_calendar(self.config_entry, user_input)
+            if not errors:
+                return await self.async_step_calendar_confirm()
+        return self._async_show_calendar_form("calendar_setup", user_input, errors)
+
+    async def async_step_calendar_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let the user check that the calendar only contains the own missions.
+
+        A missing filter cannot be recognized in the calendar (ADR 0004, 6.).
+        """
+        if self._feed is None or not self._feed.missions:
+            return await self.async_step_calendar_confirm_empty()
+        last = dt_util.as_local(self._feed.missions[-1])
+        return self.async_show_menu(
+            step_id="calendar_confirm",
+            menu_options=MENU_CALENDAR_CONFIRM,
+            description_placeholders={
+                "count": str(len(self._feed.missions)),
+                "last": last.strftime("%Y-%m-%d %H:%M"),
+            },
+        )
+
+    async def async_step_calendar_confirm_empty(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The calendar has no mission: point to the setting that hides old ones."""
+        return self.async_show_menu(
+            step_id="calendar_confirm_empty", menu_options=MENU_CALENDAR_CONFIRM
+        )
+
+    async def async_step_calendar_save(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Store the checked access."""
+        if self._calendar is None:
+            return await self.async_step_calendar_setup()
+        return self._async_store_calendar(self._calendar.as_entry_data())
+
+    async def async_step_calendar_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Remove the calendar after a confirmation."""
+        if user_input is not None:
+            return self._async_store_calendar({})
+        return self.async_show_form(
+            step_id="calendar_remove", data_schema=vol.Schema({})
+        )
+
+    @callback
+    def _async_store_calendar(self, values: dict[str, str]) -> ConfigFlowResult:
+        """Replace the access in the entry data and reload.
+
+        The credentials belong to the data, not to the options. The options stay the
+        same, so the flow does not reload the entry a second time.
+        """
+        entry = self.config_entry
+        kept = {k: v for k, v in entry.data.items() if k not in CALENDAR_KEYS}
+        self.hass.config_entries.async_update_entry(entry, data={**kept, **values})
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_create_entry(data=dict(entry.options))
 
     # --- General settings ---
 

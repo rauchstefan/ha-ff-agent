@@ -41,6 +41,24 @@ def _parse_uuid(value: str) -> str:
         raise InvalidReplyUrl from None
 
 
+def is_ff_agent_url(url: URL) -> bool:
+    """Return whether the URL uses https and a host of FF Agent.
+
+    Credentials in front of the host and another port are not allowed.
+    """
+    host = url.host
+    return (
+        url.scheme == "https"
+        and host is not None
+        and host.isascii()
+        and _LDH_HOST.fullmatch(host.lower()) is not None
+        and (host == REPLY_DOMAIN or host.endswith(f".{REPLY_DOMAIN}"))
+        and url.user is None
+        and url.password is None
+        and url.explicit_port in (None, 443)
+    )
+
+
 def parse_reply_input(value: str) -> ReplyTarget:
     """Extract host and reply ID from a mission reply URL or a bare UUID."""
     value = value.strip()
@@ -56,16 +74,7 @@ def parse_reply_input(value: str) -> ReplyTarget:
         raise InvalidReplyUrl from None
 
     host = url.host
-    if (
-        url.scheme != "https"
-        or host is None
-        or not host.isascii()
-        or _LDH_HOST.fullmatch(host.lower()) is None
-        or not (host == REPLY_DOMAIN or host.endswith(f".{REPLY_DOMAIN}"))
-        or url.user is not None
-        or url.password is not None
-        or url.explicit_port not in (None, 443)
-    ):
+    if host is None or not is_ff_agent_url(url):
         raise InvalidReplyUrl
 
     parts = list(url.parts)

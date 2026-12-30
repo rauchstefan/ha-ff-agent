@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 if TYPE_CHECKING:
     from .alarm import AlarmManager
     from .alarm_path import AlarmPathMonitor
+    from .coordinator import CalendarCoordinator
     from .entry_store import EntryStore
     from .ntfy_source import NtfyAlarmSource
     from .reply import ReplyClient
@@ -174,6 +175,8 @@ class FFAgentData:
     source: NtfyAlarmSource | None = None
     # None only until the setup has started it.
     path: AlarmPathMonitor | None = None
+    # The personal calendar; None if it is not set up.
+    calendar: CalendarCoordinator | None = None
 
 
 type FFAgentConfigEntry = ConfigEntry[FFAgentData]
