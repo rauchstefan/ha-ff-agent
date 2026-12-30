@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 12:45 – claude/github-google-search-visibility-cad28c – Projektseite
+- **Nutzer-Auftrag:** Warum findet Google unser Repo nicht? Danach: „Ja, Seite anlegen“.
+- **Delegiert:** entwickler (Standardmodell).
+- **Erledigt:** Befund: kein GitHub-Schalter, das Repo ist nur nicht im Google-Index. Projektseite (rauchstefan/ha-ff-agent#45), GitHub Pages (Quelle GitHub Actions) aktiviert, Deploy grün, Seite und Sitemap liefern 200.
+- **Offen / Übergabe:** Nutzer: Search Console anmelden. Homepage-Feld des Repos ist noch leer.
+- **Für die nächste Session:** Bei neuen Funktionen auch `site/index.html` nachziehen.
+
 ## 2026-12-30 – claude/alarm-counter-reset-update-e0ccee – Issue #43 Zähler-Reset
 - **Nutzer-Auftrag:** prüfen, ob die Zähler beim Update von a9e8635 auf 1.1.0 zurückgesetzt wurden; danach Issue schließen.
 - **Delegiert:** keine Fach-Agenten; Lesezugriff auf die Instanz durch die Session „PC-Stefan HA“ (auf Wunsch des Nutzers).
