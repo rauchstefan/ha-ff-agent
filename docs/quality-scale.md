@@ -53,7 +53,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `config-entry-unloading` | done | `async_unload_entry` und `async_remove_entry` in `__init__.py`, Webhook wird über `async_on_unload` abgemeldet; `tests/test_init.py`, `tests/test_webhook.py` (Aufruf nach Unload wirkungslos) |
 | `docs-configuration-parameters` | done | README, Abschnitte „Optionen“, „Geplante Probealarme“, „Einsatzkalender“ und „Neu konfigurieren“ |
 | `docs-installation-parameters` | done | README, Abschnitte „Einrichtung Schritt für Schritt“ und „Optionale Token-Absicherung“ |
-| `entity-unavailable` | done | „Letzter Einsatz zugesagt (App und Home Assistant)“ ist nach einem fehlgeschlagenen Abruf nicht verfügbar (`binary_sensor.py`, `tests/test_acceptance.py`). Alle übrigen Daten kommen per Push, es gibt keine Verbindung, deren Abbruch man erkennen könnte. Fehler der Buttons sind Action-Fehler, keine Nichtverfügbarkeit. Einen Ausfall des Alarmwegs, soweit Home Assistant ihn kennt, meldet „Alarmweg verbunden“ als „aus“ statt „nicht verfügbar“, damit Automationen darauf reagieren. |
+| `entity-unavailable` | done | „Letzte Zusage via App und Home Assistant“ ist nach einem fehlgeschlagenen Abruf nicht verfügbar (`binary_sensor.py`, `tests/test_acceptance.py`). Alle übrigen Daten kommen per Push, es gibt keine Verbindung, deren Abbruch man erkennen könnte. Fehler der Buttons sind Action-Fehler, keine Nichtverfügbarkeit. Einen Ausfall des Alarmwegs, soweit Home Assistant ihn kennt, meldet „Alarmweg verbunden“ als „aus“ statt „nicht verfügbar“, damit Automationen darauf reagieren. |
 | `integration-owner` | done | `codeowners` in `manifest.json` |
 | `log-when-unavailable` | done | Der `DataUpdateCoordinator` meldet Ausfall und Rückkehr des Kalenders je einmal, ohne Adresse (`coordinator.py`, `tests/test_calendar_coordinator.py`). Alle übrigen Daten kommen per Push; dort gibt es keine Verbindung, deren Ausfall zu melden wäre. |
 | `parallel-updates` | done | `PARALLEL_UPDATES = 0` in `binary_sensor.py`, `event.py`, `select.py`, `sensor.py`; `= 1` in `button.py` |
@@ -76,9 +76,9 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `docs-troubleshooting` | done | README, Abschnitt „Fehlerbehebung“ |
 | `docs-use-cases` | done | README, Abschnitt „Was die Integration tut und was nicht“ und Beispiele |
 | `dynamic-devices` | exempt | Ein festes Gerät je Eintrag |
-| `entity-category` | todo | Die Buttons „Einsatz testen“ und „Probealarm testen“ sowie die Sensoren für die Eingänge je Termin und „Alarmweg verbunden“ sind `diagnostic` (`button.py`, `sensor.py`, `binary_sensor.py`, `tests/test_button.py`, `tests/test_alarm_path.py`). Offen: Prüfen, ob „Letzte Rückmeldung (Home Assistant)“ als `diagnostic` eingestuft werden soll |
+| `entity-category` | todo | Die Buttons „Einsatz testen“ und „Probealarm testen“ sowie die Sensoren für die Eingänge je Termin und „Alarmweg verbunden“ sind `diagnostic` (`button.py`, `sensor.py`, `binary_sensor.py`, `tests/test_button.py`, `tests/test_alarm_path.py`). Offen: Prüfen, ob „Letzte Rückmeldung via Home Assistant“ als `diagnostic` eingestuft werden soll |
 | `entity-device-class` | done | `sensor.py`: `TIMESTAMP` und `ENUM`; `binary_sensor.py`: `CONNECTIVITY` („Alarmweg verbunden“) |
-| `entity-disabled-by-default` | done | Die acht Probealarm-Entitäten sind ohne passenden Termin deaktiviert und werden mit dem Termin aktiviert (`entity.py`, `_async_follow_function` in `__init__.py`, `architektur.md`); `tests/test_scheduled_tests.py`. „Letzter Einsatz zugesagt (App und Home Assistant)“ folgt ebenso dem Einsatzkalender (`tests/test_acceptance.py`). Alle übrigen Entitäten ändern sich selten und werden gebraucht. |
+| `entity-disabled-by-default` | done | Die acht Probealarm-Entitäten sind ohne passenden Termin deaktiviert und werden mit dem Termin aktiviert (`entity.py`, `_async_follow_function` in `__init__.py`, `architektur.md`); `tests/test_scheduled_tests.py`. „Letzte Zusage via App und Home Assistant“ folgt ebenso dem Einsatzkalender (`tests/test_acceptance.py`). Alle übrigen Entitäten ändern sich selten und werden gebraucht. |
 | `entity-translations` | done | `translation_key` je Entität, `translations/de.json` und `en.json`; `tests/test_metadata.py` (gleiche Schlüssel) |
 | `exception-translations` | done | Abschnitt `exceptions` in den Übersetzungen, genutzt in `reply.py` und `alarm.py` |
 | `icon-translations` | done | `icons.json` |
@@ -97,5 +97,5 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 ## Offene `todo`s
 
 - `reauthentication-flow` (Silber): für die Rückmelde-URL, nach Klärung von Annahme A7
-- `entity-category` (Gold): Einstufung von „Letzte Rückmeldung (Home Assistant)“ prüfen
+- `entity-category` (Gold): Einstufung von „Letzte Rückmeldung via Home Assistant“ prüfen
 - `strict-typing` (Platin): mypy-strict-Gate einführen

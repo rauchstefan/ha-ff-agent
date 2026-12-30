@@ -134,7 +134,7 @@ async def test_update_from_1_1_0(
 
     renamed = registry.async_get(before["sensor", "last_reply"])
     assert renamed is not None
-    assert renamed.original_name == "Last reply (Home Assistant)"
+    assert renamed.original_name == "Last reply via Home Assistant"
 
     def state(platform: str, name: str) -> str:
         current = hass.states.get(before[platform, name])

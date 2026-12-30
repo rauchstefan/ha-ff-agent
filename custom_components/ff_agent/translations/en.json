@@ -355,7 +355,7 @@
       },
       "calendar_setup": {
         "title": "FF Agent: Mission calendar",
-        "description": "With your personal calendar Home Assistant recognizes which missions you have accepted, even if you do that in the FF Agent app. The entity \"Last mission accepted (app and Home Assistant)\" shows it.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze anzeigen\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. **Use \"Integrierte Authentifizierung\" (integrated authentication), not \"Basis Authentifizierung\" (basic authentication):** Click the copy icon next to the URL there (arrow in the picture) and paste the address here.\n\n![Settings \"Persönlicher Kalender\" in FF Agent (German): boxes ticked as described, an arrow points to the copy icon at \"Integrierte Authentifizierung\"]({calendar_image_url})\n\nThe settings apply to all devices that subscribed to this calendar. If missions are missing completely, you may need the permission \"Einsatzhistorie ansehen\" (view mission history) in FF Agent. The address contains your password, do not share it. Home Assistant only reads the calendar. In the next step you check the result.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.** After the first setup Home Assistant reloads the integration once more about 30 seconds later.",
+        "description": "With your personal calendar Home Assistant recognizes which missions you have accepted, even if you do that in the FF Agent app. The entity \"Last acceptance via app and Home Assistant\" shows it.\n\n1. Open the FF Agent web UI, go to \"Kalenderabonnements\" > \"Persönlicher Kalender\" in your profile and turn on \"Zugriff aktiviert\".\n2. **Turn on \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions).** Without it, missions of others count as yours.\n3. **Leave \"nur anstehende/aktive Einsätze anzeigen\" (only upcoming/active missions) off.** Otherwise a closed mission looks like a rejection.\n4. **Use \"Integrierte Authentifizierung\" (integrated authentication), not \"Basis Authentifizierung\" (basic authentication):** Click the copy icon next to the URL there (arrow in the picture) and paste the address here.\n\n![Settings \"Persönlicher Kalender\" in FF Agent (German): boxes ticked as described, an arrow points to the copy icon at \"Integrierte Authentifizierung\"]({calendar_image_url})\n\nThe settings apply to all devices that subscribed to this calendar. If missions are missing completely, you may need the permission \"Einsatzhistorie ansehen\" (view mission history) in FF Agent. The address contains your password, do not share it. Home Assistant only reads the calendar. In the next step you check the result.\n\n**Saving reloads the integration; an alarm that is active at that moment is reset.** After the first setup Home Assistant reloads the integration once more about 30 seconds later.",
         "data": {
           "calendar_url": "Address of the calendar"
         },
@@ -406,7 +406,7 @@
         "name": "Scheduled test active"
       },
       "last_mission_accepted": {
-        "name": "Last mission accepted (app and Home Assistant)"
+        "name": "Last acceptance via app and Home Assistant"
       },
       "alarm_path_connected": {
         "name": "Alarm path connected",
@@ -520,7 +520,7 @@
         "name": "Last alarm"
       },
       "last_reply": {
-        "name": "Last reply (Home Assistant)",
+        "name": "Last reply via Home Assistant",
         "state": {
           "accepted": "Accepted",
           "rejected": "Declined",
@@ -706,11 +706,11 @@
     },
     "new_feature_calendar": {
       "title": "FF Agent: The mission calendar can now be set up",
-      "description": "\"{title}\" can show whether you accepted the last mission, also through the FF Agent app. For this you have to enter your personal calendar from FF Agent once. Without a calendar \"Last mission accepted (app and Home Assistant)\" stays disabled; everything else works as before.\n\nHow to do it: Settings > Devices & services > FF Agent > \"Configure\" (gear) at \"{title}\" > \"Mission calendar\". The dialog explains which address you need.\n\nThis hint disappears as soon as the calendar is set up. If you do not need this, choose \"Ignore\"."
+      "description": "\"{title}\" can show whether you accepted the last mission, also through the FF Agent app. For this you have to enter your personal calendar from FF Agent once. Without a calendar \"Last acceptance via app and Home Assistant\" stays disabled; everything else works as before.\n\nHow to do it: Settings > Devices & services > FF Agent > \"Configure\" (gear) at \"{title}\" > \"Mission calendar\". The dialog explains which address you need.\n\nThis hint disappears as soon as the calendar is set up. If you do not need this, choose \"Ignore\"."
     },
     "calendar_filter": {
       "title": "FF Agent: Missions of others in the mission calendar",
-      "description": "Several older missions have been added to the mission calendar of \"{title}\". Probably \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions) is no longer on in FF Agent; missions of others then count as yours. Until this is solved \"Last mission accepted (app and Home Assistant)\" stays unknown. Alarms and replies keep working.\n\nTurn the setting on again in FF Agent (profile > \"Kalenderabonnements\" > \"Persönlicher Kalender\"). This hint disappears with the next retrieval in which the number fits again.\n\nIf these really are your missions, set up the calendar again under \"Configure > Mission calendar > Replace the address\" and confirm them."
+      "description": "Several older missions have been added to the mission calendar of \"{title}\". Probably \"nur meine Einsätze anzeigen (Teilnehmer)\" (only my missions) is no longer on in FF Agent; missions of others then count as yours. Until this is solved \"Last acceptance via app and Home Assistant\" stays unknown. Alarms and replies keep working.\n\nTurn the setting on again in FF Agent (profile > \"Kalenderabonnements\" > \"Persönlicher Kalender\"). This hint disappears with the next retrieval in which the number fits again.\n\nIf these really are your missions, set up the calendar again under \"Configure > Mission calendar > Replace the address\" and confirm them."
     },
     "webhook_token_rejected": {
       "title": "FF Agent webhook call rejected",
