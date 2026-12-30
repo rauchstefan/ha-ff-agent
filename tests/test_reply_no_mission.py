@@ -149,15 +149,19 @@ async def test_an_unreadable_text_leaves_the_status(
     """The reply arrived, so a broken text is no failure."""
     caplog.set_level(logging.DEBUG)
 
+    class _BrokenResponse(AiohttpClientMockResponse):
+        @property
+        def content(self) -> Mock:
+            return Mock(iter_chunked=Mock(side_effect=error))
+
     async def _broken(method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
-        response = AiohttpClientMockResponse(method, url)
-        response.content.set_exception(error)
-        return response
+        return _BrokenResponse(method, url)
 
     aioclient_mock.get(ACCEPT_URL, side_effect=_broken)
     await async_setup_entry(hass, mock_config_entry)
     result = await async_send_reply(hass, mock_config_entry, ReplyAction.ACCEPT)
     assert result.success
+    assert "The answer could not be read" in caplog.text
     assert MARKER not in caplog.text
 
 
