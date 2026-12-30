@@ -167,6 +167,11 @@ der HACS-Suche erscheint, oder wenn du eine andere Version willst, etwa eine Vor
 > Browser hart neu laden (Strg+F5, am Mac Cmd+Umschalt+R). In der Companion-App die App neu
 > starten bzw. den Frontend-Cache in den App-Einstellungen leeren. Sonst zeigen Dialoge der
 > Integration unter Umständen keinen oder alten Text.
+>
+> **Neue Funktion zum Einrichten?** Bringt ein Update eine Funktion mit, die du erst einrichten
+> musst, steht danach unter *Einstellungen → System → Reparaturen* ein Hinweis mit dem Weg dorthin,
+> zum Beispiel für den Einsatzkalender. Er verschwindet, sobald die Funktion eingerichtet ist.
+> Brauchst du sie nicht, wähle „Ignorieren“. Nach einer Neueinrichtung kommt kein solcher Hinweis.
 
 ## Wie kommt der Alarm an?
 
@@ -1757,6 +1762,11 @@ HACS search for you, or if you want a different version, such as a pre-release.
 > the browser (Ctrl+F5, on a Mac Cmd+Shift+R). In the companion app, restart the app or clear
 > the frontend cache in the app settings. Otherwise the dialogs of the integration may show
 > no text or old text.
+>
+> **A new function to set up?** If an update brings a function that you have to set up first, a hint
+> under *Settings → System → Repairs* shows you the way, for example for the mission calendar. It
+> disappears as soon as the function is set up. If you do not need it, choose "Ignore". There is no
+> such hint after a new setup.
 
 ## How does the alarm arrive?
 

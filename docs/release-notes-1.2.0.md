@@ -1,6 +1,6 @@
 Zusage-Anzeige über den persönlichen Einsatzkalender, Prüfung der Rückmelde-URL und klarere Antworten von FF Agent.
 
-**Update:** Nach dem Update Home Assistant neu starten.
+**Update:** Nach dem Update Home Assistant neu starten. Danach zeigen Hinweise unter *Einstellungen → System → Reparaturen*, was du neu einrichten kannst: den Einsatzkalender und, falls noch nicht geschehen, die regelmäßigen Probealarme aus 1.1.0. Brauchst du etwas davon nicht, wähle „Ignorieren“.
 
 ### Neu
 
@@ -24,7 +24,7 @@ Alle Details: [CHANGELOG](https://github.com/rauchstefan/ha-ff-agent/blob/v1.2.0
 
 Mission calendar for showing whether you accepted the last mission, a check of the mission reply URL and clearer answers from FF Agent.
 
-**Update:** After updating, restart Home Assistant.
+**Update:** After updating, restart Home Assistant. Hints under *Settings → System → Repairs* then show what you can set up: the mission calendar and, if you have not done so yet, the regular tests from 1.1.0. If you do not need one of them, choose "Ignore".
 
 #### New
 

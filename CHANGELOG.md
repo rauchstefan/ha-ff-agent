@@ -11,6 +11,13 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ### Neu
 
+- **Hinweis auf neue Funktionen:** Bringt ein Update eine Funktion mit, die du erst einrichten musst, zeigt
+  Home Assistant unter „Reparaturen“ einen Hinweis mit dem Weg dorthin. Nach diesem Update gilt das für den
+  Einsatzkalender und die regelmäßigen Probealarme (seit 1.1.0), wenn du sie noch nicht eingerichtet hast. Der
+  Hinweis verschwindet nach dem Einrichten und lässt sich ignorieren. / **Hint about new functions:** If an
+  update brings a function that you have to set up first, Home Assistant shows a hint with the way there under
+  "Repairs". After this update this applies to the mission calendar and the regular tests (since 1.1.0) if you
+  have not set them up yet. The hint disappears after the setup and can be ignored.
 - **Letzter Einsatz zugesagt, auch über die App:** Der neue Binary-Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“
   zeigt, ob du dem letzten Einsatz zugesagt hast, egal auf welchem Weg. Dafür liest Home
   Assistant auf Wunsch deinen persönlichen Kalender aus FF Agent („Konfigurieren“ > „Einsatzkalender“).
