@@ -10,12 +10,12 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 - **Letzter Einsatz zugesagt, auch über die App:** Der neue Binary-Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“
   zeigt, ob du dem letzten Einsatz zugesagt hast, egal auf welchem Weg. Dafür liest Home
   Assistant auf Wunsch deinen persönlichen Kalender aus FF Agent („Konfigurieren“ > „Einsatzkalender“).
-  Mit Kalender speichert Home Assistant die Alarmzeiten der letzten 14 Tage. Die Zähler „Zugesagte
+  Mit Kalender speichert Home Assistant die Alarmzeiten der letzten 14 Tage, mindestens die letzte. Die Zähler „Zugesagte
   Einsätze“ zählen weiter nur Zusagen über Home Assistant. / **Last mission accepted, also through the
   app:** The new binary sensor "Last mission accepted (app and Home Assistant)" shows whether you accepted the last
   mission, no matter how. For this, Home Assistant reads your personal calendar from FF Agent if you set it
   up ("Configure" > "Mission calendar"). With a calendar, Home Assistant stores the alarm times of the last
-  14 days. The counters "Accepted missions" keep counting only replies through Home Assistant.
+  14 days, at least the latest one. The counters "Accepted missions" keep counting only replies through Home Assistant.
 - **Rückmelde-URL prüfen:** Bei der Einrichtung und nach einer neuen Rückmelde-URL unter „Neu
   konfigurieren“ kann Home Assistant auf Wunsch testen, ob FF Agent unter dieser Adresse wie erwartet
   antwortet. **Prüfe nur, wenn für dich kein Einsatz offen ist, sonst sendet die Prüfung eine echte

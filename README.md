@@ -1466,7 +1466,8 @@ einmal. Unter demselben Menüpunkt ersetzt du die Adresse oder entfernst den Kal
 | sonst | alle 6 Stunden |
 
 Dazu kommt ein Abruf 30 Sekunden nach jeder Zusage oder Absage, die FF Agent von Home Assistant
-angenommen hat. Sofort abrufen kannst du mit der Action `homeassistant.update_entity`.
+angenommen hat. Sofort abrufen kannst du mit der Action `homeassistant.update_entity`,
+außer FF Agent hat um eine Pause gebeten oder den Zugriff abgelehnt.
 
 **Alternative: Remote Calendar.** Willst du deine Einsätze als Kalender in Home Assistant sehen, binde
 die Adresse zusätzlich über die Core-Integration **Remote Calendar** ein (Aktualisierung alle 24 Stunden).
@@ -1576,7 +1577,9 @@ Zahl der Einsätze, den letzten Fehler und je Alarm, ob sein Einsatz gefunden wu
 
 **Reparatur-Meldung „Fremde Einsätze im Einsatzkalender“:** Im Kalender sind mehrere ältere Einsätze neu
 dazugekommen. Schalte in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ wieder ein. Sind es
-wirklich deine Einsätze, richte den Kalender noch einmal ein und bestätige sie.
+wirklich deine Einsätze, richte den Kalender noch einmal ein und bestätige sie. Das kann vorkommen, wenn
+„nur anstehende/aktive Einsätze anzeigen“ kurz eingeschaltet war und deine älteren Einsätze danach
+zurückkommen.
 
 **Home Assistant verlangt eine neue Anmeldung für den Einsatzkalender:** FF Agent hat den Zugriff
 abgelehnt. Kopiere die URL der „Integrierten Authentifizierung“ neu und füge sie ein. Alarme und
@@ -3011,7 +3014,8 @@ same menu item lets you replace the address or remove the calendar.
 | otherwise | every 6 hours |
 
 There is one more retrieval 30 seconds after every reply that FF Agent took from Home Assistant. The action
-`homeassistant.update_entity` retrieves the calendar right away.
+`homeassistant.update_entity` retrieves the calendar right away, unless FF Agent asked for a pause or
+refused the access.
 
 **Alternative: Remote Calendar.** If you want to see your missions as a calendar in Home Assistant, add the
 address to the core integration **Remote Calendar** as well (refreshes every 24 hours). The sensor above
@@ -3115,7 +3119,8 @@ missions, the last error and for each alarm whether its mission was found.
 
 **Repair notice "Missions of others in the mission calendar":** Several older missions have been added to
 the calendar. Turn on "nur meine Einsätze anzeigen (Teilnehmer)" again in FF Agent. If these really are
-your missions, set up the calendar once more and confirm them.
+your missions, set up the calendar once more and confirm them. This can happen if "nur anstehende/aktive
+Einsätze anzeigen" was on for a short time and your older missions come back afterwards.
 
 **Home Assistant asks for new credentials for the mission calendar:** FF Agent refused the access. Copy the
 URL of the "Integrierte Authentifizierung" again and paste it. Alarms and replies keep working.

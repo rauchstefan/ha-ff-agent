@@ -55,7 +55,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | `docs-installation-parameters` | done | README, Abschnitte „Einrichtung Schritt für Schritt“ und „Optionale Token-Absicherung“ |
 | `entity-unavailable` | done | „Letzter Einsatz zugesagt (App und Home Assistant)“ ist nach einem fehlgeschlagenen Abruf nicht verfügbar (`binary_sensor.py`, `tests/test_acceptance.py`). Alle übrigen Daten kommen per Push, es gibt keine Verbindung, deren Abbruch man erkennen könnte. Fehler der Buttons sind Action-Fehler, keine Nichtverfügbarkeit. Einen Ausfall des Alarmwegs, soweit Home Assistant ihn kennt, meldet „Alarmweg verbunden“ als „aus“ statt „nicht verfügbar“, damit Automationen darauf reagieren. |
 | `integration-owner` | done | `codeowners` in `manifest.json` |
-| `log-when-unavailable` | done | Der `DataUpdateCoordinator` meldet Ausfall und Rückkehr des Kalenders je einmal, ohne Adresse (`coordinator.py`, `tests/test_calendar_coordinator.py`). Sonst Push, keine Verbindung. |
+| `log-when-unavailable` | done | Der `DataUpdateCoordinator` meldet Ausfall und Rückkehr des Kalenders je einmal, ohne Adresse (`coordinator.py`, `tests/test_calendar_coordinator.py`). Alle übrigen Daten kommen per Push; dort gibt es keine Verbindung, deren Ausfall zu melden wäre. |
 | `parallel-updates` | done | `PARALLEL_UPDATES = 0` in `binary_sensor.py`, `event.py`, `select.py`, `sensor.py`; `= 1` in `button.py` |
 | `reauthentication-flow` | todo | Für den Einsatzkalender erfüllt (`config_flow.py`, `tests/test_calendar_flow.py`). Für die Rückmelde-URL zurückgestellt, bis bekannt ist, wie FF Agent eine ungültige UUID beantwortet (Annahme A7, ADR 0002). Bis dahin ersetzt *Neu konfigurieren* den Ablauf. |
 | `test-coverage` | done | Gate `--cov-fail-under=95` in `pyproject.toml`, Stand 2026-10-17: 100 % |
@@ -91,7 +91,7 @@ Status: `done` (erfüllt, mit Beleg), `exempt` (nicht zutreffend, mit Begründun
 | Regel | Status | Beleg bzw. Begründung |
 |---|---|---|
 | `async-dependency` | exempt | Keine Abhängigkeiten |
-| `inject-websession` | done | `reply.py` nutzt `async_create_clientsession` (eigene Session wegen der Middleware, ADR 0002 Abschnitt 6), `calendar_feed.py` für den Einsatzkalender |
+| `inject-websession` | done | `reply.py` nutzt `async_create_clientsession` (eigene Session wegen der Middleware, ADR 0002 Abschnitt 6), `calendar_feed.py` nutzt für den Einsatzkalender `async_get_clientsession` |
 | `strict-typing` | todo | Kein mypy-strict-Gate |
 
 ## Offene `todo`s
