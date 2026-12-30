@@ -178,6 +178,14 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
     Einzelfall.
 - **Definition of Done:** Zugriff eingerichtet und dokumentiert, oder bewusst verworfen.
 
+### 261230-sitemap-pruefen – Sitemap in der Search Console nachsehen
+- **Status:** offen (fällig ab 2027-01-06)
+- **Priorität:** niedrig
+- **Rolle(n):** projektleiter, Nutzer (nur er hat Zugriff auf die Search Console)
+- **Beschreibung:** Am 2026-12-30 stand `sitemap.xml` auf „Konnte nicht abgerufen werden“; die Seite selbst ist indexiert. Nutzer unter „Sitemaps“ nachsehen lassen.
+- **Definition of Done:** Status ist „Erfolgreich“, oder bewusst als unerheblich geschlossen.
+- **Verweise:** `site/sitemap.xml`, rauchstefan/ha-ff-agent#45
+
 ## Erledigt
 
 ### 261230-pages – Projektseite über GitHub Pages
