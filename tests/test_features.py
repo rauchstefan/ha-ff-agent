@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import (
@@ -183,6 +185,49 @@ async def test_a_future_function_needs_only_an_item(
     monkeypatch.setattr(features, "FEATURES", (*FEATURES, future))
     await async_setup_entry(hass, entry)
     assert _hints(hass, entry) == ["future"]
+
+
+async def test_an_error_never_stops_the_entry(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_config_entry: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Neither its setup nor its removal; only the type of the error is logged."""
+
+    def _broken(entry: ConfigEntry[Any]) -> bool:
+        """Fail with a text that must not be logged."""
+        raise ValueError("invented secret")
+
+    monkeypatch.setattr(features, "FEATURES", (Feature("broken", _broken),))
+    entry = mock_config_entry
+    await async_setup_entry(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert "Updating the hints about new functions failed (ValueError)" in caplog.text
+
+    with patch.object(
+        features.ir, "async_delete_issue", side_effect=ValueError("invented secret")
+    ) as delete:
+        features.async_delete_feature_issues(hass, entry)
+    delete.assert_called_once()
+    assert "Deleting the hints about new functions failed (ValueError)" in caplog.text
+    assert "invented secret" not in caplog.text
+
+
+@pytest.mark.parametrize("stored", [None, 5, "calendar"])
+async def test_broken_known_functions(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, stored: Any
+) -> None:
+    """An invalid value counts as "knows nothing"."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        minor_version=2,
+        data={**mock_config_entry.data, "known_features": stored},
+        options=dict(mock_config_entry.options),
+    )
+    await async_setup_entry(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert _hints(hass, entry) == all_feature_keys()
 
 
 @pytest.mark.parametrize("language", ["de", "en"])

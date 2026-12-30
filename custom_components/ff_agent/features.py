@@ -11,6 +11,7 @@ belong here, not optional checks or changed texts.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Final
@@ -27,6 +28,8 @@ from .const import (
     ISSUE_NEW_FEATURE,
     URL_INTEGRATION,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -63,8 +66,22 @@ def async_update_feature_issues(hass: HomeAssistant, entry: ConfigEntry[Any]) ->
 
     A function that is set up becomes known. So its hint does not come back when the
     user deletes the setup later.
+
+    A hint is never worth an alarm: no error leaves this function.
     """
-    known: list[str] = list(entry.data.get(CONF_KNOWN_FEATURES, ()))
+    try:
+        _async_update_issues(hass, entry)
+    except Exception as err:
+        _LOGGER.warning(
+            "Updating the hints about new functions failed (%s)", type(err).__name__
+        )
+
+
+@callback
+def _async_update_issues(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
+    """Create or delete the hints and store what became known."""
+    stored = entry.data.get(CONF_KNOWN_FEATURES)
+    known: list[str] = list(stored) if isinstance(stored, list) else []
     before = len(known)
     for feature in FEATURES:
         if feature.key not in known and feature.is_set_up(entry):
@@ -93,6 +110,11 @@ def async_update_feature_issues(hass: HomeAssistant, entry: ConfigEntry[Any]) ->
 
 @callback
 def async_delete_feature_issues(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
-    """Delete the hints of a removed entry."""
-    for feature in FEATURES:
-        ir.async_delete_issue(hass, DOMAIN, _issue_id(feature, entry))
+    """Delete the hints of a removed entry; an error does not stop the removal."""
+    try:
+        for feature in FEATURES:
+            ir.async_delete_issue(hass, DOMAIN, _issue_id(feature, entry))
+    except Exception as err:
+        _LOGGER.warning(
+            "Deleting the hints about new functions failed (%s)", type(err).__name__
+        )

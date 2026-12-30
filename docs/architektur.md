@@ -407,6 +407,8 @@ der Rückmelde-URL) und geänderte Texte bekommen keinen Hinweis.
   kehrt nicht zurück, wenn der Nutzer die Einrichtung später löscht.
 - **Ignorieren:** Home Assistant merkt sich das im Issue, auch über Neustarts. Deshalb wird ein offener Hinweis
   beim Setup nie gelöscht, nur erneut angelegt. Beim Entfernen des Eintrags werden alle gelöscht.
+- **Alarm geht vor:** Ein Fehler in den Hinweisen bricht weder Setup noch Entfernen ab. Geloggt wird nur der
+  Fehlertyp. Ein ungültiges `known_features` zählt als leer.
 
 ## Selbst ausgelöste Tests
 
