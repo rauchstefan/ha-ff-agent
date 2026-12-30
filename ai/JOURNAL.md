@@ -18,6 +18,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Nur integrierte Anmeldung
+- **Nutzer-Auftrag:** „Lass uns nur die integrierte authentifizierung anbieten“.
+- **Delegiert:** entwickler, tester (sonnet), reviewer.
+- **Erledigt:** rauchstefan/ha-ff-agent#46 gemergt (ein Adressfeld; Abruf weiter mit Basis-Authentifizierung).
+- **Offen / Übergabe:** PR 2 (noch nicht beauftragt). Annahme K10 (Kodierung in der Adresse) ungeprüft.
+
 ## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Kalenderabruf (PR 1)
 - **Nutzer-Auftrag:** ADR 0004 annehmen und umsetzen.
 - **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle).

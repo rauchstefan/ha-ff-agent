@@ -37,7 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261230-ical-zusagestatus – Zusagestatus über den persönlichen Kalender
-- **Status:** in Arbeit (claude/ff-agent-status-query-4561d2, 2026-12-30); PR 1 rauchstefan/ha-ff-agent#44, PR 2 und 3 offen; Plan docs/plaene/261230-ical-zusagestatus.md
+- **Status:** in Arbeit (claude/ff-agent-status-query-4561d2, 2026-12-30); PR 1 rauchstefan/ha-ff-agent#44, Ein-Feld-Einrichtung #46, PR 2 und 3 offen; Plan docs/plaene/261230-ical-zusagestatus.md
 - **Vor dem nächsten Release:** PR 2 oder mindestens die Doku nachziehen (README „kein eigener Kalenderabruf“, docs/architektur.md, docs/quality-scale.md, CHANGELOG).
 - **Priorität:** mittel
 - **Rolle(n):** architekt, entwickler, tester, reviewer, doku
