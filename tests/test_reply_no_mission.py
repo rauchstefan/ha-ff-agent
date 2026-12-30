@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncGenerator
 from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock, patch
 
@@ -274,6 +275,83 @@ async def test_a_body_that_does_not_arrive_leaves_the_status(
                 assert error.value.translation_key == "reply_http_error"
         release.set()
     assert received == 1
+
+
+@pytest.mark.usefixtures("socket_enabled")
+@pytest.mark.parametrize("stall", [True, False], ids=["timeout", "cut off"])
+@pytest.mark.parametrize("checked", [False, True], ids=["reply", "check"])
+async def test_the_sentence_counts_before_the_body_breaks_off(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, stall: bool, checked: bool
+) -> None:
+    """The search ends with the sentence and does not wait for the rest."""
+    release = asyncio.Event()
+
+    async def _serve(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        await reader.readuntil(b"\r\n\r\n")
+        # The sentence arrives in two parts.
+        writer.write(_answer("200 OK", NO_MISSION[:-5], length=1000))
+        await writer.drain()
+        await asyncio.sleep(0.05)
+        writer.write(NO_MISSION[-5:].encode())
+        await writer.drain()
+        if stall:
+            await release.wait()
+        else:
+            await asyncio.sleep(0.05)
+        writer.close()
+
+    await async_setup_entry(hass, mock_config_entry)
+    server = await asyncio.start_server(_serve, "127.0.0.1", 0)
+    url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}/"
+    async with server:
+        with patch("custom_components.ff_agent.reply._reply_url", return_value=url):
+            async with asyncio.timeout(5):
+                if checked:
+                    target = ReplyTarget("www.ff-agent.com", REPLY_ID)
+                    await async_check_reply_url(hass, target)
+                else:
+                    with pytest.raises(HomeAssistantError) as error:
+                        await async_send_reply(
+                            hass, mock_config_entry, ReplyAction.REJECT
+                        )
+                    assert error.value.translation_key == "reply_no_mission"
+        release.set()
+
+
+@pytest.mark.parametrize("error", [TimeoutError(), aiohttp.ClientPayloadError(MARKER)])
+@pytest.mark.parametrize("found", [True, False])
+async def test_the_text_before_an_error_is_searched(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    error: Exception,
+    found: bool,
+) -> None:
+    """A part with the sentence decides, any other part leaves the status."""
+
+    async def _chunks(_size: int) -> AsyncGenerator[bytes]:
+        yield (NO_MISSION if found else "Updated MissionStatus").encode()
+        raise error
+
+    class _BrokenResponse(AiohttpClientMockResponse):
+        @property
+        def content(self) -> Mock:
+            return Mock(iter_chunked=_chunks)
+
+    async def _broken(method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
+        return _BrokenResponse(method, url)
+
+    aioclient_mock.get(ACCEPT_URL, side_effect=_broken)
+    await async_setup_entry(hass, mock_config_entry)
+    if found:
+        with pytest.raises(HomeAssistantError) as raised:
+            await async_send_reply(hass, mock_config_entry, ReplyAction.ACCEPT)
+        assert raised.value.translation_key == "reply_no_mission"
+    else:
+        result = await async_send_reply(hass, mock_config_entry, ReplyAction.ACCEPT)
+        assert result.success
 
 
 @pytest.mark.usefixtures("socket_enabled")

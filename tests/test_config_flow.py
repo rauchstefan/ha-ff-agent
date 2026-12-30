@@ -1517,3 +1517,39 @@ async def test_ntfy_entity_with_an_unreadable_topic(hass: HomeAssistant) -> None
     assert result["result"].data[CONF_NTFY_TOPIC] is None
     assert result["result"].data[CONF_NTFY_ENTITY_UUID] == orphan.id
     assert result["result"].runtime_data.source is not None
+
+
+@pytest.mark.parametrize("path", ["cloud", "webhook_anyway", "ntfy"])
+async def test_another_entry_with_the_url_appears_during_the_setup(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, path: str
+) -> None:
+    """The setup must not replace an entry that was added in the meantime."""
+    created: list[str] = []
+
+    async def get_or_create(_hass: HomeAssistant, webhook_id: str) -> str:
+        # The last moment: the cloud answers after the other entry was added.
+        created.append(webhook_id)
+        mock_config_entry.add_to_hass(hass)
+        return CLOUDHOOK_URL
+
+    if path == "cloud":
+        with patch_cloud(hass) as cloud_mocks:
+            cloud_mocks["get_or_create"].side_effect = get_or_create
+            result = await _create_with_cloud_path(hass)
+        # The cloudhook that was only created for this dialog does not stay.
+        deleted = [call.args[1] for call in cloud_mocks["delete"].await_args_list]
+        assert len(created) == 1
+        assert deleted == created
+    elif path == "webhook_anyway":
+        flow_id = (await _create_with_cloud_path(hass))["flow_id"]
+        mock_config_entry.add_to_hass(hass)
+        result = await _choose(hass, flow_id, "webhook_anyway")
+    else:
+        result = await _to_ntfy_guide(hass)
+        _subscribe(hass, result["description_placeholders"]["ntfy_topic"])
+        mock_config_entry.add_to_hass(hass)
+        result = await _choose(hass, result["flow_id"], "ntfy_find")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert hass.config_entries.async_entries(DOMAIN) == [mock_config_entry]

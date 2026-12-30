@@ -286,7 +286,9 @@ async def test_url_of_another_person_aborts_with_already_configured(
     cloud_mocks["delete"].assert_not_called()
 
 
-@pytest.mark.parametrize("moment", ["check", "ntfy", "cloud"])
+@pytest.mark.parametrize(
+    "moment", ["check", "ntfy", "cloud", "first cloudhook", "lost cloudhook"]
+)
 async def test_another_entry_with_the_url_appears_while_the_dialog_is_open(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -307,6 +309,20 @@ async def test_another_entry_with_the_url_appears_while_the_dialog_is_open(
         values[CONF_ALARM_SOURCE] = SOURCE_NTFY
     elif moment == "cloud":
         values[CONF_REGENERATE_WEBHOOK] = True
+    elif moment == "lost cloudhook":
+        mock_config_entry = MockConfigEntry(
+            domain=DOMAIN,
+            minor_version=2,
+            unique_id=mock_config_entry.unique_id,
+            data={
+                **mock_config_entry.data,
+                CONF_CLOUDHOOK: True,
+                CONF_CLOUDHOOK_URL: None,
+            },
+            options=dict(mock_config_entry.options),
+        )
+    # Without an address the entry gets a cloudhook for the webhook ID it has.
+    same_id = moment in ("first cloudhook", "lost cloudhook")
     with patch_cloud(hass) as cloud_mocks:
         cloud_mocks["get_or_create"].side_effect = get_or_create
         await async_setup_entry(hass, mock_config_entry)
@@ -332,7 +348,8 @@ async def test_another_entry_with_the_url_appears_while_the_dialog_is_open(
     # A cloudhook that was only created for this dialog does not stay.
     deleted = [call.args[1] for call in cloud_mocks["delete"].await_args_list]
     assert deleted == created
-    assert len(created) == (moment == "cloud")
+    assert len(created) == (moment == "cloud" or same_id)
+    assert (created == [WEBHOOK_ID]) == same_id
 
 
 @pytest.mark.parametrize(

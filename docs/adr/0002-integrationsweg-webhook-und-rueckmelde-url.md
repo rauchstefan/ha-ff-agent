@@ -284,7 +284,8 @@ trägt. Testalarm, stiller Einsatz und echter Alarm sehen für HA gleich aus.
 - Erfolg bedeutet einen Status 2xx, außer die Antwort enthält „kein passender Einsatz aktiv“
   (seit 2026-12-30). Das ist unabhängig vom Status ein eigenes Ergebnis (`no_mission`): Fehler
   `reply_no_mission`, keine Zählung als Zusage, kein Wiederholschutz. Gelesen werden höchstens
-  64 KiB; der Text wird weder geloggt noch gespeichert. Ist er nicht lesbar, entscheidet der Status.
+  64 KiB; der Text wird weder geloggt noch gespeichert. Gesucht
+  wird nach jedem Teilstück. Bricht die Antwort vor dem Satz ab, entscheidet der Status.
 - Fehlerbehandlung:
   - Fehler werden auf `HomeAssistantError` mit Übersetzung abgebildet. Der Button zeigt
     sie als Toast, eine Automation schlägt sichtbar fehl.

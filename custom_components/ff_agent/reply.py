@@ -327,14 +327,14 @@ async def async_check_reply_url(hass: HomeAssistant, target: ReplyTarget) -> Non
 
     The check passes only with the known sentence in the answer, whatever the HTTP
     status is. Raises ReplyCheckError for any other answer and ReplyConnectionError if
-    there was no complete one.
+    there was none or it broke off before the sentence.
     """
     error_type: str | None = None
     status = 0
-    text = ""
+    no_mission = False
     try:
         async with asyncio.timeout(REPLY_TIMEOUT_SECONDS):
-            status, text = await _async_request_check(hass, target)
+            status, no_mission = await _async_request_check(hass, target)
     except (TimeoutError, aiohttp.ClientError, OSError, ValueError) as err:
         error_type = _error_type(err)
 
@@ -342,7 +342,7 @@ async def async_check_reply_url(hass: HomeAssistant, target: ReplyTarget) -> Non
     if error_type is not None:
         _LOGGER.debug("Check of the reply URL: %s", error_type)
         raise ReplyConnectionError(error_type)
-    if not _is_no_mission(text):
+    if not no_mission:
         _LOGGER.debug("Check of the reply URL failed: HTTP status %s", status)
         raise ReplyCheckError(status)
     _LOGGER.debug("Check of the reply URL passed")
@@ -387,28 +387,30 @@ def async_get_reply_session(hass: HomeAssistant) -> aiohttp.ClientSession:
     return session
 
 
-async def _async_read_text(response: aiohttp.ClientResponse) -> str:
-    """Return the beginning of the answer."""
+async def _async_find_no_mission(response: aiohttp.ClientResponse) -> bool:
+    """Return whether the beginning of the answer says that no mission is open.
+
+    Every part is searched as soon as it arrives, so a connection that hangs or breaks
+    after the sentence does not matter. One that does so before raises its error.
+    """
     body = bytearray()
     async for chunk in response.content.iter_chunked(REPLY_MAX_BYTES):
-        body += chunk
+        body += chunk[: REPLY_MAX_BYTES - len(body)]
+        text = " ".join(body.decode("utf-8", errors="replace").split())
+        if REPLY_NO_MISSION_TEXT.casefold() in text.casefold():
+            return True
         if len(body) >= REPLY_MAX_BYTES:
             break
-    return bytes(body[:REPLY_MAX_BYTES]).decode("utf-8", errors="replace")
-
-
-def _is_no_mission(text: str) -> bool:
-    """Return whether the answer says that no mission is open."""
-    return REPLY_NO_MISSION_TEXT.casefold() in " ".join(text.split()).casefold()
+    return False
 
 
 async def _async_says_no_mission(response: aiohttp.ClientResponse) -> bool:
     """Return whether the answer to a reply says that no mission is open.
 
-    If the text cannot be read, the HTTP status decides alone.
+    If the text breaks off before that, the HTTP status decides alone.
     """
     try:
-        return _is_no_mission(await _async_read_text(response))
+        return await _async_find_no_mission(response)
     except (TimeoutError, aiohttp.ClientError) as err:
         _LOGGER.debug("The answer could not be read: %s", _error_type(err))
         return False
@@ -453,10 +455,11 @@ def _without_query(url: URL) -> URL:
 
 async def _async_request_check(
     hass: HomeAssistant, target: ReplyTarget
-) -> tuple[int, str]:
-    """Return status and beginning of the answer; follow redirects within FF Agent.
+) -> tuple[int, bool]:
+    """Return the status and whether the answer says that no mission is open.
 
-    A redirect that must not be followed is the final answer.
+    Follows redirects within FF Agent. A redirect that must not be followed is the
+    final answer.
     """
     session = async_get_reply_session(hass)
     url = URL(_reply_url(target.host, target.reply_id, ReplyAction.REJECT))
@@ -468,9 +471,9 @@ async def _async_request_check(
             if 300 <= response.status < 400 and location:
                 url = url.join(URL(location))
                 if not _may_follow(url, visited):
-                    return response.status, ""
+                    return response.status, False
                 continue
-            return response.status, await _async_read_text(response)
+            return response.status, await _async_find_no_mission(response)
 
 
 def resolve_location(hass: HomeAssistant, entity_id: str) -> Location | None:

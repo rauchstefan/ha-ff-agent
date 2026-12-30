@@ -908,6 +908,10 @@ class FFAgentConfigFlow(
             CONF_HEADER_TOKEN: self._header_token,
         }
         if not self._reconfiguring:
+            if self._used_by_another_entry(None, self.unique_id):
+                if cloudhook:
+                    await self._async_delete_old_cloudhook(self._webhook_id)
+                return self.async_abort(reason="already_configured")
             return self.async_create_entry(
                 title=self._name,
                 data={
@@ -924,8 +928,11 @@ class FFAgentConfigFlow(
 
         entry = self._get_reconfigure_entry()
         if self._used_by_another_entry(entry, self._unique_id):
-            if cloudhook and self._webhook_id != entry.data[CONF_WEBHOOK_ID]:
-                # Created for this dialog only; the entry keeps its old one.
+            if cloudhook and (
+                self._webhook_id != entry.data[CONF_WEBHOOK_ID]
+                or not entry.data.get(CONF_CLOUDHOOK_URL)
+            ):
+                # Created for this dialog only: the entry has another one or none.
                 await self._async_delete_old_cloudhook(self._webhook_id)
             return self.async_abort(reason="already_configured")
         data = {**entry.data, **self._reply_updates, **webhook_data}
@@ -1066,6 +1073,8 @@ class FFAgentConfigFlow(
             text = NTFY_OTHER_ADDRESS
             placeholders[NTFY_PUBLISH_URL] = url
         if not self._reconfiguring:
+            if self._used_by_another_entry(None, self.unique_id):
+                return self.async_abort(reason="already_configured")
             return self.async_create_entry(
                 title=self._name,
                 data={**self._reply_data, **ntfy_data},
@@ -1160,21 +1169,24 @@ class FFAgentConfigFlow(
             for entry in self._async_current_entries(include_ignore=False)
         )
 
-    # --- Shared helpers of the reconfigure flow -----------------------
+    # --- Shared helpers -----------------------
 
     @callback
-    def _used_by_another_entry(self, entry: ConfigEntry, unique_id: str | None) -> bool:
+    def _used_by_another_entry(
+        self, entry: ConfigEntry | None, unique_id: str | None
+    ) -> bool:
         """Return whether another entry has the unique ID (the same reply URL).
 
-        Checked again right before saving: another dialog may have used the reply URL
-        while this one was open.
+        entry is the one to reconfigure, None in the config flow. Checked again right
+        before saving: another dialog may have used the reply URL while this one was
+        open.
         """
-        if unique_id is None or unique_id == entry.unique_id:
+        if unique_id is None or (entry and unique_id == entry.unique_id):
             return False
         other = self.hass.config_entries.async_entry_for_domain_unique_id(
             DOMAIN, unique_id
         )
-        return other is not None and other.entry_id != entry.entry_id
+        return other is not None and other is not entry
 
     @callback
     def _async_update(self, entry: ConfigEntry, data: dict[str, Any]) -> None:

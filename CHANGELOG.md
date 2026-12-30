@@ -27,9 +27,9 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   wird die Zusage oder Absage nicht mehr automatisch ein zweites Mal gesendet. / **No second reply after a
   broken connection:** If the connection breaks before the answer, the acceptance or rejection is no longer
   sent a second time automatically.
-- **Neu konfigurieren:** Verwendet inzwischen eine andere Einrichtung dieselbe Rückmelde-URL, bricht der
-  Dialog vor dem Speichern ab. / **Reconfigure:** If another entry uses the same mission reply URL by now,
-  the dialog aborts before saving.
+- **Einrichten und neu konfigurieren:** Verwendet inzwischen eine andere Einrichtung dieselbe
+  Rückmelde-URL, bricht der Dialog vor dem Speichern ab. / **Setup and reconfigure:** If another entry
+  uses the same mission reply URL by now, the dialog aborts before saving.
 
 ## [1.1.0] – 2026-12-28
 
