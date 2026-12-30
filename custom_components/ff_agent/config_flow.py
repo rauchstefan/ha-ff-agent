@@ -63,6 +63,7 @@ from .calendar_feed import (
 )
 from .const import (
     ALARM_SOURCES,
+    CALENDAR_IMAGE_URL,
     CALENDAR_KEYS,
     CONF_ALARM_SOURCE,
     CONF_CALENDAR_URL,
@@ -493,7 +494,10 @@ class CalendarStepsMixin:
             step_id=step_id,
             data_schema=CALENDAR_SCHEMA,
             errors=errors,
-            description_placeholders=placeholders,
+            description_placeholders={
+                "calendar_image_url": CALENDAR_IMAGE_URL,
+                **(placeholders or {}),
+            },
         )
 
 

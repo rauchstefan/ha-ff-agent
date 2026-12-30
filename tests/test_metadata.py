@@ -14,6 +14,7 @@ from homeassistant.util import yaml as yaml_util
 
 from custom_components.ff_agent.alarm_path import AlarmPath, PathReason
 from custom_components.ff_agent.const import (
+    CALENDAR_IMAGE_URL,
     DOMAIN,
     FREQUENCIES,
     LOCATION_SOURCES,
@@ -1016,3 +1017,30 @@ def test_calendar_dialogs_are_complete(
     }
     for flow in ("config", "options"):
         assert errors <= set(texts[flow]["error"])
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_calendar_dialogs_show_the_picture_once(language: str) -> None:
+    """The picture is a paragraph of its own after the list, with an alt text."""
+    texts = _load(INTEGRATION / "translations" / f"{language}.json")
+    picture = re.compile(r"!\[[^\[\]]+\]\(\{calendar_image_url\}\)")
+    for step in (
+        texts["options"]["step"]["calendar_setup"],
+        texts["config"]["step"]["reauth_confirm"],
+    ):
+        assert step["description"].count("{calendar_image_url}") == 1
+        paragraphs = step["description"].split("\n\n")
+        (index,) = [i for i, text in enumerate(paragraphs) if picture.fullmatch(text)]
+        steps = paragraphs[index - 1].split("\n")
+        assert [line[:3] for line in steps] == ["1. ", "2. ", "3. ", "4. "]
+        assert "Basis Authentifizierung" in steps[3]
+
+
+def test_calendar_picture_exists() -> None:
+    """The address points to a file of this repository; the README shows it twice."""
+    base = "https://raw.githubusercontent.com/rauchstefan/ha-ff-agent/main/"
+    assert CALENDAR_IMAGE_URL.startswith(base)
+    width, height = _png_size(ROOT / CALENDAR_IMAGE_URL.removeprefix(base))
+    assert width > 0
+    assert height > 0
+    assert (ROOT / "README.md").read_text("utf-8").count(CALENDAR_IMAGE_URL) == 2
