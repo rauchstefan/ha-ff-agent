@@ -26,6 +26,8 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   in FF Agent, otherwise missions of others count as yours.
   With a calendar, Home Assistant stores the alarm times of the last
   14 days, at least the latest one. The counters "Accepted missions" keep counting only replies through Home Assistant.
+  Noch nicht geprüft: ob eine Zusage in der App sofort im Kalender erscheint. / Not yet verified: whether
+  an acceptance in the app shows up in the calendar immediately.
 - **Rückmelde-URL prüfen:** Bei der Einrichtung und nach einer neuen Rückmelde-URL unter „Neu
   konfigurieren“ kann Home Assistant auf Wunsch testen, ob FF Agent unter dieser Adresse wie erwartet
   antwortet. **Prüfe nur, wenn für dich kein Einsatz offen ist, sonst sendet die Prüfung eine echte

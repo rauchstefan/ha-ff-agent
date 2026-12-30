@@ -890,7 +890,7 @@ gesendet.
 
 **Kein Einsatz offen:** Antwortet FF Agent „kein passender Einsatz aktiv“, melden Buttons und
 Actions einen Fehler („In FF Agent ist gerade kein passender Einsatz offen …“), und „Letzte
-Rückmeldung“ zeigt `Kein Einsatz offen`. Das zählt nicht als Zusage oder Absage, und ein neuer
+Rückmeldung (Home Assistant)“ zeigt `Kein Einsatz offen`. Das zählt nicht als Zusage oder Absage, und ein neuer
 Versuch wird sofort gesendet.
 
 **Jede andere Antwort 2xx von FF Agent heißt nur „gesendet“, nicht sicher „verbucht“.** Wie FF
@@ -1421,6 +1421,9 @@ Probealarm-Termin deaktiviert, eine ohne Einsatzkalender).
 Optional. Mit deinem persönlichen Kalender aus FF Agent zeigt Home Assistant, ob du dem letzten
 Einsatz zugesagt hast, **egal ob in der App oder über Home Assistant**. Ohne Kalender ändert sich
 nichts. Der Alarm selbst hängt nie vom Kalender ab.
+
+Noch nicht geprüft ist, ob eine Zusage in der App sofort im Kalender erscheint. Der Sensor kann
+also zunächst „aus“ zeigen, obwohl du zugesagt hast.
 
 **Einrichten**
 
@@ -2968,6 +2971,9 @@ calendar).
 Optional. With your personal calendar from FF Agent, Home Assistant shows whether you accepted the last
 mission, **no matter whether in the app or through Home Assistant**. Without a calendar nothing changes.
 The alarm itself never depends on the calendar.
+
+Not yet verified: whether an acceptance in the app shows up in the calendar immediately. The sensor
+may therefore show "off" at first although you accepted.
 
 **Setting it up**
 
