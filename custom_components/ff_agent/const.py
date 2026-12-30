@@ -73,6 +73,11 @@ MY_NTFY_SETUP_URL: Final = (
 MY_NTFY_INTEGRATION_URL: Final = (
     "https://my.home-assistant.io/redirect/integration/?domain=ntfy"
 )
+# Screenshot in the dialogs of the calendar, a placeholder for the same reason.
+CALENDAR_IMAGE_URL: Final = (
+    "https://raw.githubusercontent.com/rauchstefan/ha-ff-agent/main/"
+    "docs/assets/calendar-settings.png"
+)
 
 CONF_RESET_MINUTES: Final = "reset_minutes"
 CONF_DEFAULT_TRANSPORT: Final = "default_transport"

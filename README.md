@@ -1437,7 +1437,11 @@ also zunächst „aus“ zeigen, obwohl du zugesagt hast.
 2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Sonst gelten Einsätze anderer als deine.
 3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener
    Einsatz wie eine Absage aus.
-4. Die URL der „Integrierten Authentifizierung“ kopieren.
+4. **„Integrierte Authentifizierung“ verwenden, nicht „Basis Authentifizierung“:** Dort neben der URL auf
+   das Kopieren-Symbol klicken (Pfeil im Bild).
+
+   ![Einstellungen „Persönlicher Kalender“ in FF Agent: Haken wie beschrieben, ein Pfeil zeigt auf das Kopieren-Symbol bei „Integrierte Authentifizierung“](https://raw.githubusercontent.com/rauchstefan/ha-ff-agent/main/docs/assets/calendar-settings.png)
+
 5. In Home Assistant *Einstellungen → Geräte & Dienste → FF Agent → Konfigurieren → Einsatzkalender*
    öffnen und die URL einfügen. Danach zeigt der Dialog Anzahl und Datum des letzten Einsatzes. Speichere
    nur, wenn du allen zugesagt hast.
@@ -2993,7 +2997,11 @@ may therefore show "off" at first although you accepted.
    others count as yours.
 3. **Leave "nur anstehende/aktive Einsätze anzeigen" (only upcoming/active missions) off.** Otherwise a
    closed mission looks like a rejection.
-4. Copy the URL of the "Integrierte Authentifizierung" (integrated authentication).
+4. **Use "Integrierte Authentifizierung" (integrated authentication), not "Basis Authentifizierung"
+   (basic authentication):** Click the copy icon next to the URL there (arrow in the picture).
+
+   ![Settings "Persönlicher Kalender" in FF Agent (German): boxes ticked as described, an arrow points to the copy icon at "Integrierte Authentifizierung"](https://raw.githubusercontent.com/rauchstefan/ha-ff-agent/main/docs/assets/calendar-settings.png)
+
 5. In Home Assistant open *Settings → Devices & services → FF Agent → Configure → Mission calendar* and
    paste the URL. The dialog then shows the number of missions and the date of the last one. Only save if
    you accepted all of them.

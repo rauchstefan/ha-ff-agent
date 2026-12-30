@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult, FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ff_agent.const import CALENDAR_KEYS
+from custom_components.ff_agent.const import CALENDAR_IMAGE_URL, CALENDAR_KEYS
 
 from .common import (
     async_setup_entry,
@@ -80,13 +80,17 @@ async def _choose(hass: HomeAssistant, flow: FlowResult, step: str) -> FlowResul
 
 
 def _assert_empty_form(form: FlowResult, step: str) -> None:
-    """One hidden field without any value, neither a stored nor an entered one."""
+    """One hidden field without any value, neither a stored nor an entered one.
+
+    The picture is there every time, also after a mistake.
+    """
     assert (form["type"], form["step_id"]) == (FlowResultType.FORM, step)
     ((key, selector),) = form["data_schema"].schema.items()
     assert key == "calendar_url"
     assert key.description is None
     assert isinstance(key.default, vol.Undefined)
     assert selector.config["type"] == "password"
+    assert form["description_placeholders"]["calendar_image_url"] == CALENDAR_IMAGE_URL
 
 
 def _stored(entry: MockConfigEntry) -> dict[str, Any]:
@@ -152,7 +156,7 @@ async def test_mistakes_can_be_corrected(
     form = await _submit(hass, form, {"calendar_url": url})
     _assert_empty_form(form, "calendar_setup")
     assert form["errors"] == errors
-    assert not form["description_placeholders"]
+    assert set(form["description_placeholders"]) == {"calendar_image_url"}
     assert _stored(mock_config_entry) == {}
 
     aioclient_mock.clear_requests()

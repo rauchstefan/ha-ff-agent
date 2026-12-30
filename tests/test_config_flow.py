@@ -1492,6 +1492,7 @@ def test_every_step_text_has_its_placeholders_in_the_flow() -> None:
         "ntfy_topic",
         "ntfy_publish_url",
         "title",  # reauth_confirm, see test_calendar_flow
+        "calendar_image_url",  # reauth_confirm, see test_calendar_flow
         "status",  # reply_check_failed, see test_reply_check
     }
     for language in ("en", "de"):

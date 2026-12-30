@@ -5,6 +5,14 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+### Geändert
+
+- **Einsatzkalender mit Bild:** Der Dialog zum Einrichten, die erneute Anmeldung und die README zeigen jetzt
+  einen Screenshot mit den richtigen Haken und dem Kopieren-Symbol bei „Integrierte Authentifizierung“. Das
+  Bild lädt dein Browser von GitHub. / **Mission calendar with a picture:** The setup dialog, the
+  reauthentication and the README now show a screenshot with the right boxes and the copy icon at
+  "Integrierte Authentifizierung" (integrated authentication). Your browser loads the picture from GitHub.
+
 ## [1.2.0] – 2026-12-30
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
