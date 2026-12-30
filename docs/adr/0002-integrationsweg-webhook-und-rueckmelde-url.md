@@ -144,7 +144,7 @@ Für die HA-APIs gilt der Stand von HA 2026.3.0 (Mindestversion laut `hacs.json`
   - **Grenze dieser Sperre:** Sie kennt nur den Zustand in Home Assistant. Ist der Alarm dort schon
     zurückgesetzt, nie angekommen oder die Integration gerade erst eingerichtet, kann der Einsatz in
     FF Agent trotzdem offen sein. Davor schützt nur der Warntext.
-  - Die Prüfung ist keine Rückmeldung: „Letzte Rückmeldung“, Zähler und Wiederholschutz bleiben
+  - Die Prüfung ist keine Rückmeldung: „Letzte Rückmeldung (Home Assistant)“, Zähler und Wiederholschutz bleiben
     unberührt.
   - Ob eine unbekannte UUID denselben Text liefert, ist offen [U]. Dann erkennt die Prüfung nur
     falsche Pfade und eine fehlende Verbindung.
@@ -314,7 +314,8 @@ trägt. Testalarm, stiller Einsatz und echter Alarm sehen für HA gleich aus.
   Einsatzdaten (A13), lässt sich MVP-Punkt 3 ohne weitere Schnittstelle lösen. Der Nutzer
   trägt dann z. B. `keyword=<Platzhalter>` ein, und ein Parser am Erweiterungspunkt liest
   bekannte Schlüssel. Bis das geklärt ist, bleibt es beim Erweiterungspunkt.
-- **iCal-Feed:** Ein eigener Abruf wird nicht gebaut. Der Feed enthält laut Doku nur
+- **iCal-Feed:** *(geändert durch ADR 0004: Der persönliche Kalender wird optional abgerufen, um die
+  eigene Zusage zu erkennen.)* Ein eigener Abruf wird nicht gebaut. Der Feed enthält laut Doku nur
   Einsätze, an denen die Person teilgenommen hat. Für einen laufenden Alarm taugt er
   deshalb vermutlich nicht. Wer ihn will, bindet ihn über die Core-Integration **Remote
   Calendar** ein (ab HA 2025.4, Basic-Auth wird unterstützt, Aktualisierung alle 24 h oder
@@ -366,7 +367,7 @@ Zusätzlich gelten diese Regeln aus Silber und Gold, weil sie fast nichts kosten
 | Kein Zusatz-Token | Bei sicherheitsrelevanten Automationen (Tor, Tür) wäre die URL allein ein zu schwacher Schutz. |
 | Persistent Notification als Rückmeldung | nicht HA-konform für Aktionen; Exceptions erscheinen im UI und in Automationstraces |
 | POST statt GET für die Rückmeldung | Die UI bietet die URL zum Öffnen im Browser an, das spricht für GET. Die Methode ist eine Konstante und lässt sich leicht ändern (A6). |
-| Eigener iCal-Abruf | Nutzen für laufende Alarme unklar; die Core-Integration Remote Calendar deckt den Fall ab |
+| Eigener iCal-Abruf | Nutzen für laufende Alarme unklar; die Core-Integration Remote Calendar deckt den Fall ab. Geändert durch ADR 0004. |
 
 ## Konsequenzen
 

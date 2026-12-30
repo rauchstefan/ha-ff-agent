@@ -19,6 +19,13 @@
           "off": "mdi:lan-disconnect",
           "on": "mdi:lan-connect"
         }
+      },
+      "last_mission_accepted": {
+        "default": "mdi:account-question",
+        "state": {
+          "off": "mdi:account-off-outline",
+          "on": "mdi:account-check"
+        }
       }
     },
     "button": {

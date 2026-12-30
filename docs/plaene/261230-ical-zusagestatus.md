@@ -1,4 +1,10 @@
-# Plan 261230: Eigene Teilnahme über den persönlichen Kalender
+# Plan 261230: Eigene Zusage über den persönlichen Kalender
+
+> **Nachtrag 2026-12-30 (Umsetzung PR 2, Namen vom Nutzer):** Der Sensor heißt
+> „Letzter Einsatz zugesagt (App und Home Assistant)“, Key `last_mission_accepted`, das Modul `acceptance.py`.
+> „Letzte Rückmeldung“ heißt „Letzte Rückmeldung (Home Assistant)“. Ein eigenes Signal entfällt, weil die
+> Auswertung als erster Listener des Coordinators läuft. Neu ist ein Abruf 30 Sekunden nach einer
+> erfolgreichen Rückmeldung über Home Assistant.
 
 - **TODO:** `261230-ical-zusagestatus`
 - **Entscheidung:** ADR 0004 (angenommen). Regeln und Begründungen stehen dort, hier die Umsetzung.
@@ -7,7 +13,7 @@
 ## Ziel
 
 Die Integration ruft den persönlichen iCal-Kalender selbst ab und zeigt, ob die Person am letzten
-Einsatz beteiligt ist, auch nach einer Zusage in der FF-Agent-App.
+Einsatz zugesagt hat, auch nach einer Zusage in der FF-Agent-App.
 
 ## Nicht-Ziele
 
@@ -121,7 +127,7 @@ Block `calendar`, `null` ohne Kalender: `last_success`, `last_error`, `auth_fail
 
 Anleitung in `calendar_setup`, sinngemäß:
 
-> Mit deinem persönlichen Kalender erkennt Home Assistant, an welchen Einsätzen du beteiligt bist,
+> Mit deinem persönlichen Kalender erkennt Home Assistant, welchen Einsätzen du zugesagt hast,
 > auch wenn du in der FF-Agent-App zusagst.
 >
 > 1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ → „Persönlicher Kalender“ gehen, „Zugriff aktiviert“ einschalten.
@@ -173,12 +179,12 @@ Tests sind erfunden.
   `accepted` und `periods` mitspeichern, damit PR 3 nach einem Neustart zurücknehmen kann.
 - Ungültige Einträge beim Laden einzeln verwerfen, wie bei den vorhandenen Feldern.
 
-### 2. `participation.py` (neu)
+### 2. `acceptance.py` (neu)
 
 - `match_missions(alarms, missions)`: reine Funktion nach ADR 0004, 4. Paare im Fenster (−30/+5
   Minuten) sortieren nach: gleiche `mission_start`, `accepted`, Betrag des Abstands; jeden Alarm und
   jeden Termin höchstens einmal vergeben.
-- `ParticipationTracker` ist der feste Listener aus PR 1. Bei jedem **erfolgreichen** Abruf:
+- `AcceptanceTracker` ist der feste Listener aus PR 1. Bei jedem **erfolgreichen** Abruf:
   1. Wächter (3.) prüfen; schlägt er an, nichts ändern.
   2. Termin gefunden: `listed = True`, `misses = 0`, `mission_start` setzen.
   3. Nicht gefunden: `None` wird `False`. Bei `True` `misses` erhöhen, ab 2 `listed = False` und
@@ -187,7 +193,7 @@ Tests sind erfunden.
      solange der Feed leer ist.
   4. Nur Alarme bewerten, die vor dem **Beginn** des Abrufs eingingen. Der Coordinator hält dafür den
      Startzeitpunkt in `CalendarFeed.requested_at` fest.
-  5. Bei Änderung speichern und `SIGNAL_PARTICIPATION` senden.
+  5. Speichern; die Entitäten folgen als spätere Listener.
 - Der Listener wird auch bei Fehlern gerufen: zuerst `last_update_success` prüfen.
 - Ausnahmen in der Auswertung nur mit Typnamen loggen.
 
@@ -210,18 +216,18 @@ Tests sind erfunden.
 
 ### 5. Entität
 
-- `binary_sensor.py`: `ParticipationBinarySensor`, Key `participation`, ohne Attribute und ohne
+- `binary_sensor.py`: `LastMissionAcceptedBinarySensor`, Key `last_mission_accepted`, ohne Attribute und ohne
   `device_class`. `is_on` = `listed` des neuesten gemerkten Alarms; `None` ohne Alarm und bei
   angeschlagenem Wächter. `available` = letzter Abruf erfolgreich oder noch keiner beendet. Ohne
   Coordinator (von Hand aktiviert): unbekannt. `async_update` ruft `async_request_refresh`.
-- Er folgt dem Coordinator **und** `SIGNAL_PARTICIPATION` **und** `SIGNAL_ALARM_COUNT`, damit er beim
+- Er folgt dem Coordinator **und** `SIGNAL_ALARM_COUNT`, damit er beim
   neuen Alarm sofort auf „unbekannt“ geht. Der Tracker muss vor der Entität als Listener angemeldet
   sein.
 - `enabled` folgt dem Kalender. `_async_follow_schedules` so aufteilen, dass die Funktion für eine
   Entität auch vom Kalender genutzt wird (Vergleich mit `async_set_calendar`). Die Wahl des Nutzers
   bleibt wie dort beschrieben. Damit gibt es 27 Entitäten, und nach dem Einrichten das bekannte
   zweite Neuladen nach 30 Sekunden (Hinweis in den Dialog).
-- Namen: „Am letzten Einsatz beteiligt“ / „Took part in last mission“. Icon `mdi:account-question`,
+- Namen: „Letzter Einsatz zugesagt (App und Home Assistant)“ / „Last mission accepted (app and Home Assistant)“. Icon `mdi:account-question`,
   an `mdi:account-check`, aus `mdi:account-off-outline`.
 
 ### 6. Diagnose
@@ -269,7 +275,7 @@ mitspeichern). Das beantwortet K2 und K4 ohne Einsatzdaten.
    - gefunden, ohne `hold`, Wechsel auf `listed = True` oder erster Abruf nach Aufhebung: zugesagt
    - ein erfolgreicher Abruf ohne Termin: `hold = False`
    - Rücknahme nach zweimaligem Fehlen: nicht mehr zugesagt
-5. Bei Änderung `SIGNAL_ACCEPTED_COUNT` vor `SIGNAL_PARTICIPATION`. „Letzte Rückmeldung“ und der
+5. Bei Änderung `SIGNAL_ACCEPTED_COUNT` vor den Entitäten des Kalenders. „Letzte Rückmeldung (Home Assistant)“ und der
    Wiederholschutz bleiben unberührt.
 6. README, CHANGELOG, Architektur („Nur über Home Assistant“ gilt nicht mehr mit Kalender).
 7. Tests: jede Zeile der ADR-Tabelle, beide Reihenfolgen von Zusage und Feed, Absage in Home Assistant
@@ -292,7 +298,7 @@ Nichts davon löst Home Assistant aus.
 
 | Risiko | Gegenmaßnahme |
 |---|---|
-| „Teilnehmer“ meint die erfasste Teilnahme (Fall B) | neutraler Sensorname, Zähler erst in PR 3 |
+| „Teilnehmer“ meint die erfasste Teilnahme (Fall B) | README erklärt, dass der Kalendereintrag maßgeblich ist; Zähler erst in PR 3 |
 | Filter fehlt oder wird entfernt | Bestätigung, Wächter, README |
 | FF Agent begrenzt oder sperrt Abrufe | sparsamer Plan, Zufall, `Retry-After`, Stopp bei 401/403/404 |
 | Format des Feeds ändert sich | `skipped` in der Diagnose, keine Rücknahme bei leerem Feed |

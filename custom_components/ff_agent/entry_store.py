@@ -6,6 +6,9 @@ at the last start (needed to notice a change, which enables or disables entities
 The chosen mode of transport is kept here as well, because it has no time limit, and so
 are the numbers of real alarms and of the accepted ones: in total and in the last day,
 month and year with one.
+
+With a personal calendar (ADR 0004) it also keeps the times of the last real alarms and
+whether their missions are in the calendar. Without one nothing of that is stored.
 """
 
 from __future__ import annotations
@@ -22,6 +25,8 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import (
     ALARM_PERIODS,
+    CALENDAR_ALARM_MAX_AGE,
+    CALENDAR_MAX_ALARMS,
     DOMAIN,
     PERIOD_DAY,
     PERIOD_YEAR,
@@ -56,6 +61,126 @@ def _parse_transport(data: Any) -> TransportChoice | None:
     if value not in TRANSPORTS or default not in TRANSPORTS:
         return None
     return TransportChoice(value, default)
+
+
+def _parse_time(value: Any) -> datetime | None:
+    """Return a stored time in UTC; None if it is not valid."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+        return None if parsed.tzinfo is None else dt_util.as_utc(parsed)
+    except ValueError, OverflowError:
+        return None
+
+
+def _parse_number(value: Any) -> int:
+    """Return a stored number; 0 if it is not valid."""
+    return value if type(value) is int and value > 0 else 0
+
+
+def _parse_alarm(data: Any) -> CountedAlarm | None:
+    """Return a stored alarm; None if it cannot be used."""
+    if not isinstance(data, Mapping):
+        return None
+    received_at = _parse_time(data.get("received_at"))
+    stored = data.get("periods")
+    if received_at is None or not isinstance(stored, Mapping):
+        return None
+    try:
+        periods = {
+            period: date.fromisoformat(str(stored.get(period)))
+            for period in ALARM_PERIODS
+        }
+    except ValueError:
+        return None
+    listed = data.get("listed")
+    after = data.get("listed_after_minutes")
+    return CountedAlarm(
+        periods,
+        received_at,
+        accepted=data.get("accepted") is True,
+        listed=listed if isinstance(listed, bool) else None,
+        misses=_parse_number(data.get("misses")),
+        mission_start=_parse_time(data.get("mission_start")),
+        listed_after_minutes=None if after is None else _parse_number(after),
+    )
+
+
+def _alarm_as_dict(alarm: CountedAlarm) -> dict[str, Any]:
+    """Return an alarm for the file."""
+    start = alarm.mission_start
+    return {
+        "received_at": alarm.received_at.isoformat(),
+        "periods": {key: day.isoformat() for key, day in alarm.periods.items()},
+        "accepted": alarm.accepted,
+        "listed": alarm.listed,
+        "misses": alarm.misses,
+        "mission_start": start.isoformat() if start else None,
+        "listed_after_minutes": alarm.listed_after_minutes,
+    }
+
+
+class CalendarMemory:
+    """What has to be remembered to compare the calendar with the alarms."""
+
+    def __init__(self) -> None:
+        """Start without any alarm."""
+        # The last real alarms, the latest one at the end.
+        self.alarms: list[CountedAlarm] = []
+        # The number of missions in the last calendar that had any.
+        self.missions = 0
+        # The check of the filter: so many missions were before this time.
+        self.cutoff: datetime | None = None
+        self.count = 0
+        self.filter_suspected = False
+
+    @property
+    def last_accepted(self) -> bool | None:
+        """Return whether the mission of the last alarm is in the calendar."""
+        if self.filter_suspected or not self.alarms:
+            return None
+        return self.alarms[-1].listed
+
+    def add(self, alarm: CountedAlarm) -> None:
+        """Remember an alarm and forget the old ones."""
+        self.alarms.append(alarm)
+        self.prune()
+
+    def prune(self) -> None:
+        """Drop the old alarms, but never the latest one."""
+        oldest = dt_util.utcnow() - CALENDAR_ALARM_MAX_AGE
+        recent = [alarm for alarm in self.alarms[:-1] if alarm.received_at >= oldest]
+        self.alarms = [*recent, *self.alarms[-1:]][-CALENDAR_MAX_ALARMS:]
+
+    def reset_filter(self) -> None:
+        """Forget what is known about the filter; the next calendar counts anew."""
+        self.missions = 0
+        self.cutoff = None
+        self.count = 0
+        self.filter_suspected = False
+
+    def parse(self, data: Mapping[str, Any]) -> None:
+        """Take over the valid parts of the file."""
+        stored = data.get("alarms")
+        if isinstance(stored, list):
+            alarms = (_parse_alarm(item) for item in stored)
+            self.alarms = [alarm for alarm in alarms if alarm is not None]
+            self.prune()
+        self.missions = _parse_number(data.get("missions"))
+        self.cutoff = _parse_time(data.get("cutoff"))
+        self.count = _parse_number(data.get("count"))
+        self.filter_suspected = data.get("filter_suspected") is True
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the content for the file."""
+        return {
+            "alarms": [_alarm_as_dict(alarm) for alarm in self.alarms],
+            "missions": self.missions,
+            "cutoff": self.cutoff.isoformat() if self.cutoff else None,
+            "count": self.count,
+            "filter_suspected": self.filter_suspected,
+        }
 
 
 class PeriodCounter:
@@ -137,6 +262,8 @@ class EntryStore:
         self._transport: TransportChoice | None = None
         self.alarms = PeriodCounter()
         self.accepted = PeriodCounter()
+        # None as long as no personal calendar is set up.
+        self.calendar: CalendarMemory | None = None
 
     async def async_load(self) -> None:
         """Read the file once; a broken one must never stop the alarms."""
@@ -159,6 +286,10 @@ class EntryStore:
         self._transport = _parse_transport(data.get("transport"))
         self.alarms.parse(data.get("alarms"))
         self.accepted.parse(data.get("accepted"))
+        calendar = data.get("calendar")
+        if isinstance(calendar, Mapping):
+            self.calendar = CalendarMemory()
+            self.calendar.parse(calendar)
         configured = data.get("configured")
         if isinstance(configured, list):
             self._configured = frozenset(s for s in SCHEDULE_SLOTS if s in configured)
@@ -231,10 +362,39 @@ class EntryStore:
             self._async_save()
 
     @callback
-    def async_count_alarm(self) -> CountedAlarm:
+    def async_set_calendar(self, enabled: bool) -> bool:
+        """Remember whether a calendar is set up; return whether it was before.
+
+        Without a calendar the remembered alarms are deleted.
+        """
+        before = self.calendar is not None
+        if enabled is not before:
+            self.calendar = CalendarMemory() if enabled else None
+            self._async_save()
+        return before
+
+    @callback
+    def async_confirm_calendar(self) -> None:
+        """Start the check of the filter anew: the user has checked the missions."""
+        if self.calendar is not None:
+            self.calendar.reset_filter()
+            self._async_save()
+
+    @callback
+    def async_save_calendar(self) -> None:
+        """Save a change of the calendar memory."""
+        self._async_save()
+
+    @callback
+    def async_count_alarm(self, received_at: datetime | None = None) -> CountedAlarm:
         """Count a real alarm in total and in every current period."""
-        alarm = CountedAlarm({period: period_start(period) for period in ALARM_PERIODS})
+        alarm = CountedAlarm(
+            {period: period_start(period) for period in ALARM_PERIODS},
+            dt_util.as_utc(received_at or dt_util.utcnow()),
+        )
         self.alarms.add(alarm.periods)
+        if self.calendar is not None:
+            self.calendar.add(alarm)
         self._async_save()
         return alarm
 
@@ -288,6 +448,8 @@ class EntryStore:
             data["alarms"] = self.alarms.as_dict()
         if self.accepted.total:
             data["accepted"] = self.accepted.as_dict()
+        if self.calendar is not None:
+            data["calendar"] = self.calendar.as_dict()
         return data
 
 

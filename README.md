@@ -54,7 +54,7 @@ Inhalt: [Haftungsausschluss](#haftungsausschluss) · [Was die Integration tut](#
 [Blueprints](#blueprints) · [Beispiele](#beispiel-automationen) · [Dashboard](#beispiel-dashboard) ·
 [Automationen testen](#automationen-testen) ·
 [Datenschutz](#datenschutz) ·
-[Einschränkungen](#bekannte-einschränkungen) · [iCal](#optional-ical-über-remote-calendar) ·
+[Einschränkungen](#bekannte-einschränkungen) · [Einsatzkalender](#einsatzkalender) ·
 [Entfernen](#entfernen) · [Fehlerbehebung](#fehlerbehebung) ·
 [Probleme melden](#probleme-melden-und-fragen) · [Mitmachen](#mitmachen) ·
 [Unterstützen](#unterstützen) · [Links](#weiterführende-links)
@@ -89,6 +89,9 @@ Einträge an.
   [Geplante Probealarme](#geplante-probealarme).
 - Sie sendet **Zusage und Absage** an FF Agent, per Button oder Action. Das gilt auch beim
   geplanten Probealarm.
+- Sie zeigt auf Wunsch, ob du **dem letzten Einsatz zugesagt** hast, auch wenn du das in der
+  FF-Agent-App getan hast. Dafür liest sie deinen persönlichen Kalender. Details unter
+  [Einsatzkalender](#einsatzkalender).
 - Sie schaltet „Einsatz aktiv“ auf Wunsch von Hand aus („Alarm zurücksetzen“), ohne FF Agent
   zu kontaktieren.
 - Sie kann in Home Assistant allein einen Einsatz oder einen Probealarm **testen** („Einsatz
@@ -108,7 +111,8 @@ So funktioniert es: FF Agent ruft bei einem Alarm einen **persönlichen Webhook*
 zeigt entweder direkt auf Home Assistant (über Home Assistant Cloud oder eine eigene
 Internetadresse) oder auf den kostenlosen Dienst **ntfy**, bei dem Home Assistant den Alarm
 abholt. Für Zusage und Absage ruft Home Assistant deine **persönliche Rückmelde-URL** von FF
-Agent auf. Daten kommen ausschließlich per Push von FF Agent, es gibt kein Abfragen.
+Agent auf. Der Alarm kommt immer per Push, abgefragt wird dafür nichts. Nur wenn du den
+[Einsatzkalender](#einsatzkalender) einrichtest, ruft Home Assistant ihn regelmäßig ab.
 
 ## Voraussetzungen
 
@@ -343,8 +347,9 @@ Diagnose den Header nicht, lass die Option aus.
 <!-- docs-configuration-parameters -->
 
 *Einstellungen → Geräte & Dienste → FF Agent → Konfigurieren.* Der Dialog ist ein Menü mit
-zwei Punkten: **Allgemeine Einstellungen** (dieser Abschnitt) und **Regelmäßige Probealarme**
-(siehe [Geplante Probealarme](#geplante-probealarme)). Unter „Allgemeine Einstellungen“ zeigt der
+drei Punkten: **Allgemeine Einstellungen** (dieser Abschnitt), **Regelmäßige Probealarme**
+(siehe [Geplante Probealarme](#geplante-probealarme)) und **Einsatzkalender** (siehe
+[Einsatzkalender](#einsatzkalender)). Unter „Allgemeine Einstellungen“ zeigt der
 Dialog die
 aktuelle Webhook-URL, die Art der Adresse, den Header-Namen und das Token. Bei ntfy zeigt
 er stattdessen die ntfy-Entität und die Adresse für FF Agent; den Schalter
@@ -617,7 +622,8 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Zugesagte Einsätze heute, diesen Monat, dieses Jahr | Sensor (Zähler) | Drei Sensoren mit derselben Zählung für den laufenden Tag, Monat und das laufende Jahr. Maßgeblich ist der Zeitpunkt des Alarms, nicht der Zusage. |
 | Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin deaktiviert, solange der Termin fehlt. |
-| Letzte Rückmeldung | Sensor | `Zugesagt`, `Abgesagt`, `Fehlgeschlagen` oder `Kein Einsatz offen` (FF Agent hat nichts eingetragen) |
+| Letzte Rückmeldung (Home Assistant) | Sensor | Ergebnis der letzten Rückmeldung, die Home Assistant gesendet hat: `Zugesagt`, `Abgesagt`, `Fehlgeschlagen` oder `Kein Einsatz offen` (FF Agent hat nichts eingetragen). Rückmeldungen aus der App stehen hier nicht. Hieß bis 1.1.0 „Letzte Rückmeldung“; bestehende Einträge behalten ihre Entity-ID. |
+| Letzter Einsatz zugesagt (App und Home Assistant) | Binary-Sensor | An, wenn der letzte echte Alarm in deinem Einsatzkalender steht, egal auf welchem Weg du zugesagt hast. Aus heißt „(noch) nicht zugesagt“, nicht „abgesagt“. Deaktiviert ohne Kalender. Siehe [Einsatzkalender](#einsatzkalender). |
 | Verkehrsmittel | Select | „Auto“, „Zu Fuß“ oder „Fahrrad“: was beim Zusagen gesendet wird. Die Auswahl bleibt bis zur nächsten Änderung. Siehe [Verkehrsmittel wählen](#verkehrsmittel-wählen). |
 | Zusagen | Button | Sagt mit dem gewählten Verkehrsmittel und optional Standort zu |
 | Absagen | Button | Sagt ab |
@@ -627,9 +633,11 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Probealarm testen | Button | Löst einen Probealarm nur in Home Assistant aus, 5 Minuten lang. Sonst wie „Einsatz testen“. Kategorie Diagnose. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Alarmweg verbunden | Binary-Sensor | An, wenn Home Assistant auf dem eingerichteten Alarmweg empfangen kann, aus bei einem Ausfall, unbekannt bei einer eigenen Adresse. Prüft nicht die Einrichtung in FF Agent. Kategorie Diagnose. Versteckt, solange kein Alarmweg eingerichtet ist. Siehe [Alarmweg verbunden](#alarmweg-verbunden). |
 
-Das sind 26 Entitäten. Ohne Probealarm-Termin sind acht davon **deaktiviert**: das Ereignis
+Das sind 27 Entitäten. Ohne Probealarm-Termin sind acht davon **deaktiviert**: das Ereignis
 „Probealarm“, „Probealarm aktiv“, „Letzter Probealarm“, die drei Eingangs-Sensoren, „Geplanten
 Probealarm zurücksetzen“ und „Probealarm testen“. „Einsatz testen“ ist immer aktiv.
+Ohne Einsatzkalender ist außerdem „Letzter Einsatz zugesagt (App und Home Assistant)“ deaktiviert.
+Die Regeln für Termine gelten für den Kalender genauso.
 
 - **Automatisch:** Der erste Termin aktiviert die Probealarm-Entitäten, und jeder Termin seinen
   Eingangs-Sensor. Löschst du den letzten Termin, werden sie wieder deaktiviert.
@@ -680,7 +688,8 @@ Alarm, der als echter Einsatz gewertet wird.
 > [!IMPORTANT]
 > Es zählen **nur Zusagen über Home Assistant**: mit dem Button „Zusagen“, der Action
 > `ff_agent.accept` oder dem Knopf in der Handy-Benachrichtigung. Zusagen in der FF-Agent-App, per
-> SMS oder Anruf erfährt Home Assistant nicht, sie fehlen in der Zählung. Außerdem zählt eine Zusage
+> SMS oder Anruf fehlen in der Zählung, auch mit eingerichtetem
+> [Einsatzkalender](#einsatzkalender). Außerdem zählt eine Zusage
 > **nur, solange „Einsatz aktiv“ an ist**, also bis zum Ende der Rücksetzzeit (Standard 30 Minuten)
 > oder bis zu „Alarm zurücksetzen“, einem Neustart oder Neuladen.
 
@@ -1032,7 +1041,8 @@ Deutsch.
   Unterstrichen (aus „Erika Muster“ wird `erika_muster_`, Umlaute werden zu Grundbuchstaben).
 - Der Rest der ID folgt der Sprache, die bei der Einrichtung in Home Assistant eingestellt war. Für
   Englisch steht das Beispiel im [englischen Teil](#example-dashboard).
-- Ältere Einträge behalten ihre alten IDs, zum Beispiel `binary_sensor.ff_agent_alarm_aktiv`.
+- Ältere Einträge behalten ihre alten IDs, zum Beispiel `binary_sensor.ff_agent_alarm_aktiv`
+  oder `sensor.ff_agent_letzte_ruckmeldung`.
 - Deine IDs findest du unter *Einstellungen → Geräte & Dienste → FF Agent → Gerät*.
 
 **Ohne Probealarm-Termin** sind die Probealarm-Entitäten deaktiviert. Die Karte „Probealarm“ und der
@@ -1052,8 +1062,8 @@ cards:
         name: Alarmweg verbunden
       - entity: sensor.ff_agent_letzter_alarm
         name: Letzter Alarm
-      - entity: sensor.ff_agent_letzte_ruckmeldung
-        name: Letzte Rückmeldung
+      - entity: sensor.ff_agent_letzte_ruckmeldung_home_assistant
+        name: Letzte Rückmeldung (Home Assistant)
       - entity: select.ff_agent_verkehrsmittel
         name: Verkehrsmittel
   - type: horizontal-stack
@@ -1290,9 +1300,11 @@ Geheimnisse.
   Token-Pflicht einschalten) bzw. in FF Agent eine neue Rückmelde-URL erzeugen und sie
   unter *Neu konfigurieren* eintragen.
 - Teile keine Screenshots der Optionen oder des Abschlussdialogs.
+- Wer die **Adresse des Einsatzkalenders** mit Zugangsdaten kennt, kann deine Einsätze lesen.
+  Abhilfe: in FF Agent „Zugangsdaten neu generieren“.
 
-**Was gespeichert wird.** Rückmelde-UUID, Host, Webhook-ID, Cloudhook-URL und Token stehen
-nur im Config-Eintrag. Von eingehenden Aufrufen wird nur die **Form** erfasst (Methode,
+**Was gespeichert wird.** Rückmelde-UUID, Host, Webhook-ID, Cloudhook-URL, Token und die
+Zugangsdaten des Einsatzkalenders stehen nur im Config-Eintrag. Von eingehenden Aufrufen wird nur die **Form** erfasst (Methode,
 Header-Namen, Schlüssel, Typen, Längen), nie Werte. Kein Geheimnis erscheint in
 Entitätsattributen, Entity-Unique-IDs oder den Logs der Integration. Die Diagnose ist
 redigiert.
@@ -1301,7 +1313,10 @@ Eine eigene Datei unter `.storage` enthält zusätzlich die Zähler, damit sie e
 überstehen: die Zahl der Alarme und der zugesagten Einsätze insgesamt sowie für Tag, Monat und Jahr,
 jeweils mit dem Datum des Periodenbeginns. Beim Tageszähler ist das der Tag des letzten Alarms
 beziehungsweise des letzten zugesagten Einsatzes. Uhrzeiten einzelner Alarme
-stehen dort nicht. Dazu kommen je Probealarm-Termin der Beginn des letzten Zeitfensters mit einem
+stehen dort nur mit eingerichtetem [Einsatzkalender](#einsatzkalender): die Alarme der letzten
+14 Tage, mindestens der letzte, jeweils mit dem Stand der Zusage und der Startzeit des Einsatzes.
+Stichwort, Ort und andere Inhalte des Kalenders werden nie gespeichert. „Kalender entfernen“
+löscht Zugangsdaten und Alarmzeiten. Dazu kommen je Probealarm-Termin der Beginn des letzten Zeitfensters mit einem
 Eingang und die Zahl der Eingänge sowie das gewählte Verkehrsmittel.
 
 **Home-Assistant-Logs.**
@@ -1349,9 +1364,9 @@ Entity-IDs beginnen mit dem Namen des Eintrags in Kleinbuchstaben und mit Unters
 Beim Standardnamen „FF Agent“ ist das `*ff_agent*`; heißt dein Eintrag anders, setze den
 passenden Namen ein oder liste die IDs einzeln unter `entities:` auf. So findest du sie:
 *Einstellungen → Geräte & Dienste → FF Agent → Gerät → Entitäten*, oder *Einstellungen →
-Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 26 Entitäten
-(drei Binary-Sensoren, zwei Events, ein Select, 14 Sensoren, sechs Buttons; acht davon sind ohne
-Probealarm-Termin deaktiviert).
+Entitäten* mit der Suche nach dem Namen des Eintrags. Es sind 27 Entitäten
+(vier Binary-Sensoren, zwei Events, ein Select, 14 Sensoren, sechs Buttons; acht davon sind ohne
+Probealarm-Termin deaktiviert, eine ohne Einsatzkalender).
 
 ## Bekannte Einschränkungen
 
@@ -1375,7 +1390,7 @@ Probealarm-Termin deaktiviert).
   Person für diesen Einsatz alarmiert wurde. Ist kein Einsatz offen, meldet die Integration das;
   wie FF Agent in anderen Fällen antwortet, ist noch nicht geprüft (Annahme A7).
 - Erfolg heißt sonst „HTTP 2xx“, nicht unbedingt „von FF Agent verbucht“.
-- Kein Reauth-Flow: Eine ungültige Rückmelde-UUID erkennt die Integration erst an einem
+- Eine erneute Anmeldung fordert Home Assistant nur für den Einsatzkalender an. Eine ungültige Rückmelde-UUID erkennt die Integration erst an einem
   Fehler beim Zusagen, oder gar nicht, falls FF Agent auch dann mit 2xx antwortet
   (ungeprüft, Annahme A7).
 - Einige Annahmen zum Verhalten von FF Agent (etwa Wiederholungen bei Fehlern) sind noch
@@ -1398,20 +1413,69 @@ Probealarm-Termin deaktiviert).
   oder neu lädt (bevor die Integration der ntfy-Entität zuhört), kann ein Alarm verloren
   gehen. Das Zeitfenster ist sehr klein.
 
-## Optional: iCal über Remote Calendar
+## Einsatzkalender
 
-<!-- docs-examples -->
+<!-- docs-data-update -->
+<!-- docs-configuration-parameters -->
 
-Die Integration baut keinen eigenen Kalenderabruf. FF Agent bietet laut Dokumentation einen
-persönlichen iCal-Feed, der Einsätze enthält, an denen du teilgenommen hast. Für einen
-laufenden Alarm taugt er vermutlich nicht, für den Verlauf schon. Binde ihn über die
-Core-Integration **Remote Calendar** ein (ab Home Assistant 2025.4, unterstützt
-Basic-Auth, Aktualisierung alle 24 Stunden oder per `homeassistant.update_entity`).
+Optional. Mit deinem persönlichen Kalender aus FF Agent zeigt Home Assistant, ob du dem letzten
+Einsatz zugesagt hast, **egal ob in der App oder über Home Assistant**. Ohne Kalender ändert sich
+nichts. Der Alarm selbst hängt nie vom Kalender ab.
+
+**Einrichten**
+
+1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ > „Persönlicher Kalender“ gehen
+   und „Zugriff aktiviert“ einschalten.
+2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Sonst gelten Einsätze anderer als deine.
+3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener
+   Einsatz wie eine Absage aus.
+4. Die URL der „Integrierten Authentifizierung“ kopieren.
+5. In Home Assistant *Einstellungen → Geräte & Dienste → FF Agent → Konfigurieren → Einsatzkalender*
+   öffnen und die URL einfügen. Danach zeigt der Dialog Anzahl und Datum des letzten Einsatzes. Speichere
+   nur, wenn du allen zugesagt hast.
+
+Speichern lädt die Integration neu. Beim ersten Einrichten geschieht das etwa 30 Sekunden später noch
+einmal. Unter demselben Menüpunkt ersetzt du die Adresse oder entfernst den Kalender.
+
+**Was „Letzter Einsatz zugesagt (App und Home Assistant)“ bedeutet**
+
+| Zustand | Bedeutung |
+|---|---|
+| An | Der Einsatz des letzten echten Alarms steht in deinem Kalender |
+| Aus | Er steht (noch) nicht darin. Das heißt **nicht**, dass du abgesagt hast |
+| Unbekannt | Seit dem letzten Alarm wurde noch nicht abgerufen, es gab noch keinen Alarm, oder der Kalender enthält vermutlich fremde Einsätze |
+| Nicht verfügbar | Der letzte Abruf ist fehlgeschlagen |
+
+- FF Agent liefert keinen Status, nur den Kalendereintrag. Trägt deine Wehr die Teilnehmer erst nach dem
+  Einsatz ein, geht der Sensor auch erst dann an.
+- Geplante Probealarme und Tests aus Home Assistant zählen nicht, ältere Einsätze im Kalender auch nicht.
+- Zurückgenommen wird eine Zusage erst, wenn der Einsatz bei zwei Abrufen nacheinander fehlt.
+- Zugeordnet wird über die Zeit: Der Einsatz beginnt höchstens 30 Minuten vor und 5 Minuten nach dem
+  Alarm. Löst derselbe Einsatz einen zweiten Alarm aus, kann der Sensor deshalb „aus“ zeigen.
+- „Letzte Rückmeldung (Home Assistant)“ zeigt dagegen nur, was Home Assistant selbst gesendet hat. Auch die
+  Zähler „Zugesagte Einsätze“ zählen weiter nur Zusagen über Home Assistant.
+
+**Wann abgerufen wird**
+
+| Zeit nach dem Alarm | Abruf |
+|---|---|
+| nach 2 bis 2,5 Minuten | einmal |
+| bis 15 Minuten | alle 5 Minuten |
+| bis 4 Stunden | alle 15 Minuten |
+| bis 24 Stunden | stündlich |
+| sonst | alle 6 Stunden |
+
+Dazu kommt ein Abruf 30 Sekunden nach jeder Zusage oder Absage, die FF Agent von Home Assistant
+angenommen hat. Sofort abrufen kannst du mit der Action `homeassistant.update_entity`,
+außer FF Agent hat um eine Pause gebeten oder den Zugriff abgelehnt.
+
+**Alternative: Remote Calendar.** Willst du deine Einsätze als Kalender in Home Assistant sehen, binde
+die Adresse zusätzlich über die Core-Integration **Remote Calendar** ein (Aktualisierung alle 24 Stunden).
+Für den Sensor oben brauchst du das nicht.
 
 > [!WARNING]
-> **Recorder-Warnung:** Kalender-Attribute können Ort und Beschreibung des Einsatzes
-> enthalten und landen im Recorder. Schließe die Kalender-Entität bei Bedarf aus, wie oben
-> gezeigt.
+> **Recorder-Warnung:** Die Kalender-Entität von Remote Calendar kann Ort und Beschreibung des Einsatzes
+> enthalten, und das landet im Recorder. Schließe sie bei Bedarf aus, wie oben gezeigt.
 
 ## Entfernen
 
@@ -1506,6 +1570,21 @@ Automation).
 
 **Ein Probealarm wird als Einsatz gewertet:** Entweder ist die Zahl x zu niedrig: Vergleiche sie mit dem Sensor „Eingänge beim letzten Probealarm“ und erhöhe sie. Oder der Eingang kam außerhalb des Zeitfensters: Prüfe Beginn und Länge.
 
+**„Letzter Einsatz zugesagt (App und Home Assistant)“ bleibt aus:** Prüfe in FF Agent, ob der
+Einsatz in deinem Kalender steht und ob die beiden Schalter wie unter
+[Einsatzkalender](#einsatzkalender) gesetzt sind. In der Diagnose zeigt der Block `calendar` die
+Zahl der Einsätze, den letzten Fehler und je Alarm, ob sein Einsatz gefunden wurde.
+
+**Reparatur-Meldung „Fremde Einsätze im Einsatzkalender“:** Im Kalender sind mehrere ältere Einsätze neu
+dazugekommen. Schalte in FF Agent „nur meine Einsätze anzeigen (Teilnehmer)“ wieder ein. Sind es
+wirklich deine Einsätze, richte den Kalender noch einmal ein und bestätige sie. Das kann vorkommen, wenn
+„nur anstehende/aktive Einsätze anzeigen“ kurz eingeschaltet war und deine älteren Einsätze danach
+zurückkommen.
+
+**Home Assistant verlangt eine neue Anmeldung für den Einsatzkalender:** FF Agent hat den Zugriff
+abgelehnt. Kopiere die URL der „Integrierten Authentifizierung“ neu und füge sie ein. Alarme und
+Rückmeldungen laufen weiter.
+
 **Zusage meldet einen Fehler:** Prüfe die Internetverbindung und, ob in FF Agent für den
 aktuellen Einsatz eine Rückmeldung möglich ist (die Person muss dafür alarmiert worden
 sein). Prüfe außerdem, ob die Rückmelde-URL noch gilt (*Neu konfigurieren*).
@@ -1572,7 +1651,7 @@ Contents: [Disclaimer](#disclaimer) · [What it does](#what-the-integration-does
 [Examples](#example-automations) · [Dashboard](#example-dashboard) ·
 [Testing automations](#testing-automations) ·
 [Privacy](#privacy) ·
-[Limitations](#known-limitations) · [iCal](#optional-ical-through-remote-calendar) ·
+[Limitations](#known-limitations) · [Mission calendar](#mission-calendar) ·
 [Removal](#removal) · [Troubleshooting](#troubleshooting) ·
 [Issues and questions](#issues-and-questions) · [Contributing](#contributing) ·
 [Support](#support-the-project) · [Resources](#further-resources)
@@ -1605,6 +1684,8 @@ belongs to exactly one person. Several people in one household create several en
   [Scheduled tests](#scheduled-tests)).
 - It sends **accept and decline** to FF Agent, through a button or an action. This also applies
   during a scheduled test.
+- It can show whether you **accepted the last mission**, even if you did that in the FF Agent app.
+  For this it reads your personal calendar (see [Mission calendar](#mission-calendar)).
 - It can switch "Mission active" off by hand ("Reset alarm") without contacting FF Agent.
 - It can trigger a **simulated mission or scheduled test** inside Home Assistant only, through
   buttons or an action, so you can test your automations (see
@@ -1622,8 +1703,9 @@ belongs to exactly one person. Several people in one household create several en
 How it works: on an alarm, FF Agent calls a **personal webhook**. It points either directly
 at Home Assistant (through Home Assistant Cloud or your own internet address) or at the free
 service **ntfy**, from which Home Assistant picks up the alarm. For accept and decline, Home
-Assistant calls your **personal mission reply URL** at FF Agent. Data only arrives as a push
-from FF Agent; nothing is polled.
+Assistant calls your **personal mission reply URL** at FF Agent. The alarm always
+arrives as a push; nothing is polled for it. Only if you set up the
+[mission calendar](#mission-calendar) does Home Assistant retrieve it regularly.
 
 ## Requirements
 
@@ -1843,8 +1925,9 @@ diagnostics do not show the header, leave the option off.
 
 ## Options
 
-*Settings → Devices & services → FF Agent → Configure.* The dialog is a menu with two items:
-**General settings** (this section) and **Regular tests** (see [Scheduled tests](#scheduled-tests)).
+*Settings → Devices & services → FF Agent → Configure.* The dialog is a menu with three items:
+**General settings** (this section), **Regular tests** (see [Scheduled tests](#scheduled-tests)) and
+**Mission calendar** (see [Mission calendar](#mission-calendar)).
 Under "General settings" the dialog shows the
 current webhook URL, the kind of address, the header name and the token. With ntfy it shows
 the ntfy entity and the address for FF Agent instead; the switch "Require additional token"
@@ -2102,7 +2185,8 @@ All entities belong to one device per entry (type service).
 | Accepted missions today, this month, this year | Sensor (counter) | Three sensors with the same count for the current day, month and year. What counts is the time of the alarm, not of the reply. |
 | Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Disabled while no time is set up. |
 | Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Disabled while its time is missing. |
-| Last reply | Sensor | `Accepted`, `Declined`, `Failed` or `No open mission` (FF Agent recorded nothing) |
+| Last reply (Home Assistant) | Sensor | Result of the last reply that Home Assistant sent: `Accepted`, `Declined`, `Failed` or `No open mission` (FF Agent recorded nothing). Replies from the app are not shown here. Called "Last reply" up to 1.1.0; existing entries keep their entity ID. |
+| Last mission accepted (app and Home Assistant) | Binary sensor | On if the last real alarm is in your mission calendar, no matter how you accepted. Off means "not (yet) accepted", not "declined". Disabled without a calendar. See [Mission calendar](#mission-calendar). |
 | Mode of transport | Select | "Car", "On foot" or "Bicycle": what is sent when you accept. The choice stays until you change it. See [Choosing the mode of transport](#choosing-the-mode-of-transport). |
 | Accept | Button | Accepts with the chosen mode of transport and optionally the location |
 | Decline | Button | Declines |
@@ -2112,9 +2196,11 @@ All entities belong to one device per entry (type service).
 | Simulate scheduled test | Button | Triggers a scheduled test in Home Assistant only, for 5 minutes. Otherwise like "Simulate mission". Category diagnostic. Disabled while no time is set up. |
 | Alarm path connected | Binary sensor | On if Home Assistant can receive on the alarm path that is set up, off during an outage, unknown with an own address. Does not check the setup in FF Agent. Category diagnostic. Hidden while no alarm path is set up. See [Alarm path connected](#alarm-path-connected). |
 
-There are 26 entities. Without a scheduled test time, eight of them are **disabled**: the event
+There are 27 entities. Without a scheduled test time, eight of them are **disabled**: the event
 "Scheduled test", "Scheduled test active", "Last scheduled test", the three calls sensors, "Reset
 scheduled test" and "Simulate scheduled test". "Simulate mission" is always enabled.
+Without a mission calendar "Last mission accepted (app and Home Assistant)" is disabled as well. The
+rules for times apply to the calendar, too.
 
 - **Automatic:** the first time enables the scheduled-test entities, and each time its calls sensor.
   Deleting the last time disables them again.
@@ -2163,8 +2249,8 @@ missions this year" show how many of the [counted alarms](#counting-alarms) you 
 
 > [!IMPORTANT]
 > **Only replies through Home Assistant** count: with the "Accept" button, the action
-> `ff_agent.accept` or the button in the phone notification. Home Assistant does not learn about
-> replies in the FF Agent app, by text message or by phone call, so they are missing. A reply also
+> `ff_agent.accept` or the button in the phone notification. Replies in the FF Agent app,
+> by text message or by phone call are missing, even with a [mission calendar](#mission-calendar). A reply also
 > counts **only while "Mission active" is on**, that is until the end of the reset time (30 minutes
 > by default) or until "Reset alarm", a restart or a reload.
 
@@ -2359,7 +2445,7 @@ success, the reply is sent again as well.
 
 **No open mission:** If FF Agent answers "kein passender Einsatz aktiv" (no matching mission
 active), the buttons and actions report an error ("No matching mission is open in FF Agent right
-now …"), and "Last reply" shows `No open mission`. This does not count as an acceptance or
+now …"), and "Last reply (Home Assistant)" shows `No open mission`. This does not count as an acceptance or
 rejection, and a new try is sent right away.
 
 **Any other 2xx answer from FF Agent only means "sent", not necessarily "recorded".** How FF Agent
@@ -2511,7 +2597,8 @@ replace the content with the YAML and save.
   underscores ("Jane Doe" becomes `jane_doe_`).
 - The rest of the ID follows the language that was set in Home Assistant at setup. For German, use
   the example in the [German part](#beispiel-dashboard).
-- Older entries keep their old IDs, for example `binary_sensor.ff_agent_alarm_active`.
+- Older entries keep their old IDs, for example `binary_sensor.ff_agent_alarm_active`
+  or `sensor.ff_agent_last_reply`.
 - Find your IDs under *Settings → Devices & services → FF Agent → device*.
 
 **Without a scheduled test time** the scheduled-test entities are disabled. The card "Scheduled test"
@@ -2531,8 +2618,8 @@ cards:
         name: Alarm path connected
       - entity: sensor.ff_agent_last_alarm
         name: Last alarm
-      - entity: sensor.ff_agent_last_reply
-        name: Last reply
+      - entity: sensor.ff_agent_last_reply_home_assistant
+        name: Last reply (Home Assistant)
       - entity: select.ff_agent_mode_of_transport
         name: Mode of transport
   - type: horizontal-stack
@@ -2766,17 +2853,21 @@ secrets.
   token requirement on), or generate a new mission reply URL in FF Agent and enter it under
   *Reconfigure*.
 - Do not share screenshots of the options or of the final dialog.
+- Anyone who knows the **address of the mission calendar** with its credentials can read your
+  missions. Remedy: "Zugangsdaten neu generieren" (renew the credentials) in FF Agent.
 
-**What is stored.** The reply UUID, host, webhook ID, cloudhook URL and token are only in
-the config entry. Of incoming calls only the **shape** is recorded (method, header names,
+**What is stored.** The reply UUID, host, webhook ID, cloudhook URL, token and the
+credentials of the mission calendar are only in the config entry. Of incoming calls only the **shape** is recorded (method, header names,
 keys, types, lengths), never values. No secret appears in entity attributes, entity unique
 IDs or the logs of the integration. The diagnostics are redacted.
 
 A separate file under `.storage` also holds the counters, so that they survive a restart: the
 number of alarms and of accepted missions in total and for the day, month and year, each with the
 date on which the period started. For the daily counter that is the day of the last alarm or of the
-last accepted mission. Times of individual alarms are not
-in it. For each scheduled test time it also holds the start of the last time window with a call and
+last accepted mission. Times of individual alarms are only in it with a
+[mission calendar](#mission-calendar): the alarms of the last 14 days, at least the latest one, each
+with the state of the acceptance and the start time of the mission. Keyword, place and other contents of
+the calendar are never stored. "Remove the calendar" deletes the credentials and the alarm times. For each scheduled test time it also holds the start of the last time window with a call and
 the number of calls, and in addition the chosen mode of transport.
 
 **Home Assistant logs.**
@@ -2825,8 +2916,9 @@ start with the name of the entry in lower case and with underscores. With the de
 "FF Agent" that is `*ff_agent*`; if your entry has another name, insert the matching name or
 list the IDs individually under `entities:`. This is how you find them: *Settings → Devices
 & services → FF Agent → device → entities*, or *Settings → Entities* with a search for the
-name of the entry. There are 26 entities (three binary sensors, two events, one select, 14
-sensors, six buttons; eight of them are disabled without a scheduled test time).
+name of the entry. There are 27 entities (four binary sensors, two events, one select, 14
+sensors, six buttons; eight of them are disabled without a scheduled test time, one without a mission
+calendar).
 
 ## Known limitations
 
@@ -2847,7 +2939,8 @@ sensors, six buttons; eight of them are disabled without a scheduled test time).
   alerted for this mission. If no mission is open, the integration reports it; how FF Agent
   answers in other cases has not been verified yet (assumption A7).
 - Otherwise success means "HTTP 2xx", not necessarily "recorded by FF Agent".
-- No reauth flow: the integration only notices an invalid reply UUID through an error on
+- Home Assistant asks for new credentials only for the mission calendar. The integration only notices an
+  invalid reply UUID through an error on
   accepting, or not at all if FF Agent answers with 2xx even then (unverified, assumption
   A7).
 - Some assumptions about the behaviour of FF Agent (such as retries on errors) have not
@@ -2870,17 +2963,67 @@ sensors, six buttons; eight of them are disabled without a scheduled test time).
   (before the integration listens to the ntfy entity), an alarm can be lost. The time
   window is very small.
 
-## Optional: iCal through Remote Calendar
+## Mission calendar
 
-The integration does not build its own calendar retrieval. According to its documentation,
-FF Agent offers a personal iCal feed that contains the missions you took part in. It is
-probably unsuitable for a running alarm, but fine for the history. Add it through the core
-integration **Remote Calendar** (from Home Assistant 2025.4; supports basic auth; refreshes
-every 24 hours or through `homeassistant.update_entity`).
+Optional. With your personal calendar from FF Agent, Home Assistant shows whether you accepted the last
+mission, **no matter whether in the app or through Home Assistant**. Without a calendar nothing changes.
+The alarm itself never depends on the calendar.
+
+**Setting it up**
+
+1. Open the FF Agent web UI, go to "Kalenderabonnements" > "Persönlicher Kalender" in your profile and
+   turn on "Zugriff aktiviert" (access enabled).
+2. **Turn on "nur meine Einsätze anzeigen (Teilnehmer)" (only my missions).** Otherwise missions of
+   others count as yours.
+3. **Leave "nur anstehende/aktive Einsätze anzeigen" (only upcoming/active missions) off.** Otherwise a
+   closed mission looks like a rejection.
+4. Copy the URL of the "Integrierte Authentifizierung" (integrated authentication).
+5. In Home Assistant open *Settings → Devices & services → FF Agent → Configure → Mission calendar* and
+   paste the URL. The dialog then shows the number of missions and the date of the last one. Only save if
+   you accepted all of them.
+
+Saving reloads the integration. After the first setup this happens once more about 30 seconds later. The
+same menu item lets you replace the address or remove the calendar.
+
+**What "Last mission accepted (app and Home Assistant)" means**
+
+| State | Meaning |
+|---|---|
+| On | The mission of the last real alarm is in your calendar |
+| Off | It is not in there (yet). This does **not** mean that you declined |
+| Unknown | Nothing was retrieved since the last alarm, there was no alarm yet, or the calendar probably contains missions of others |
+| Unavailable | The last retrieval failed |
+
+- FF Agent provides no status, only the calendar entry. If your brigade only records the participants after
+  the mission, the sensor turns on only then.
+- Scheduled tests and simulations do not count, and neither do older missions in the calendar.
+- An acceptance is only taken back if the mission is missing in two retrievals in a row.
+- Missions are matched by time: the mission starts at most 30 minutes before and 5 minutes after the alarm.
+  If the same mission triggers a second alarm, the sensor can therefore show "off".
+- "Last reply (Home Assistant)" on the other hand only shows what Home Assistant itself sent. The counters
+  "Accepted missions" also keep counting only replies through Home Assistant.
+
+**When it is retrieved**
+
+| Time after the alarm | Retrieval |
+|---|---|
+| after 2 to 2.5 minutes | once |
+| up to 15 minutes | every 5 minutes |
+| up to 4 hours | every 15 minutes |
+| up to 24 hours | every hour |
+| otherwise | every 6 hours |
+
+There is one more retrieval 30 seconds after every reply that FF Agent took from Home Assistant. The action
+`homeassistant.update_entity` retrieves the calendar right away, unless FF Agent asked for a pause or
+refused the access.
+
+**Alternative: Remote Calendar.** If you want to see your missions as a calendar in Home Assistant, add the
+address to the core integration **Remote Calendar** as well (refreshes every 24 hours). The sensor above
+does not need it.
 
 > [!WARNING]
-> **Recorder warning:** Calendar attributes can contain the place and description of the
-> mission and end up in the recorder. Exclude the calendar entity if needed, as shown above.
+> **Recorder warning:** The calendar entity of Remote Calendar can contain the place and description of the
+> mission, and that ends up in the recorder. Exclude it if needed, as shown above.
 
 ## Removal
 
@@ -2968,6 +3111,19 @@ someone triggered it (for example an automation).
 **A real mission counts as a scheduled test:** This is the technical limit described under [Scheduled tests](#scheduled-tests). Enter a number x if the switch is still off, and do not set it higher than the number of calls one test causes for you. With every extra call a real mission is recognised later.
 
 **A scheduled test counts as a real mission:** Either the number x is too low: compare it with the sensor "Calls during the last test" and raise it. Or the call came outside the time window: check its start and length.
+
+**"Last mission accepted (app and Home Assistant)" stays off:** Check in FF Agent whether the
+mission is in your calendar and whether the two switches are set as described under
+[Mission calendar](#mission-calendar). In the diagnostics the block `calendar` shows the number of
+missions, the last error and for each alarm whether its mission was found.
+
+**Repair notice "Missions of others in the mission calendar":** Several older missions have been added to
+the calendar. Turn on "nur meine Einsätze anzeigen (Teilnehmer)" again in FF Agent. If these really are
+your missions, set up the calendar once more and confirm them. This can happen if "nur anstehende/aktive
+Einsätze anzeigen" was on for a short time and your older missions come back afterwards.
+
+**Home Assistant asks for new credentials for the mission calendar:** FF Agent refused the access. Copy the
+URL of the "Integrierte Authentifizierung" again and paste it. Alarms and replies keep working.
 
 **Accepting reports an error:** Check the internet connection and whether a reply is
 possible in FF Agent for the current mission (the person must have been alerted for it).

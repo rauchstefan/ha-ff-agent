@@ -163,10 +163,10 @@ async def test_a_failing_calendar_changes_nothing_else_and_leaks_nothing(
     assert calendar.auth_failed is (last_error in (401, 404))
     await _assert_alarm_and_reply_work(hass, aioclient_mock, entry)
 
-    # It recovers by itself, unless the access was refused.
+    # The reply causes a retrieval. It recovers, unless the access was refused.
     aioclient_mock.clear_requests()
     aioclient_mock.get(CALENDAR_URL, text=FEED)
-    await _wait(hass, freezer, hours=6, minutes=1)
+    await _wait(hass, freezer, minutes=1)
     assert _calendar_calls(aioclient_mock) == (0 if calendar.auth_failed else 1)
     assert calendar.last_error == (last_error if calendar.auth_failed else None)
 
@@ -266,23 +266,26 @@ async def test_entries_without_a_calendar_stay_as_they_are(
     assert (mock_config_entry.data, mock_config_entry.options) == (data, options)
 
 
-async def test_the_calendar_adds_no_entity(
+async def test_the_calendar_enables_one_entity(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     entry: MockConfigEntry,
     other_entry: MockConfigEntry,
 ) -> None:
-    """An entry has the same entities with and without a calendar."""
+    """The entities are the same with and without a calendar, but one is disabled."""
     aioclient_mock.get(CALENDAR_URL, text=FEED)
     await async_setup_entry(hass, entry)
     await async_setup_entry(hass, other_entry)
     await _finish(hass)
     registry = er.async_get(hass)
-    keys = [
-        sorted(
-            (item.domain, item.unique_id.removeprefix(one.entry_id), item.disabled_by)
+    with_calendar, without = (
+        {
+            (item.domain, item.unique_id.removeprefix(one.entry_id)): item.disabled_by
             for item in er.async_entries_for_config_entry(registry, one.entry_id)
-        )
+        }
         for one in (entry, other_entry)
-    ]
-    assert keys[0] == keys[1]
+    )
+    key = ("binary_sensor", "_last_mission_accepted")
+    assert with_calendar.pop(key) is None
+    assert without.pop(key) is er.RegistryEntryDisabler.INTEGRATION
+    assert with_calendar == without

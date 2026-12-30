@@ -152,6 +152,8 @@ ALARM_PERIODS: Final = (PERIOD_DAY, PERIOD_MONTH, PERIOD_YEAR)
 # The same for the alarms that were accepted while they were active.
 KEY_ACCEPTED_TOTAL: Final = "accepted_total"
 KEY_ACCEPTED_PERIOD: Final = "accepted_{period}"
+# The binary sensor that follows the personal calendar.
+KEY_LAST_MISSION_ACCEPTED: Final = "last_mission_accepted"
 
 # Menus of the options flow; the options are step IDs in display order.
 MENU_OPTIONS: Final = ["settings", "test_schedules", "calendar"]
@@ -170,6 +172,28 @@ CALENDAR_KEYS: Final = (
 CALENDAR_TIMEOUT_SECONDS: Final = 20
 CALENDAR_MAX_BYTES: Final = 5 * 1024 * 1024
 CALENDAR_IDLE_INTERVAL: Final = timedelta(hours=6)
+# The interval up to an age of the last alarm; after that the idle interval applies.
+CALENDAR_INTERVALS: Final = (
+    (timedelta(minutes=15), timedelta(minutes=5)),
+    (timedelta(hours=4), timedelta(minutes=15)),
+    (timedelta(hours=24), timedelta(hours=1)),
+)
+# The first retrieval after an alarm. The random part spreads the load of a whole unit.
+CALENDAR_ALARM_DELAY_SECONDS: Final = 120
+CALENDAR_ALARM_JITTER_SECONDS: Final = 30
+# The retrieval after a successful reply through Home Assistant.
+CALENDAR_REPLY_DELAY_SECONDS: Final = 30
+# Alarms that are remembered to find their mission; the latest one always is.
+CALENDAR_ALARM_MAX_AGE: Final = timedelta(days=14)
+CALENDAR_MAX_ALARMS: Final = 50
+# A mission belongs to an alarm if it starts within this time around it.
+CALENDAR_MATCH_BEFORE: Final = timedelta(minutes=30)
+CALENDAR_MATCH_AFTER: Final = timedelta(minutes=5)
+# An acceptance is taken back after this number of retrievals without the mission.
+CALENDAR_MISSES: Final = 2
+# This many additional old missions mean that the filter in FF Agent was removed.
+CALENDAR_FILTER_LIMIT: Final = 3
+ISSUE_CALENDAR_FILTER: Final = "calendar_filter_{entry_id}"
 # Limits for the pause that the server asks for with "Retry-After".
 CALENDAR_MIN_RETRY_AFTER_SECONDS: Final = 60
 CALENDAR_MAX_RETRY_AFTER_SECONDS: Final = 86400

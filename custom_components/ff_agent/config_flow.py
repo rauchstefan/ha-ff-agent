@@ -140,6 +140,7 @@ from .const import (
     TOKEN_HEADER,
     TRANSPORTS,
 )
+from .entry_store import async_get_entry_store
 from .models import NtfySubscription
 from .ntfy_source import (
     async_describe_entity,
@@ -1671,6 +1672,10 @@ class FFAgentOptionsFlow(CalendarStepsMixin, LocationStepsMixin, OptionsFlowWith
         """Store the checked access."""
         if self._calendar is None:
             return await self.async_step_calendar_setup()
+        # The user has just confirmed the missions, so the check of the filter restarts.
+        store = async_get_entry_store(self.hass, self.config_entry.entry_id)
+        await store.async_load()
+        store.async_confirm_calendar()
         return self._async_store_calendar(self._calendar.as_entry_data())
 
     async def async_step_calendar_remove(

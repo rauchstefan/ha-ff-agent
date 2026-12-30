@@ -14,6 +14,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
 from homeassistant.helpers.typing import ConfigType
 
+from .acceptance import AcceptanceTracker, async_update_filter_issue
 from .alarm import AlarmManager
 from .alarm_path import AlarmPathMonitor
 from .calendar_feed import calendar_access
@@ -29,8 +30,10 @@ from .const import (
     CONF_RESET_MINUTES,
     DEFAULT_RESET_MINUTES,
     DOMAIN,
+    ISSUE_CALENDAR_FILTER,
     ISSUE_NTFY_ENTITY_MISSING,
     ISSUE_TOKEN_REJECTED,
+    KEY_LAST_MISSION_ACCEPTED,
     KEY_LAST_SCHEDULED_TEST,
     KEY_SCHEDULED_TEST,
     KEY_SCHEDULED_TEST_CALLS,
@@ -120,69 +123,78 @@ async def async_migrate_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) ->
 
 
 @callback
+def _async_follow_function(
+    hass: HomeAssistant,
+    entry: FFAgentConfigEntry,
+    platform: Platform,
+    key: str,
+    was_set_up: bool,
+    is_set_up: bool,
+) -> None:
+    """Enable or disable one entity, if its function was set up or deleted.
+
+    Only a change since the last setup has an effect, and only on what the integration
+    itself disabled or what is enabled. So an entity that the user disabled stays
+    disabled, and one that the user enabled without the function stays enabled.
+
+    This runs before the platforms are set up, so the entities are there right away.
+    Home Assistant notices the enabling as well and reloads the entry once more after 30
+    seconds. That second setup sees no change.
+    """
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        platform, DOMAIN, f"{entry.entry_id}_{key}"
+    )
+    registry_entry = registry.async_get(entity_id) if entity_id else None
+    if registry_entry is None:
+        return
+    entity_id = registry_entry.entity_id
+    disabled_by = registry_entry.disabled_by
+    disable = was_set_up and not is_set_up and disabled_by is None
+
+    if registry_entry.hidden_by is er.RegistryEntryHider.INTEGRATION:
+        # Unreleased versions hid these entities instead of disabling them.
+        disable = not is_set_up and disabled_by is None
+        registry.async_update_entity(
+            entity_id,
+            hidden_by=None,
+            disabled_by=(
+                er.RegistryEntryDisabler.INTEGRATION if disable else disabled_by
+            ),
+        )
+    elif disable:
+        registry.async_update_entity(
+            entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+        )
+    if disable:
+        # Unloading left the state "unavailable", which would stay until a restart.
+        hass.states.async_remove(entity_id)
+    elif (
+        is_set_up
+        and not was_set_up
+        and disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    ):
+        registry.async_update_entity(entity_id, disabled_by=None)
+
+
+@callback
 def _async_follow_schedules(
     hass: HomeAssistant,
     entry: FFAgentConfigEntry,
     store: EntryStore,
     configured: frozenset[int],
 ) -> None:
-    """Enable the entities of new test times and disable those of deleted ones.
-
-    Only a change since the last setup has an effect, and only on what the integration
-    itself disabled or what is enabled. So an entity that the user disabled stays
-    disabled, and one that the user enabled without a test time stays enabled.
-
-    This runs before the platforms are set up, so the entities are there right away.
-    Home Assistant notices the enabling as well and reloads the entry once more after 30
-    seconds. That second setup sees no change.
-    """
+    """Enable the entities of new test times and disable those of deleted ones."""
     before = store.configured
-    registry = er.async_get(hass)
-
-    @callback
-    def _async_follow(
-        platform: Platform, key: str, was_set_up: bool, is_set_up: bool
-    ) -> None:
-        """Enable or disable one entity, if its function was set up or deleted."""
-        entity_id = registry.async_get_entity_id(
-            platform, DOMAIN, f"{entry.entry_id}_{key}"
-        )
-        registry_entry = registry.async_get(entity_id) if entity_id else None
-        if registry_entry is None:
-            return
-        entity_id = registry_entry.entity_id
-        disabled_by = registry_entry.disabled_by
-        disable = was_set_up and not is_set_up and disabled_by is None
-
-        if registry_entry.hidden_by is er.RegistryEntryHider.INTEGRATION:
-            # Unreleased versions hid these entities instead of disabling them.
-            disable = not is_set_up and disabled_by is None
-            registry.async_update_entity(
-                entity_id,
-                hidden_by=None,
-                disabled_by=(
-                    er.RegistryEntryDisabler.INTEGRATION if disable else disabled_by
-                ),
-            )
-        elif disable:
-            registry.async_update_entity(
-                entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
-            )
-        if disable:
-            # Unloading left the state "unavailable", which would stay until a restart.
-            hass.states.async_remove(entity_id)
-        elif (
-            is_set_up
-            and not was_set_up
-            and disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        ):
-            registry.async_update_entity(entity_id, disabled_by=None)
-
     # An unknown state before (no file) counts as "not set up": that only enables.
     for platform, key in SCHEDULE_ENTITIES:
-        _async_follow(platform, key, bool(before), bool(configured))
+        _async_follow_function(
+            hass, entry, platform, key, bool(before), bool(configured)
+        )
     for slot in SCHEDULE_SLOTS:
-        _async_follow(
+        _async_follow_function(
+            hass,
+            entry,
             Platform.SENSOR,
             KEY_SCHEDULED_TEST_CALLS.format(slot=slot),
             slot in (before or ()),
@@ -218,6 +230,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
     store = async_get_entry_store(hass, entry.entry_id)
     await store.async_load()
     _async_follow_schedules(hass, entry, store, frozenset(schedules))
+    access = calendar_access(entry.data)
+    _async_follow_function(
+        hass,
+        entry,
+        Platform.BINARY_SENSOR,
+        KEY_LAST_MISSION_ACCEPTED,
+        store.async_set_calendar(access is not None),
+        access is not None,
+    )
+    # The issue is not persistent, so a restart has to create it again.
+    async_update_filter_issue(
+        hass, entry, store.calendar is not None and store.calendar.filter_suspected
+    )
 
     alarm = AlarmManager(
         hass,
@@ -286,11 +311,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> b
     entry.runtime_data.path = path
 
     calendar: CalendarCoordinator | None = None
-    if (access := calendar_access(entry.data)) is not None:
-        calendar = CalendarCoordinator(hass, entry, access)
+    if access is not None:
+        calendar = CalendarCoordinator(hass, entry, access, store)
         # The coordinator only goes on as long as it has a listener. This one keeps it
-        # running, whatever the user does with the entities.
-        entry.async_on_unload(calendar.async_add_listener(lambda: None))
+        # running, whatever the user does with the entities. It comes before them, so
+        # that they show its result.
+        tracker = AcceptanceTracker(hass, entry, calendar, store)
+        entry.async_on_unload(calendar.async_add_listener(tracker.async_handle_update))
+        calendar.async_follow_alarms()
         entry.runtime_data.calendar = calendar
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -440,7 +468,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> 
 
 async def async_remove_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> None:
     """Clean up after a removed config entry: stored counts, issues, cloudhook."""
-    for issue in (ISSUE_TOKEN_REJECTED, ISSUE_NTFY_ENTITY_MISSING):
+    for issue in (
+        ISSUE_TOKEN_REJECTED,
+        ISSUE_NTFY_ENTITY_MISSING,
+        ISSUE_CALENDAR_FILTER,
+    ):
         ir.async_delete_issue(hass, DOMAIN, issue.format(entry_id=entry.entry_id))
 
     if entry.data.get(CONF_CLOUDHOOK):

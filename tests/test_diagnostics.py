@@ -579,7 +579,29 @@ async def test_diagnostics_of_the_calendar(
         "events_total": 3,
         "missions": 1,
         "skipped": 1,
+        "filter_suspected": False,
+        "alarms": [],
     }
+
+    # An alarm shows ages and distances.
+    entry.runtime_data.alarm.async_handle_alarm(dt_util.utcnow())
+    freezer.tick(timedelta(minutes=6))
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        CALENDAR_URL, text=make_feed(mission("20261017T115900Z", BODY_VALUE))
+    )
+    await entry.runtime_data.calendar.async_refresh()
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["calendar"]["update_interval_minutes"] == 5
+    assert result["calendar"]["alarms"] == [
+        {
+            "age_hours": 0.1,
+            "listed": True,
+            "listed_after_minutes": 6,
+            "mission_offset_seconds": -60,
+        }
+    ]
+
     data = result["entry"]["data"]
     assert {data[key] for key in CALENDAR_DATA} == {REDACTED}
     dumped = json.dumps(result, ensure_ascii=False)

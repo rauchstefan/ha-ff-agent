@@ -26,6 +26,8 @@ das Gerüst; die Struktur unten beschreibt das **Zielbild des MVP**.
   Pflicht, solange nicht belegt ist, dass Nabu Casa den Header durchreicht (A12).
 - **Zusage und Absage:** HA ruft die persönliche Rückmelde-URL auf
   (`https://<host>/app2/missionreplies/<REPLY_ID>/<accept|reject>`).
+- **Einsatzkalender (optional, ADR 0004):** Ein `DataUpdateCoordinator` ruft den persönlichen iCal-Feed
+  ab und erkennt daran die eigene Zusage. Siehe „Einsatzkalender“.
 - **Einsatzdetails:** Im MVP gibt es keine Quelle; der Erweiterungspunkt ist vorgesehen.
 - `iot_class: cloud_push` und `integration_type: service`.
 - `dependencies: ["webhook"]`, `after_dependencies: ["cloud"]`.
@@ -49,7 +51,10 @@ custom_components/ff_agent/
   webhook.py         Handler; erfasst nur die Form des Aufrufs, keine Werte
   alarm.py           AlarmManager: Dedup (30 s), echt oder geplanter Probealarm, beide Zustände, Timer, Reset, Tests, Dispatcher-Signale
   schedule.py        Termine der geplanten Probealarme: Optionen lesen, Zeitfenster berechnen
-  entry_store.py     Zähler je Termin, zuletzt eingerichtete Termine, gewähltes Verkehrsmittel, Zahl der Alarme und der Zusagen in .storage
+  entry_store.py     Zähler je Termin, zuletzt eingerichtete Termine, gewähltes Verkehrsmittel, Zahl der Alarme und der Zusagen, mit Kalender die letzten Alarme, in .storage
+  calendar_feed.py   Einsatzkalender: Adresse zerlegen, abrufen, nur Startzeiten lesen
+  coordinator.py     CalendarCoordinator: Abrufplan nach Alarm und Rückmeldung, Fehler, Diagnose
+  acceptance.py      Einsätze den Alarmen zuordnen, Zusage setzen und zurücknehmen, Wächter für den Filter
   reply.py           ReplyClient: GET, Timeout 10 s, Lock, Doppelklick-Schutz
   transport.py       TransportSelection: gewähltes Verkehrsmittel, sonst Standard der Optionen
   services.py        Actions ff_agent.accept / reject / reset_alarm / reset_scheduled_test / simulate_alarm
@@ -57,7 +62,7 @@ custom_components/ff_agent/
   trigger.py         Automations-Auslöser ff_agent.alarm_received
   triggers.yaml      Ziel des Auslösers (keine Felder)
   entity.py          Basisentität mit Gerät (DeviceEntryType.SERVICE)
-  binary_sensor.py   alarm, scheduled_test, alarm_path_connected
+  binary_sensor.py   alarm, scheduled_test, alarm_path_connected, last_mission_accepted
   event.py           alarm, scheduled_test
   sensor.py          last_alarm, last_reply, last_scheduled_test, scheduled_test_calls_1 bis _3, alarms_*, accepted_*
   select.py          transport
@@ -71,8 +76,6 @@ tests/               pytest + pytest-homeassistant-custom-component
 blueprints/          Automations-Vorlagen (automation/ff_agent/, je de und en)
 hacs.json            HACS-Metadaten
 ```
-
-Ein `coordinator.py` entfällt, weil es kein Polling gibt.
 
 Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 
@@ -126,7 +129,8 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Sensoren „Alarme heute / diesen Monat / dieses Jahr“ | `alarms_day`, `alarms_month`, `alarms_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset`; ab Mitternacht 0 | Zahl, `last_reset` |
 | Sensor „Zugesagte Einsätze gesamt“ | `accepted_total` | Zahl der zugesagten unter den gezählten Alarmen; `TOTAL`, weil der Wert sinken kann; siehe „Zugesagte Einsätze zählen“ | Zahl |
 | Sensoren „Zugesagte Einsätze heute / diesen Monat / dieses Jahr“ | `accepted_day`, `accepted_month`, `accepted_year` | dieselbe Zählung im laufenden Zeitraum; `TOTAL` mit `last_reset` | Zahl, `last_reset` |
-| Sensor „Letzte Rückmeldung“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed`, `no_mission` | Zustand |
+| Sensor „Letzte Rückmeldung (Home Assistant)“ | `last_reply` | `ENUM`: `accepted`, `rejected`, `failed`, `no_mission` | Zustand |
+| Binary-Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“ (K) | `last_mission_accepted` | Einsatz des letzten echten Alarms steht im Einsatzkalender; ohne Attribute; siehe „Einsatzkalender“ | Zustand |
 | Select „Verkehrsmittel“ | `transport` | `car`, `feet` oder `bicycle`: was eine Zusage ohne eigene Angabe sendet; Ausgangswert ist `default_transport`; bleibt bis zur nächsten Änderung; sendet selbst nichts; siehe „Gewähltes Verkehrsmittel“ | Zustand |
 | Button „Zusagen“ | `accept` | Rückmeldung mit gewähltem Verkehrsmittel und optional Standort | Zeitstempel |
 | Button „Absagen“ | `reject` | Rückmeldung | Zeitstempel |
@@ -139,15 +143,41 @@ Zweiter Eingang (ntfy-Modus), statt des Webhooks:
 | Button „Probealarm testen“ (D) | `simulate_scheduled_test` | simuliert einen geplanten Probealarm für 5 Minuten; `DIAGNOSTIC`; sonst wie „Einsatz testen“ | Zeitstempel |
 | Binary-Sensor „Alarmweg verbunden“ (W) | `alarm_path_connected` | Seite von Home Assistant empfangsbereit; `CONNECTIVITY`, `DIAGNOSTIC`; bei eigener Adresse nie an, sondern unbekannt; Attribute `alarm_path` und `reason`; siehe „Zustand des Alarmwegs“ | Zustand, `alarm_path`, `reason` |
 
-(D): deaktiviert, solange der zugehörige Termin fehlt; (W): versteckt, solange kein Alarmweg
+(D): deaktiviert, solange der zugehörige Termin fehlt; (K): deaktiviert ohne Einsatzkalender; (W): versteckt, solange kein Alarmweg
 eingerichtet ist. Siehe „Entitäten zu nicht Konfiguriertem“. Insgesamt sind es
-26 Entitäten.
+27 Entitäten.
 
 Dazu kommen die Actions `ff_agent.accept` (Felder `config_entry_id`, `transport`,
 `latitude`, `longitude`), `ff_agent.reject`, `ff_agent.reset_alarm` und
 `ff_agent.reset_scheduled_test` (je `config_entry_id`) sowie `ff_agent.simulate_alarm`
 (`config_entry_id`, `kind`: `mission` als Standard oder `scheduled_test`). Ein eigenes
 Bus-Event gibt es nicht. Eine Absage setzt „Einsatz aktiv“ nicht zurück.
+
+## Einsatzkalender
+
+ADR 0004, Aufgabe `261230-ical-zusagestatus`. Nur mit eingerichtetem Kalender gibt es einen Coordinator.
+
+- **Alarm geht vor:** Der erste Abruf läuft nach dem Setup im Hintergrund. Kein Fehler des Kalenders
+  berührt Setup, Alarm oder Rückmeldung.
+- **Abrufplan** nach dem Alter des letzten echten Alarms: 5 Minuten (bis 15 Minuten), 15 Minuten (bis
+  4 Stunden), 1 Stunde (bis 24 Stunden), sonst 6 Stunden. Zusätzlich einmal 120 bis 150 s nach dem Alarm
+  und 30 s nach einer erfolgreichen Rückmeldung über Home Assistant. Die zusätzlichen Abrufe entfallen
+  bei abgelehntem Zugriff, laufendem `Retry-After` und abgeschaltetem Polling.
+- **Reihenfolge:** Der `AcceptanceTracker` ist der erste Listener des Coordinators, vor den Entitäten. Sie
+  zeigen deshalb immer das Ergebnis desselben Abrufs. Ein eigenes Signal ist nicht nötig.
+- **Speicher:** unter `calendar` die echten Alarme der letzten 14 Tage (mindestens der letzte, höchstens 50)
+  mit Empfangszeit, Stand der Zusage und Startzeit des zugeordneten Einsatzes, dazu die Zahlen des
+  Wächters. Ohne Kalender fehlt der Schlüssel; „Kalender entfernen“ löscht ihn.
+- **Zuordnung:** Start des Einsatzes höchstens 30 Minuten vor und 5 Minuten nach dem Alarm, eins zu eins;
+  bestehende Zuordnung zuerst, dann über Home Assistant zugesagte Alarme, dann der kleinste Abstand. Es
+  zählen nur Alarme, die vor dem Beginn des Abrufs ankamen.
+- **Rücknahme** nach zwei erfolgreichen Abrufen ohne den Einsatz. Sind alle Einsätze auf einmal weg (vorher
+  mindestens zwei), wird nichts zurückgenommen, und der Vergleichswert des Wächters bleibt stehen.
+- **Wächter:** Stehen vor der gemerkten Grenze (14 Tage vor dem letzten Abruf) mindestens drei Einsätze
+  mehr als damals, fehlt vermutlich der Filter in FF Agent. Der Sensor wird unbekannt, und das Issue
+  `calendar_filter_<entry_id>` erscheint. Es endet, wenn die Zahl wieder passt oder der Nutzer den
+  Kalender neu bestätigt.
+- **Zähler:** „Zugesagte Einsätze“ zählt weiter nur Zusagen über Home Assistant (ADR 0004, 5.).
 
 ## Alarme zählen
 
@@ -156,7 +186,8 @@ echten Alarm meldet, also nach Dedup und nach der Prüfung der Termine. Simulati
 Stelle vorbei. Gezählt wird auch bei deaktivierten Sensoren.
 
 - **Speicher:** unter `alarms` die Gesamtzahl (`total`) und je Zeitraum (`periods`) der erste Tag und
-  die Zahl des letzten Zeitraums mit einem Alarm. Gespeichert wird nur ein Datum, nie eine Uhrzeit;
+  die Zahl des letzten Zeitraums mit einem Alarm. Gespeichert wird hier nur ein Datum, nie eine Uhrzeit
+  (Uhrzeiten nur mit Kalender, siehe „Einsatzkalender“);
   das Datum des Tageszählers ist der Tag des letzten Alarms. Ältere Dateien ohne `alarms` ergeben
   0; eine ältere Version der Integration verwirft `alarms` beim Speichern.
 - **Kein Zurücksetzen im Speicher:** Beim Lesen gilt die Zahl nur, wenn der gespeicherte erste Tag
@@ -381,7 +412,7 @@ an und zählen wie jeder andere Eingang.
 | Eingang von FF Agent während eines Tests | Gewinnt immer: keine Dedup-Prüfung, Sperre weg; der Zustand des Tests geht aus, der des Eingangs an |
 
 Die Sperre sitzt in `async_send_reply`, dem gemeinsamen Weg von Buttons und Actions
-(`simulated_alarm_active`). Sie greift, bevor ein Request entsteht; „Letzte Rückmeldung“ und
+(`simulated_alarm_active`). Sie greift, bevor ein Request entsteht; „Letzte Rückmeldung (Home Assistant)“ und
 die Zähler bleiben unverändert. Der `ReplyClient` prüft sie erneut, sobald eine wartende
 Rückmeldung an der Reihe ist; eine bereits laufende Anfrage wird nicht zurückgeholt.
 
@@ -532,8 +563,8 @@ Nutzer importieren sie über Home Assistant.
   Webhooks (A13). Damit ließen sich auch Testalarme unterscheiden.
 - **Abrufquelle:** Eine Hersteller-API oder Ähnliches wird als `DetailsSource`
   angeschlossen. Sie wird durch den Alarm angestoßen; `iot_class` bleibt `cloud_push`.
-- **iCal-Feed:** Er wird nicht selbst gebaut. Für den Verlauf empfiehlt die Doku die
-  Core-Integration „Remote Calendar“.
+- **iCal-Feed:** Er wird nur für die eigene Zusage gelesen (ADR 0004). Stichwort und Ort daraus werden
+  bewusst nicht verwendet. Als Kalender in Home Assistant nennt die Doku „Remote Calendar“.
 
 ## HA-Fallstricke (geprüft 2026-10-17, HA 2026.3.0 und dev)
 
@@ -661,7 +692,8 @@ Details und Quellen: `docs/recherche/261016-ffagent-schnittstellen.md` und
   Einsatz, und nur, wenn die Person dafür alarmiert wurde. Fundort in der Web-UI:
   *Personen → eigener Name → Bereich „Übung/Einsatz“ → „Weblinks für Einsatzmeldung“*
   (nicht unter „Automatisierung“).
-- **Einsatzdetails:** Es gibt keine dokumentierte Nutzer-API. Der persönliche iCal-Feed
-  (Stand 2019) enthält nur Einsätze, an denen die Person teilgenommen hat.
+- **Einsatzdetails:** Es gibt keine dokumentierte Nutzer-API. Der persönliche iCal-Feed enthält mit dem
+  Filter „nur meine Einsätze anzeigen (Teilnehmer)“ nur eigene Einsätze, ohne Status
+  (`docs/recherche/261230-ical-feed.md`).
 - **Offene Annahmen:** A2 bis A13 in ADR 0002, außer A8 und A9 (zusammen mit A1 geklärt). Die Ergebnisse des
   ersten echten Tests werden hier nachgetragen.
