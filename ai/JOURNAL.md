@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Kalenderabruf (PR 1)
+- **Nutzer-Auftrag:** ADR 0004 annehmen und umsetzen.
+- **Delegiert:** architekt, entwickler, tester, reviewer (Standardmodelle).
+- **Erledigt:** rauchstefan/ha-ff-agent#44 (Abruf, Einrichtung, Reauth), Tester PASS, Reviewer freigegeben.
+- **Offen / Übergabe:** PR 2, danach PR 3 nur nach Test einer Zusage in der App. Kein Release vor PR 2.
+- **Für die nächste Session:** GitHub wendet `merge=union` nicht an; vor dem Merge `origin/main` lokal einmergen.
+
 ## 2026-12-30 – claude/ff-agent-status-query-4561d2 – Zusagestatus über iCal
 - **Nutzer-Auftrag:** Rückmeldestatus abfragen; „Kalender einfach direkt in die Integration selbst einbinden“.
 - **Delegiert:** nichts (Diagnose-Skript und Notizen, kein Integrationscode).
