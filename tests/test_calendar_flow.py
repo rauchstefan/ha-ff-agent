@@ -310,3 +310,43 @@ async def test_reauth(
     assert entry.runtime_data.calendar.auth_failed is False
     assert entry.runtime_data.calendar.last_success is not None
     assert hass.config_entries.flow.async_progress() == []
+
+
+async def test_unencoded_special_characters_reach_the_header_only(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A pasted "+", "&" or "#" stays; address and log never contain it."""
+    caplog.set_level(logging.DEBUG)
+    password = "se+cr&et#pw?x"
+    aioclient_mock.get(CALENDAR_URL, text=FEED)
+    await async_setup_entry(hass, mock_config_entry)
+    form = await open_options(hass, mock_config_entry, "calendar")
+
+    menu = await _submit(
+        hass,
+        form,
+        {"calendar_url": f"{CALENDAR_URL}?user={CALENDAR_USERNAME}&pw={password}"},
+    )
+    await _choose(hass, menu, "calendar_save")
+
+    assert _stored(mock_config_entry) == {
+        **CALENDAR_DATA,
+        "calendar_password": password,
+    }
+    token = base64.b64encode(f"{CALENDAR_USERNAME}:{password}".encode()).decode()
+    # The trial retrieval and the one after the reload.
+    assert len(aioclient_mock.mock_calls) >= 2
+    for _, url, _, headers in aioclient_mock.mock_calls:
+        assert str(url) == CALENDAR_URL
+        assert headers["Authorization"] == f"Basic {token}"
+    for record in caplog.records:
+        if (
+            record.name.startswith("custom_components.ff_agent")
+            or record.levelno >= logging.WARNING
+        ):
+            text = f"{record.getMessage()}{record.exc_text}"
+            for secret in (password, token, CALENDAR_ID, CALENDAR_USERNAME):
+                assert secret not in text

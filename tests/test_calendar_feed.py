@@ -235,6 +235,9 @@ def test_invalid_addresses(url: str) -> None:
         "?pw=hidden&user=hidden",
         "?more=1&user=hidden&pw=hidden",
         "?user=hidden#&password=hidden",
+        # Without a "?" there is no query; the address is never stored like this.
+        "&user=hidden&pw=hidden",
+        "%3Fuser=hidden&pw=hidden",
     ],
 )
 def test_missing_credentials(query: str) -> None:
