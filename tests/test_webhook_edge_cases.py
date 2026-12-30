@@ -226,7 +226,6 @@ async def test_repeated_rejections_keep_a_single_issue(
         assert (await client.post(PATH)).status == HTTPStatus.UNAUTHORIZED
     await webhook.async_handle_webhook(hass, WEBHOOK_ID, _post())
 
-
     def _own() -> list[str]:
         """Return the issues without the hints about new functions."""
         return [
