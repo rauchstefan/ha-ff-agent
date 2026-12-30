@@ -18,6 +18,9 @@ TODO-ID: `261230-ical-zusagestatus` · 2026-12-30 · Abruf durch den Nutzer mit
 - `SUMMARY` eines Einsatzes enthält offenbar Stichwort und Ort. Nicht speichern, nicht
   loggen, nicht als Attribut führen (ADR 0002, Abschnitt 8).
 
+- Abgleich mit der Angabe des Nutzers zu seinem letzten Einsatz: `DTSTART` des jüngsten
+  `E`-Termins stimmt damit überein. `DTSTART` ist also die Einsatzzeit, in UTC.
+
 ## Offen
 
 - Beim Abruf war „nur meine Einsätze anzeigen (Teilnehmer)“ aktiv (Angabe des Nutzers).
@@ -25,4 +28,4 @@ TODO-ID: `261230-ical-zusagestatus` · 2026-12-30 · Abruf durch den Nutzer mit
 - Erscheint ein Einsatz nach Zusage in der App, und nach wie vielen Minuten?
 - Bleibt er nach Absage oder ohne Rückmeldung draußen?
 - Stehen Testalarme im Feed?
-- Ist `DTSTART` die Alarmzeit (Zuordnung zum Alarm in HA)?
+- Wie genau deckt sich `DTSTART` mit dem Alarmeingang in HA?
