@@ -6,6 +6,7 @@ NOT sent. Every request goes to the mock of the HTTP client.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +17,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult, FlowResultType
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
+)
+from yarl import URL
 
 from custom_components.ff_agent.const import (
     DOMAIN,
@@ -410,3 +415,74 @@ async def test_the_check_leaves_no_trace(
     for secret in (REPLY_ID, MARKER):
         assert secret not in ours
         assert secret not in shown
+
+
+# --- Only once, and never by itself -----------------------
+
+
+async def test_a_double_click_sends_one_request(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The same choice twice, while the first request is still under way."""
+    release = asyncio.Event()
+
+    async def _slow(method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
+        await release.wait()
+        return AiohttpClientMockResponse(method, url, text=NO_MISSION)
+
+    aioclient_mock.get(REJECT_URL, side_effect=_slow)
+    result = await _to_check(hass)
+    choice = {"next_step_id": "reply_check_run"}
+    clicks = [
+        asyncio.create_task(
+            hass.config_entries.flow.async_configure(result["flow_id"], choice)
+        )
+        for _ in range(2)
+    ]
+    for _ in range(20):
+        await asyncio.sleep(0)
+    release.set()
+    await asyncio.gather(*clicks, return_exceptions=True)
+
+    assert aioclient_mock.call_count == 1
+
+
+async def test_setup_reload_and_unload_send_nothing(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The check belongs to the dialog, never to the life cycle of an entry."""
+    await async_setup_entry(hass, mock_config_entry)
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert aioclient_mock.call_count == 0
+
+
+async def test_the_allowed_number_of_redirects_is_followed(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Exactly the limit still reaches the answer."""
+    urls = [REJECT_URL] + [
+        f"https://www.ff-agent.com/hop{number}"
+        for number in range(REPLY_CHECK_MAX_REDIRECTS)
+    ]
+    for source, target in zip(urls, urls[1:], strict=False):
+        aioclient_mock.get(source, status=302, headers={"Location": target})
+    aioclient_mock.get(urls[-1], text=NO_MISSION)
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    _assert_menu(result, "reply_check_passed")
+    assert aioclient_mock.call_count == REPLY_CHECK_MAX_REDIRECTS + 1
+
+
+async def test_a_redirect_to_another_port_is_not_followed(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Only the standard port of https."""
+    location = f"https://www.ff-agent.com:8443/{REPLY_ID}"
+    aioclient_mock.get(REJECT_URL, status=302, headers={"Location": location})
+    result = await _choose(hass, await _to_check(hass), "reply_check_run")
+    _assert_menu(result, "reply_check_failed")
+    assert aioclient_mock.call_count == 1
