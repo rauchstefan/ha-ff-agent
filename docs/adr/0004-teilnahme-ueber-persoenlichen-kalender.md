@@ -3,6 +3,8 @@
 - **Status:** angenommen (Nutzer, 2026-12-30, samt Speicherung der Alarmzeiten der letzten
   14 Tage; vorgeschlagen vom Architekten am selben Tag). Ändert ADR 0002, Abschnitt 7
   („iCal-Feed: Ein eigener Abruf wird nicht gebaut“) und die zugehörige Alternative.
+  Geändert am 2026-12-30 (Nutzer): Die Einrichtung fragt nur die Adresse der „Integrierten
+  Authentifizierung“ ab, keine getrennten Zugangsdaten (Abschnitte 1 und 7).
 - **Datum:** 2026-12-30
 - **TODO:** `261230-ical-zusagestatus`
 - **Umsetzungsplan:** `docs/plaene/261230-ical-zusagestatus.md`
@@ -36,8 +38,9 @@ Was der Feed hergibt:
 ### 1. Eigener Abruf mit `DataUpdateCoordinator`
 
 - Je Eintrag ein optionaler Coordinator. Ohne Kalender entsteht keiner, und nichts ändert sich.
-- Basis-Authentifizierung. Fügt der Nutzer die Adresse mit eingebetteten Zugangsdaten ein, zerlegt
-  die Integration sie und speichert die Adresse ohne Query. Weiterleitungen werden nicht verfolgt,
+- Der Nutzer fügt die Adresse der „Integrierten Authentifizierung“ ein (`?user=..&pw=..`). Die
+  Integration zerlegt sie, speichert die Adresse ohne Query und ruft mit Basis-Authentifizierung ab,
+  damit keine Zugangsdaten in der abgerufenen Adresse stehen. Weiterleitungen werden nicht verfolgt,
   damit die Zugangsdaten den geprüften Host nie verlassen.
 - **Der Kalender darf den Alarm nie stören.** Der erste Abruf läuft nach dem Setup im Hintergrund.
   Kein Fehler des Kalenders lässt das Setup scheitern oder verzögert einen Alarm.
@@ -111,7 +114,7 @@ Er lässt sich nicht direkt erkennen. Drei Sicherungen:
    die Zahl wieder passt oder der Nutzer den Kalender neu bestätigt.
 3. Verschwinden alle Einsätze auf einmal (vorher mindestens zwei), wird nichts zurückgenommen.
 
-**„nur anstehende/aktive Einsätze“ bleibt aus.** Mit diesem Haken verschwände ein Einsatz beim
+**„nur anstehende/aktive Einsätze anzeigen“ bleibt aus.** Mit diesem Haken verschwände ein Einsatz beim
 Abschluss, was wie eine Absage aussähe. Außerdem ginge eine spätere Nacherfassung verloren, und den
 Sicherungen 1 und 2 fehlte die Historie.
 
@@ -121,8 +124,12 @@ Sicherungen 1 und 2 fehlte die Historie.
   bleibt unverändert kurz.
 - `calendar_url`, `calendar_username` und `calendar_password` liegen in `entry.data`, weil es
   Zugangsdaten sind. Fehlen sie, gibt es keinen Kalender; eine Migration entfällt.
+- Einziges Feld ist die Adresse der „Integrierten Authentifizierung“: ein Einfügen statt drei. Eine
+  Adresse ohne `user` und `pw` ist ein Eingabefehler. Weil sie das Kennwort enthält, ist das Feld
+  verdeckt und nach jedem Fehler leer; die Meldungen bitten um erneutes Einfügen. Die Adresse ohne
+  Zugangsdaten vorzuschlagen, führte nur zum nächsten Fehler.
 - 401, 403 und 404 starten den Reauth-Dialog von Home Assistant, und der Abruf ruht bis dahin. Er
-  fragt Adresse und Zugangsdaten ab, denn beim Neuerzeugen kann sich auch die Kennung ändern [A].
+  fragt dieselbe Adresse ab; beim Neuerzeugen kann sich auch die Kennung ändern [A].
   Alarm und Rückmeldung laufen weiter.
 - Andere Fehler (Zeitüberschreitung, 5xx, kein Kalender) lassen den Eintrag geladen.
 
@@ -139,7 +146,7 @@ Diagnose gezählt.
 - Der Parser gibt nur Startzeiten heraus. `SUMMARY` wird ausschließlich bis zum ersten Doppelpunkt
   gelesen, `DESCRIPTION`, `LOCATION` und `UID` gar nicht. Der Rohtext lebt nur während des Parsens.
 - Log und Fehlermeldungen nennen nur Statuscode oder Fehlertyp, nie Adresse oder Inhalt.
-- Die drei Zugangsfelder werden in der Diagnose redigiert. Die Diagnose nennt Zahlen, Abstände in
+- Die drei gespeicherten Zugangswerte werden in der Diagnose redigiert. Die Diagnose nennt Zahlen, Abstände in
   Minuten und den Fehlertyp, aber keine Einsatzzeiten aus dem Kalender.
 - Neu gespeichert werden Uhrzeiten der letzten Alarme, bisher nur Tage. Das geschieht nur mit
   Kalender; „Kalender entfernen“ löscht sie.
@@ -160,6 +167,7 @@ Weiter Bronze mit ausgewählten Regeln aus Silber und Gold. `appropriate-polling
 | Feed sofort in den Zusagezähler übernehmen | Bedeutung von „Teilnehmer“ ungeklärt; falsche Zahlen landen dauerhaft in der Statistik |
 | Historie im Feed nachzählen | Ergäbe mehr Zusagen als Alarme und einen Sprung in der Statistik |
 | Zugangsdaten in der Ersteinrichtung abfragen | Verlängert den Ablauf für alle wegen einer optionalen Funktion |
+| Getrennte Felder für Benutzername und Kennwort | Dreimal kopieren statt einmal, und zwei Wege zum selben Ergebnis müssten erklärt werden |
 | Festes Intervall | Kurz: viele nutzlose Abrufe. Lang: Zusagen erscheinen zu spät |
 | Intervall als Option | Ohne bekannte Grenzen von FF Agent lädt sie zu Überlast ein |
 | `iot_class: cloud_polling` | Beschriebe die Nebenfunktion statt des Alarmwegs |

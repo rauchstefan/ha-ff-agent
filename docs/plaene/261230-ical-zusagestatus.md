@@ -38,13 +38,13 @@ Kein Release zwischen PR 1 und PR 2. Pfade ohne Angabe liegen unter `custom_comp
 
 ### 2. `calendar_feed.py` (neu, nicht `calendar.py`: das wäre der Name einer HA-Plattform)
 
-- `parse_calendar_input(url, username, password) -> CalendarAccess` (`frozen`, `repr=False` für alle
-  Felder). Regeln:
+- `parse_calendar_input(url) -> CalendarAccess` (`frozen`, `repr=False` für alle Felder) für die
+  Adresse der „Integrierten Authentifizierung“. Regeln:
   - `https`, Host `ff-agent.com` oder Subdomain, kein abweichender Port, kein Userinfo, Pfad genau
     `/app2/ical/<Kennung>`. Die Host-Prüfung aus `reply_url.py` als gemeinsame Funktion
     herausziehen, nicht kopieren.
-  - Query `user` und `pw` übernehmen, wenn die Felder leer sind; ausgefüllte Felder gewinnen.
-    Gespeichert wird die Adresse ohne Query und Fragment.
+  - Query `user` und `pw` sind Pflicht und werden einmal dekodiert (Prozentkodierung, `+` als
+    Leerzeichen). Gespeichert wird die Adresse ohne Query und Fragment.
   - Fehler: `InvalidCalendarUrl`, `MissingCalendarCredentials`, ohne die Eingabe im Text.
 - `parse_feed(text) -> CalendarFeed` mit `missions: tuple[datetime, ...]` (UTC, sortiert, Duplikate
   bleiben), `events_total: int`, `skipped: int`:
@@ -93,19 +93,19 @@ Options-Flow:
 | Schritt | Art | Inhalt |
 |---|---|---|
 | `calendar` | Menü, wenn eingerichtet; sonst direkt `calendar_setup` | `calendar_setup`, `calendar_remove` |
-| `calendar_setup` | Formular | Anleitung, Felder Adresse (Pflicht), Benutzername, Kennwort (Typ PASSWORD) |
+| `calendar_setup` | Formular | Anleitung, ein Feld: Adresse der „Integrierten Authentifizierung“ (Pflicht, Typ PASSWORD) |
 | `calendar_confirm` | Menü | `{count}` Einsätze, letzter am `{last}`; `calendar_save` „Ja, speichern“, `calendar_setup` „Nein, zurück“ |
-| `calendar_confirm_empty` | Menü | 0 Einsätze: Hinweis auf „nur anstehende/aktive“; gleiche Optionen |
+| `calendar_confirm_empty` | Menü | 0 Einsätze: Hinweis auf „nur anstehende/aktive Einsätze anzeigen“; gleiche Optionen |
 | `calendar_remove` | Bestätigung | löscht die drei Schlüssel |
 
 - Fehler: `invalid_calendar_url`, `calendar_credentials_missing`, `calendar_auth_failed`,
   `calendar_unreachable`, `calendar_invalid`, `calendar_in_use` (gleiche Adresse in einem anderen
-  Eintrag). Nach einem Fehler bleibt das Kennwortfeld leer.
+  Eintrag). Nach einem Fehler ist das Feld leer, und die Meldung bittet um erneutes Einfügen.
 - Gespeicherte Werte nie anzeigen oder vorbelegen. `{last}` in der Zeitzone von Home Assistant.
 - Speichern: `async_update_entry(entry, data=...)`, `async_schedule_reload`, danach
   `async_create_entry(data=dict(options))`. Die Optionen sind unverändert, deshalb lädt
   `OptionsFlowWithReload` nicht selbst neu; ein Test belegt genau **ein** Neuladen.
-- `async_step_reauth` und `async_step_reauth_confirm`: dieselben Felder und Fehler, ohne
+- `async_step_reauth` und `async_step_reauth_confirm`: dasselbe Feld und dieselben Fehler, ohne
   Bestätigungsmenü, Abschluss `async_update_reload_and_abort(..., data_updates=...)` mit
   `reauth_successful`.
 - Wechsel des Alarmwegs und „Neu konfigurieren“ behalten die drei Schlüssel (`{**entry.data, ...}`);
@@ -126,12 +126,13 @@ Anleitung in `calendar_setup`, sinngemäß:
 > 1. FF-Agent-Web-UI öffnen, in deinem Profil zu „Kalenderabonnements“ → „Persönlicher Kalender“ gehen, „Zugriff aktiviert“ einschalten.
 > 2. **„nur meine Einsätze anzeigen (Teilnehmer)“ einschalten.** Ohne diesen Haken gelten auch
 >    Einsätze anderer als deine.
-> 3. **„nur anstehende/aktive Einsätze“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener
+> 3. **„nur anstehende/aktive Einsätze anzeigen“ ausgeschaltet lassen.** Sonst sieht ein abgeschlossener
 >    Einsatz wie eine Absage aus.
-> 4. Adresse, Benutzername und Kennwort der Basis-Authentifizierung hier eintragen.
+> 4. Die URL der „Integrierten Authentifizierung“ kopieren und hier einfügen.
 >
 > Die Haken gelten für alle Geräte, die diesen Kalender abonniert haben. Fehlen Einsätze ganz, brauchst
-> du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Zugangsdaten sind geheim.
+> du in FF Agent eventuell die Berechtigung „Einsatzhistorie ansehen“. Die Adresse enthält dein
+> Kennwort, gib sie nicht weiter.
 
 Dazu der übliche Satz zum Neuladen. Der genaue Menüpfad stammt aus einer Doku von 2019; der
 Projektleiter gleicht ihn mit dem Screenshot des Nutzers ab. Keine URLs, kein Firmenname.
@@ -144,7 +145,7 @@ Tests sind erfunden.
 
 1. Parser: CRLF und LF, gefaltetes `SUMMARY` und `DTSTART`, Kürzel `E`, `Ü`, `S`, `N`, `EX`, kein
    Doppelpunkt, Parameter, `VALARM`, `TZID`, reines Datum, leerer Kalender, HTML, abgeschnitten, BOM.
-2. Adresse: gültig, mit `user`/`pw` und Prozentkodierung, fremder Host, `http`, Port, Userinfo,
+2. Adresse: gültig, Sonderzeichen in `user`/`pw` (Prozentkodierung), fremder Host, `http`, Port, Userinfo,
    anderer Pfad, fehlende Zugangsdaten.
 3. Abruf: Basic-Header richtig, Query leer, 302 wird nicht verfolgt, zu große Antwort, 401/403/404
    gegen 429/500/Timeout, `Retry-After`.
@@ -230,7 +231,8 @@ mitspeichern). Das beantwortet K2 und K4 ohne Einsatzdaten.
 
 ### 7. Doku
 
-- README de und en: neuer Abschnitt „Einsatzkalender“ (Einrichtung, beide Haken, Bedeutung von
+- README de und en: neuer Abschnitt „Einsatzkalender“ (Einrichtung nur über die URL der „Integrierten
+  Authentifizierung“, „Zugriff aktiviert“, beide Haken, Bedeutung von
   an/aus/unbekannt, Abrufzeiten, „aus“ heißt nicht „abgesagt“, `homeassistant.update_entity`,
   Datenschutz); den Abschnitt zu Remote Calendar anpassen, Entitätentabelle, Fehlerbehebung.
 - `CHANGELOG.md` `[Unreleased]`, `docs/architektur.md` (Integrationsweg, Struktur, Entitäten,
