@@ -101,10 +101,9 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
     Fehler.
   - Leitet es um, Redirects selbst folgen (höchstens 3) und nur `https` auf
     `*.ff-agent.com` zulassen.
-  - Außerdem: aiohttp wiederholt ein GET von selbst, wenn die Verbindung vor der Antwort abbricht
-    (`ServerDisconnectedError`, `ClientOSError`). Auch `async_send` kann eine Zu- oder Absage
-    dadurch zweimal senden. Die Prüfung der Rückmelde-URL verhindert das mit der Middleware
-    `_async_no_second_attempt` in `reply.py`; sie ließe sich wiederverwenden.
+  - Erledigt mit 261230-rueckmelde-ohne-einsatz: aiohttp wiederholt ein GET nach einem
+    Verbindungsabbruch nicht mehr von selbst (Middleware `_async_no_second_attempt` der eigenen
+    Session in `reply.py`, auch für `async_send`). Offen bleibt nur das Redirect-Verhalten.
 - **Definition of Done:** Verhalten entschieden, umgesetzt und getestet.
 
 ### 261017-einsatzdetails – Quelle für Einsatzdetails

@@ -17,7 +17,6 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ff_agent.const import (
@@ -30,6 +29,7 @@ from custom_components.ff_agent.models import ReplyAction
 from custom_components.ff_agent.reply import (
     ReplyClient,
     ReplyHttpError,
+    async_get_reply_session,
     async_send_reply,
     resolve_location,
 )
@@ -99,7 +99,7 @@ async def test_redirects_are_followed(
     checked here.
     """
     aioclient_mock.get(ACCEPT_URL)
-    session = async_get_clientsession(hass)
+    session = async_get_reply_session(hass)
 
     with patch.object(session, "_request", wraps=session._request) as spy:
         await _client(hass).async_send(ReplyAction.ACCEPT)
@@ -319,7 +319,7 @@ async def test_a_reply_in_flight_while_the_entry_unloads_and_reloads(
 
     started = asyncio.Event()
     release = asyncio.Event()
-    session = async_get_clientsession(hass)
+    session = async_get_reply_session(hass)
     original = session._request
 
     async def _slow(*args: Any, **kwargs: Any) -> Any:

@@ -7,12 +7,13 @@ anything that contains the URL, the ID or the query:
 - aiohttp exceptions contain the URL. Only the name of their class is kept, and the
   errors raised from here are raised without the original exception (``from None``),
   so no traceback can show it either.
-- The response body of a reply is neither read nor logged. Success means an HTTP status
-  2xx; FF Agent may answer 200 even if it did not record the reply (assumption A7).
+- Only the beginning of the response body is read, searched for one sentence ("no
+  matching mission active") and forgotten; it is never logged. Any other answer is a
+  success if the HTTP status is 2xx; FF Agent may answer 200 even if it did not record
+  the reply (assumption A7).
 
-The check of the reply URL (async_check_reply_url) is the exception: it searches the
-body for one sentence and forgets it. It sends a real rejection if a mission is open,
-so only the config flow calls it, and only after the user has chosen it.
+The check of the reply URL (async_check_reply_url) sends a real rejection if a mission
+is open, so only the config flow calls it, and only after the user has chosen it.
 """
 
 from __future__ import annotations
@@ -25,12 +26,17 @@ from http import HTTPStatus
 from typing import Any
 
 import aiohttp
-from homeassistant.const import ATTR_LATITUDE, ATTR_LONGITUDE
-from homeassistant.core import HomeAssistant
+from homeassistant.const import (
+    ATTR_LATITUDE,
+    ATTR_LONGITUDE,
+    EVENT_HOMEASSISTANT_CLOSE,
+)
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 from yarl import URL
 
 from .const import (
@@ -47,9 +53,9 @@ from .const import (
     LOCATION_SOURCE_NONE,
     LOCATION_SOURCES,
     MAX_CONTENT_TYPE_CHARS,
-    REPLY_CHECK_MAX_BYTES,
     REPLY_CHECK_MAX_REDIRECTS,
-    REPLY_CHECK_TEXT,
+    REPLY_MAX_BYTES,
+    REPLY_NO_MISSION_TEXT,
     REPLY_PATH,
     REPLY_REPEAT_GUARD_SECONDS,
     REPLY_TIMEOUT_SECONDS,
@@ -61,6 +67,8 @@ from .models import CountedAlarm, FFAgentConfigEntry, ReplyAction, ReplyResult
 from .reply_url import ReplyTarget, is_ff_agent_url
 
 _LOGGER = logging.getLogger(__name__)
+
+_DATA_SESSION: HassKey[aiohttp.ClientSession] = HassKey(f"{DOMAIN}_reply_session")
 
 ZERO = timedelta(0)
 REPEAT_GUARD = timedelta(seconds=REPLY_REPEAT_GUARD_SECONDS)
@@ -88,6 +96,10 @@ class ReplyHttpError(ReplyError):
         """Keep the HTTP status."""
         super().__init__(f"FF Agent answered with HTTP status {status}")
         self.status = status
+
+
+class ReplyNoMissionError(ReplyError):
+    """FF Agent answered that no mission is open, so it recorded nothing."""
 
 
 class ReplyBlockedError(ReplyError):
@@ -156,6 +168,7 @@ class ReplyClient:
         self.attempts_total = 0
         self.succeeded_total = 0
         self.failed_total = 0
+        self.no_mission_total = 0
         self.skipped_total = 0
 
     def _url(self, action: ReplyAction) -> str:
@@ -179,8 +192,10 @@ class ReplyClient:
         new alarm is always sent; an alarm that arrives while a reply waits for its turn
         does not turn a double click into a reply to that alarm.
 
-        Raises ReplyConnectionError if there was no response and ReplyHttpError if the
-        status is not 2xx. The result is stored in both cases. Raises
+        Raises ReplyConnectionError if there was no response, ReplyNoMissionError if
+        FF Agent answered that no mission is open (whatever the status is) and
+        ReplyHttpError if the status is not 2xx. The result is stored in all these
+        cases, and none of them keeps the next reply from being sent. Raises
         ReplyBlockedError without a request, a result or a counter if sending is
         blocked when it is this reply's turn.
         """
@@ -231,8 +246,9 @@ class ReplyClient:
             status: int | None = None
             content_type: str | None = None
             error_type: str | None = None
+            no_mission = False
             try:
-                session = async_get_clientsession(self._hass)
+                session = async_get_reply_session(self._hass)
                 async with session.get(
                     self._url(action),
                     params=params,
@@ -241,15 +257,15 @@ class ReplyClient:
                     # redirects at all, and to which host (TODO 261017-reply-redirects).
                     allow_redirects=True,
                 ) as response:
-                    # The body is not read, evaluated or logged.
                     status = response.status
                     content_type = response.content_type
+                    no_mission = await _async_says_no_mission(response)
             except (TimeoutError, aiohttp.ClientError) as err:
-                # The text of the error contains the URL: keep the class name only.
-                error_type = type(err).__name__
+                error_type = _error_type(err)
 
             success = (
                 error_type is None
+                and not no_mission
                 and status is not None
                 and HTTPStatus.OK <= status < HTTPStatus.MULTIPLE_CHOICES
             )
@@ -261,6 +277,7 @@ class ReplyClient:
                 status=status,
                 content_type=media,
                 error_type=error_type,
+                no_mission=no_mission,
             )
             if success and alarm is not None and self._on_replied is not None:
                 self._on_replied(alarm, action)
@@ -271,6 +288,9 @@ class ReplyClient:
             if error_type is not None:
                 _LOGGER.warning("Reply %s: %s", action.value, error_type)
                 raise ReplyConnectionError(error_type) from None
+            if no_mission:
+                _LOGGER.warning("Reply %s: no open mission", action.value)
+                raise ReplyNoMissionError from None
             if not success:
                 _LOGGER.warning("Reply %s: HTTP status %s", action.value, status)
                 raise ReplyHttpError(status or 0) from None
@@ -290,6 +310,8 @@ class ReplyClient:
                 alarm_number,
                 result.at,
             )
+        elif result.no_mission:
+            self.no_mission_total += 1
         else:
             self.failed_total += 1
         self.last_result = result
@@ -305,26 +327,93 @@ async def async_check_reply_url(hass: HomeAssistant, target: ReplyTarget) -> Non
 
     The check passes only with the known sentence in the answer, whatever the HTTP
     status is. Raises ReplyCheckError for any other answer and ReplyConnectionError if
-    there was no complete one.
+    there was none or it broke off before the sentence.
     """
     error_type: str | None = None
     status = 0
-    text = ""
+    no_mission = False
     try:
         async with asyncio.timeout(REPLY_TIMEOUT_SECONDS):
-            status, text = await _async_request_check(hass, target)
+            status, no_mission = await _async_request_check(hass, target)
     except (TimeoutError, aiohttp.ClientError, OSError, ValueError) as err:
-        # The text of the error contains the URL: keep the class name only.
-        error_type = type(err).__name__
+        error_type = _error_type(err)
 
     # Raised outside of the except block, so that no traceback contains the URL.
     if error_type is not None:
         _LOGGER.debug("Check of the reply URL: %s", error_type)
         raise ReplyConnectionError(error_type)
-    if REPLY_CHECK_TEXT.casefold() not in " ".join(text.split()).casefold():
+    if not no_mission:
         _LOGGER.debug("Check of the reply URL failed: HTTP status %s", status)
         raise ReplyCheckError(status)
     _LOGGER.debug("Check of the reply URL passed")
+
+
+class _BrokenConnectionError(aiohttp.ClientConnectionError):
+    """A broken connection that aiohttp must not answer with a second request."""
+
+    def __init__(self, error_type: str) -> None:
+        """Keep the class name of the original error."""
+        super().__init__(error_type)
+        self.error_type = error_type
+
+
+def _error_type(err: Exception) -> str:
+    """Return the class name of an error. Its text contains the URL: never use it."""
+    if isinstance(err, _BrokenConnectionError):
+        return err.error_type
+    return type(err).__name__
+
+
+@callback
+def async_get_reply_session(hass: HomeAssistant) -> aiohttp.ClientSession:
+    """Return the session of all replies, which sends every request at most once.
+
+    It is an own session, because a middleware of a single request would replace the
+    one with which Home Assistant blocks redirects to itself. It lives as long as Home
+    Assistant: a reply may still be under way while its entry is unloaded.
+    """
+    if (session := hass.data.get(_DATA_SESSION)) is not None:
+        return session
+    session = async_create_clientsession(
+        hass, auto_cleanup=False, middlewares=(_async_no_second_attempt,)
+    )
+    hass.data[_DATA_SESSION] = session
+
+    @callback
+    def _detach(_event: Event) -> None:
+        session.detach()
+
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_CLOSE, _detach)
+    return session
+
+
+async def _async_find_no_mission(response: aiohttp.ClientResponse) -> bool:
+    """Return whether the beginning of the answer says that no mission is open.
+
+    Every part is searched as soon as it arrives, so a connection that hangs or breaks
+    after the sentence does not matter. One that does so before raises its error.
+    """
+    body = bytearray()
+    async for chunk in response.content.iter_chunked(REPLY_MAX_BYTES):
+        body += chunk[: REPLY_MAX_BYTES - len(body)]
+        text = " ".join(body.decode("utf-8", errors="replace").split())
+        if REPLY_NO_MISSION_TEXT.casefold() in text.casefold():
+            return True
+        if len(body) >= REPLY_MAX_BYTES:
+            break
+    return False
+
+
+async def _async_says_no_mission(response: aiohttp.ClientResponse) -> bool:
+    """Return whether the answer to a reply says that no mission is open.
+
+    If the text breaks off before that, the HTTP status decides alone.
+    """
+    try:
+        return await _async_find_no_mission(response)
+    except (TimeoutError, aiohttp.ClientError) as err:
+        _LOGGER.debug("The answer could not be read: %s", _error_type(err))
+        return False
 
 
 async def _async_no_second_attempt(
@@ -333,7 +422,7 @@ async def _async_no_second_attempt(
     """Client middleware that keeps aiohttp from repeating a request.
 
     aiohttp sends a GET again on its own if the connection breaks before the answer.
-    The first one may have arrived, so the repetition could be a second rejection.
+    The first one may have arrived, so the repetition could be a second reply.
     aiohttp only repeats after the two errors caught here.
     """
     try:
@@ -343,7 +432,7 @@ async def _async_no_second_attempt(
         raise
     except (aiohttp.ClientOSError, aiohttp.ServerDisconnectedError) as err:
         error_type = type(err).__name__
-    raise aiohttp.ClientConnectionError(error_type)
+    raise _BrokenConnectionError(error_type)
 
 
 def _may_follow(url: URL, visited: set[URL]) -> bool:
@@ -366,32 +455,25 @@ def _without_query(url: URL) -> URL:
 
 async def _async_request_check(
     hass: HomeAssistant, target: ReplyTarget
-) -> tuple[int, str]:
-    """Return status and beginning of the answer; follow redirects within FF Agent.
+) -> tuple[int, bool]:
+    """Return the status and whether the answer says that no mission is open.
 
-    A redirect that must not be followed is the final answer.
+    Follows redirects within FF Agent. A redirect that must not be followed is the
+    final answer.
     """
-    session = async_get_clientsession(hass)
+    session = async_get_reply_session(hass)
     url = URL(_reply_url(target.host, target.reply_id, ReplyAction.REJECT))
     visited: set[URL] = set()
     while True:
         visited.add(_without_query(url))
-        async with session.get(
-            url, allow_redirects=False, middlewares=(_async_no_second_attempt,)
-        ) as response:
+        async with session.get(url, allow_redirects=False) as response:
             location = response.headers.get("Location")
             if 300 <= response.status < 400 and location:
                 url = url.join(URL(location))
                 if not _may_follow(url, visited):
-                    return response.status, ""
+                    return response.status, False
                 continue
-            body = bytearray()
-            async for chunk in response.content.iter_chunked(REPLY_CHECK_MAX_BYTES):
-                body += chunk
-                if len(body) >= REPLY_CHECK_MAX_BYTES:
-                    break
-            content = bytes(body[:REPLY_CHECK_MAX_BYTES])
-            return response.status, content.decode("utf-8", errors="replace")
+            return response.status, await _async_find_no_mission(response)
 
 
 def resolve_location(hass: HomeAssistant, entity_id: str) -> Location | None:
@@ -567,6 +649,10 @@ async def async_send_reply(
     except ReplyConnectionError:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="reply_connection_error"
+        ) from None
+    except ReplyNoMissionError:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="reply_no_mission"
         ) from None
     except ReplyHttpError as err:
         raise HomeAssistantError(

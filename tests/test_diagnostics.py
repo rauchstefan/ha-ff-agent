@@ -292,6 +292,7 @@ async def test_diagnostics_without_any_reply(
         "attempts_total": 0,
         "succeeded_total": 0,
         "failed_total": 0,
+        "no_mission_total": 0,
         "skipped_total": 0,
         "repeat_guard_seconds": 10,
         "transport_selected": False,
@@ -330,6 +331,7 @@ async def test_diagnostics_show_the_outcome_of_the_last_reply(
         "status",
         "content_type",
         "error_type",
+        "no_mission",
     }
     assert last["action"] == "accept"
     assert last["success"] is True

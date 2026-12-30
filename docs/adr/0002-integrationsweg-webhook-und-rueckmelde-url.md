@@ -132,7 +132,7 @@ Für die HA-APIs gilt der Stand von HA 2026.3.0 (Mindestversion laut `hacs.json`
     Erneut prüfen geht nur über das Menü mit der Warnung. In der ersten Sekunde nach dem Erscheinen
     des Menüs sendet die Auswahl nichts, damit ein Doppelklick im Dialog davor nicht durchschlägt.
   - aiohttp wiederholt ein GET von selbst, wenn die Verbindung vor der Antwort abbricht. Eine
-    Client-Middleware verhindert das für die Prüfung (nicht für die normale Rückmeldung).
+    Client-Middleware verhindert das für die Prüfung und die normale Rückmeldung.
   - Weiterleitungen folgt die Prüfung höchstens dreimal und nur zu `https` auf `ff-agent.com` und
     Subdomains, damit die UUID keinen fremden Host erreicht. Nie folgt sie zu einer schon
     aufgerufenen Adresse oder zu einer, die auf `/accept` endet.
@@ -188,7 +188,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (`DeviceEntryType.SERVICE`),
 | `binary_sensor` | `alarm` | „Alarm aktiv“: an beim Alarm, aus nach Ablauf der Rücksetzzeit (Standard 30 min). Ein neuer Alarm startet die Zeit neu. |
 | `event` | `alarm` | Event-Typ `alarm` bei jedem neuen Alarm, nach der Deduplizierung. Primärer Trigger für Automationen. |
 | `sensor` | `last_alarm` | Zeitstempel (`TIMESTAMP`) des letzten Alarms, wird nach einem Neustart wiederhergestellt |
-| `sensor` | `last_reply` | Ergebnis der letzten Rückmeldung (`ENUM`: `accepted`, `rejected`, `failed`) |
+| `sensor` | `last_reply` | Ergebnis der letzten Rückmeldung (`ENUM`: `accepted`, `rejected`, `failed`, `no_mission`) |
 | `button` | `accept` | Zusagen mit dem Verkehrsmittel der Select-Entität `transport` (seit 2026-12-27; Ausgangswert ist das Standard-Verkehrsmittel) und optional dem Standort |
 | `button` | `reject` | Absagen |
 
@@ -277,8 +277,15 @@ trägt. Testalarm, stiller Einsatz und echter Alarm sehen für HA gleich aus.
 
 - Aufruf per `GET https://<reply_host>/app2/missionreplies/<reply_id>/<accept|reject>` mit
   `transport`, `lat` und `lng` als Query-Parametern.
-- Er nutzt `async_get_clientsession(hass)` mit 10 s Gesamt-Timeout und folgt Redirects.
-  Erfolg bedeutet einen Status 2xx.
+- Er nutzt eine eigene Session für alle Einträge (`async_create_clientsession`) mit 10 s
+  Gesamt-Timeout und folgt Redirects. Ihre Middleware verhindert, dass aiohttp ein GET nach einem
+  Verbindungsabbruch von selbst wiederholt. Als Middleware je Aufruf würde sie den Schutz von Home
+  Assistant vor Redirects auf sich selbst ersetzen.
+- Erfolg bedeutet einen Status 2xx, außer die Antwort enthält „kein passender Einsatz aktiv“
+  (seit 2026-12-30). Das ist unabhängig vom Status ein eigenes Ergebnis (`no_mission`): Fehler
+  `reply_no_mission`, keine Zählung als Zusage, kein Wiederholschutz. Gelesen werden höchstens
+  64 KiB; der Text wird weder geloggt noch gespeichert. Gesucht
+  wird nach jedem Teilstück. Bricht die Antwort vor dem Satz ab, entscheidet der Status.
 - Fehlerbehandlung:
   - Fehler werden auf `HomeAssistantError` mit Übersetzung abgebildet. Der Button zeigt
     sie als Toast, eine Automation schlägt sichtbar fehl.

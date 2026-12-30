@@ -13,7 +13,6 @@ from homeassistant.components import webhook
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.aiohttp import MockRequest
@@ -21,6 +20,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.models import ReplyAction
+from custom_components.ff_agent.reply import async_get_reply_session
 
 from .common import async_setup_entry, entry_with_schedules
 from .const import (
@@ -715,7 +715,7 @@ async def test_a_waiting_reply_is_blocked_by_a_simulation_started_meanwhile(
 
     started = asyncio.Event()
     release = asyncio.Event()
-    session = async_get_clientsession(hass)
+    session = async_get_reply_session(hass)
     original = session._request
     send = client.async_send
     queued: list[ReplyAction] = []

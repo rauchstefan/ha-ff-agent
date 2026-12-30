@@ -98,6 +98,7 @@ def _reply(runtime_data: FFAgentData | None) -> dict[str, Any] | None:
         "attempts_total": reply.attempts_total,
         "succeeded_total": reply.succeeded_total,
         "failed_total": reply.failed_total,
+        "no_mission_total": reply.no_mission_total,
         "skipped_total": reply.skipped_total,
         "repeat_guard_seconds": REPLY_REPEAT_GUARD_SECONDS,
         # Whether a choice replaces the default of the options, not which one.

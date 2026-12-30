@@ -197,10 +197,11 @@ DEDUP_SECONDS: Final = 30
 # Reply to FF Agent: GET <host>/app2/missionreplies/<reply_id>/<accept|reject> (A6).
 REPLY_PATH: Final = "/app2/missionreplies/{reply_id}/{action}"
 REPLY_TIMEOUT_SECONDS: Final = 10
-# The voluntary check of the reply URL in the config flow (ADR 0002, 3.). Without an
-# open mission FF Agent answers with this text.
-REPLY_CHECK_TEXT: Final = "kein passender Einsatz aktiv"
-REPLY_CHECK_MAX_BYTES: Final = 64 * 1024
+# Without an open mission FF Agent answers a reply with this text. Only the beginning
+# of an answer is searched for it.
+REPLY_NO_MISSION_TEXT: Final = "kein passender Einsatz aktiv"
+REPLY_MAX_BYTES: Final = 64 * 1024
+# The voluntary check of the reply URL in the config flow (ADR 0002, 3.).
 REPLY_CHECK_MAX_REDIRECTS: Final = 3
 # A choice of the check this soon after its warning appeared is not deliberate: it is
 # the second half of a double click on the dialog before.
@@ -213,7 +214,13 @@ REPLY_REPEAT_GUARD_SECONDS: Final = 10
 REPLY_STATE_ACCEPTED: Final = "accepted"
 REPLY_STATE_REJECTED: Final = "rejected"
 REPLY_STATE_FAILED: Final = "failed"
-REPLY_OPTIONS: Final = (REPLY_STATE_ACCEPTED, REPLY_STATE_REJECTED, REPLY_STATE_FAILED)
+REPLY_STATE_NO_MISSION: Final = "no_mission"
+REPLY_OPTIONS: Final = (
+    REPLY_STATE_ACCEPTED,
+    REPLY_STATE_REJECTED,
+    REPLY_STATE_FAILED,
+    REPLY_STATE_NO_MISSION,
+)
 
 # Actions of the integration.
 SERVICE_ACCEPT: Final = "accept"

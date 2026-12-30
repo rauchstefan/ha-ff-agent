@@ -15,6 +15,22 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   whether FF Agent answers as expected at this address. **Only check while no mission is open for you,
   otherwise the check sends a real rejection.** Nothing is sent unless you choose it.
 
+### Behoben
+
+- **Rückmeldung ohne offenen Einsatz:** Antwortet FF Agent „kein passender Einsatz aktiv“, gilt das
+  nicht mehr als Erfolg. Buttons und Actions melden einen Fehler, „Letzte Rückmeldung“ zeigt den neuen
+  Zustand `Kein Einsatz offen` (`no_mission`), und es wird nichts gezählt. / **Reply without an open
+  mission:** If FF Agent answers that no matching mission is active, this is no longer a success. Buttons
+  and actions report an error, "Last reply" shows the new state `No open mission` (`no_mission`), and
+  nothing is counted.
+- **Keine doppelte Rückmeldung nach einem Verbindungsabbruch:** Bricht die Verbindung vor der Antwort ab,
+  wird die Zusage oder Absage nicht mehr automatisch ein zweites Mal gesendet. / **No second reply after a
+  broken connection:** If the connection breaks before the answer, the acceptance or rejection is no longer
+  sent a second time automatically.
+- **Einrichten und neu konfigurieren:** Verwendet inzwischen eine andere Einrichtung dieselbe
+  Rückmelde-URL, bricht der Dialog vor dem Speichern ab. / **Setup and reconfigure:** If another entry
+  uses the same mission reply URL by now, the dialog aborts before saving.
+
 ## [1.1.0] – 2026-12-28
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.

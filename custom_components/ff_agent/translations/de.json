@@ -521,7 +521,8 @@
         "state": {
           "accepted": "Zugesagt",
           "rejected": "Abgesagt",
-          "failed": "Fehlgeschlagen"
+          "failed": "Fehlgeschlagen",
+          "no_mission": "Kein Einsatz offen"
         }
       },
       "last_scheduled_test": {
@@ -544,6 +545,9 @@
     },
     "reply_http_error": {
       "message": "FF Agent hat mit dem HTTP-Status {status} geantwortet. Die Rückmeldung wurde vermutlich nicht erfasst. Prüfe in FF Agent, ob für den aktuellen Einsatz eine Rückmeldung möglich ist."
+    },
+    "reply_no_mission": {
+      "message": "In FF Agent ist gerade kein passender Einsatz offen, deshalb wurde keine Zusage oder Absage eingetragen. Sobald ein Einsatz offen ist, kannst du es erneut versuchen."
     },
     "simulated_alarm_active": {
       "message": "Gerade läuft ein Test aus Home Assistant, deshalb wurde nichts an FF Agent gesendet. Beende ihn mit „Alarm zurücksetzen“ oder „Geplanten Probealarm zurücksetzen“, um wieder zu- oder abzusagen."

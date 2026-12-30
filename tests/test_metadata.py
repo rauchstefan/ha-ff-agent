@@ -307,7 +307,12 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
         assert texts["exceptions"][key]["message"]
     last_reply = entity["sensor"]["last_reply"]
     assert last_reply["name"]
-    assert set(last_reply["state"]) == {"accepted", "rejected", "failed"}
+    assert set(last_reply["state"]) == {
+        "accepted",
+        "rejected",
+        "failed",
+        "no_mission",
+    }
     assert "{status}" in texts["exceptions"]["reply_http_error"]["message"]
     assert "{transport}" in texts["exceptions"]["invalid_transport"]["message"]
     assert set(texts["selector"]["transport"]["options"]) == set(TRANSPORTS)

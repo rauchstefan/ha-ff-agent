@@ -38,6 +38,7 @@ from .const import (
     REPLY_OPTIONS,
     REPLY_STATE_ACCEPTED,
     REPLY_STATE_FAILED,
+    REPLY_STATE_NO_MISSION,
     REPLY_STATE_REJECTED,
     SCHEDULE_SLOTS,
     SIGNAL_ACCEPTED_COUNT,
@@ -373,7 +374,7 @@ class AcceptedPeriodSensor(PeriodSensor):
 
 
 class LastReplySensor(FFAgentEntity, SensorEntity):
-    """The result of the last reply: accepted, rejected or failed.
+    """The result of the last reply: accepted, rejected, failed or no open mission.
 
     "accepted" and "rejected" mean that FF Agent answered with an HTTP status 2xx, not
     that it recorded the reply (assumption A7). A reply that was skipped by the repeat
@@ -402,7 +403,9 @@ class LastReplySensor(FFAgentEntity, SensorEntity):
     @callback
     def _handle_reply(self, result: ReplyResult) -> None:
         """Show the result of a reply."""
-        if not result.success:
+        if result.no_mission:
+            self._attr_native_value = REPLY_STATE_NO_MISSION
+        elif not result.success:
             self._attr_native_value = REPLY_STATE_FAILED
         elif result.action is ReplyAction.ACCEPT:
             self._attr_native_value = REPLY_STATE_ACCEPTED

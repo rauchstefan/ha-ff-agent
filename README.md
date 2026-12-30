@@ -617,7 +617,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Zugesagte Einsätze heute, diesen Monat, dieses Jahr | Sensor (Zähler) | Drei Sensoren mit derselben Zählung für den laufenden Tag, Monat und das laufende Jahr. Maßgeblich ist der Zeitpunkt des Alarms, nicht der Zusage. |
 | Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin deaktiviert, solange der Termin fehlt. |
-| Letzte Rückmeldung | Sensor | `Zugesagt`, `Abgesagt` oder `Fehlgeschlagen` |
+| Letzte Rückmeldung | Sensor | `Zugesagt`, `Abgesagt`, `Fehlgeschlagen` oder `Kein Einsatz offen` (FF Agent hat nichts eingetragen) |
 | Verkehrsmittel | Select | „Auto“, „Zu Fuß“ oder „Fahrrad“: was beim Zusagen gesendet wird. Die Auswahl bleibt bis zur nächsten Änderung. Siehe [Verkehrsmittel wählen](#verkehrsmittel-wählen). |
 | Zusagen | Button | Sagt mit dem gewählten Verkehrsmittel und optional Standort zu |
 | Absagen | Button | Sagt ab |
@@ -879,9 +879,14 @@ anderen Verkehrsmittel ist keine gleiche Rückmeldung und wird gesendet. Ist sei
 eine andere Rückmeldung fehlgeschlagen oder ein neuer Alarm eingegangen, wird ebenfalls neu
 gesendet.
 
-**Eine Antwort 2xx von FF Agent heißt nur „gesendet“, nicht sicher „verbucht“.** Wie FF
-Agent auf eine ungültige UUID oder einen fehlenden Einsatz antwortet, ist ungeprüft.
-Kontrolliere wichtige Rückmeldungen in FF Agent.
+**Kein Einsatz offen:** Antwortet FF Agent „kein passender Einsatz aktiv“, melden Buttons und
+Actions einen Fehler („In FF Agent ist gerade kein passender Einsatz offen …“), und „Letzte
+Rückmeldung“ zeigt `Kein Einsatz offen`. Das zählt nicht als Zusage oder Absage, und ein neuer
+Versuch wird sofort gesendet.
+
+**Jede andere Antwort 2xx von FF Agent heißt nur „gesendet“, nicht sicher „verbucht“.** Wie FF
+Agent auf eine ungültige UUID antwortet, ist ungeprüft. Kontrolliere wichtige Rückmeldungen in
+FF Agent.
 
 ## Blueprints
 
@@ -1367,9 +1372,9 @@ Probealarm-Termin deaktiviert).
   gewertet. Das ist eine technische Grenze, weil FF Agent keine Einsatzdaten liefert. Automationen
   nur auf „Alarm“ oder „Einsatz aktiv“ starten dann nicht.
 - Die Rückmeldung gilt für den aktiven Einsatz. Zu- und Absage funktionieren nur, wenn die
-  Person für diesen Einsatz alarmiert wurde. Wie FF Agent sonst antwortet, ist noch nicht
-  geprüft (Annahme A7).
-- Erfolg heißt „HTTP 2xx“, nicht unbedingt „von FF Agent verbucht“.
+  Person für diesen Einsatz alarmiert wurde. Ist kein Einsatz offen, meldet die Integration das;
+  wie FF Agent in anderen Fällen antwortet, ist noch nicht geprüft (Annahme A7).
+- Erfolg heißt sonst „HTTP 2xx“, nicht unbedingt „von FF Agent verbucht“.
 - Kein Reauth-Flow: Eine ungültige Rückmelde-UUID erkennt die Integration erst an einem
   Fehler beim Zusagen, oder gar nicht, falls FF Agent auch dann mit 2xx antwortet
   (ungeprüft, Annahme A7).
@@ -2097,7 +2102,7 @@ All entities belong to one device per entry (type service).
 | Accepted missions today, this month, this year | Sensor (counter) | Three sensors with the same count for the current day, month and year. What counts is the time of the alarm, not of the reply. |
 | Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Disabled while no time is set up. |
 | Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Disabled while its time is missing. |
-| Last reply | Sensor | `Accepted`, `Declined` or `Failed` |
+| Last reply | Sensor | `Accepted`, `Declined`, `Failed` or `No open mission` (FF Agent recorded nothing) |
 | Mode of transport | Select | "Car", "On foot" or "Bicycle": what is sent when you accept. The choice stays until you change it. See [Choosing the mode of transport](#choosing-the-mode-of-transport). |
 | Accept | Button | Accepts with the chosen mode of transport and optionally the location |
 | Decline | Button | Declines |
@@ -2352,9 +2357,13 @@ success is skipped without a second call. An acceptance with another mode of tra
 same reply and is sent. If a different reply has failed or a new alarm has arrived since that
 success, the reply is sent again as well.
 
-**A 2xx answer from FF Agent only means "sent", not necessarily "recorded".** How FF Agent
-answers an invalid UUID or a missing mission is unverified. Check important replies in FF
-Agent.
+**No open mission:** If FF Agent answers "kein passender Einsatz aktiv" (no matching mission
+active), the buttons and actions report an error ("No matching mission is open in FF Agent right
+now …"), and "Last reply" shows `No open mission`. This does not count as an acceptance or
+rejection, and a new try is sent right away.
+
+**Any other 2xx answer from FF Agent only means "sent", not necessarily "recorded".** How FF Agent
+answers an invalid UUID is unverified. Check important replies in FF Agent.
 
 ## Blueprints for automations
 
@@ -2835,9 +2844,9 @@ sensors, six buttons; eight of them are disabled without a scheduled test time).
   x. This is a technical limit, because FF Agent provides no mission data. Automations only on
   "Alarm" or "Mission active" do not start then.
 - The reply applies to the active mission. Accept and decline only work if the person was
-  alerted for this mission. How FF Agent otherwise answers has not been verified yet
-  (assumption A7).
-- Success means "HTTP 2xx", not necessarily "recorded by FF Agent".
+  alerted for this mission. If no mission is open, the integration reports it; how FF Agent
+  answers in other cases has not been verified yet (assumption A7).
+- Otherwise success means "HTTP 2xx", not necessarily "recorded by FF Agent".
 - No reauth flow: the integration only notices an invalid reply UUID through an error on
   accepting, or not at all if FF Agent answers with 2xx even then (unverified, assumption
   A7).

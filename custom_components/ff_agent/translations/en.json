@@ -521,7 +521,8 @@
         "state": {
           "accepted": "Accepted",
           "rejected": "Declined",
-          "failed": "Failed"
+          "failed": "Failed",
+          "no_mission": "No open mission"
         }
       },
       "last_scheduled_test": {
@@ -544,6 +545,9 @@
     },
     "reply_http_error": {
       "message": "FF Agent answered with HTTP status {status}. The reply was probably not recorded. Check in FF Agent whether a reply is possible for the current mission."
+    },
+    "reply_no_mission": {
+      "message": "No matching mission is open in FF Agent right now, so no acceptance or rejection was recorded. You can try again as soon as a mission is open."
     },
     "simulated_alarm_active": {
       "message": "A test from Home Assistant is running, so nothing was sent to FF Agent. End it with \"Reset alarm\" or \"Reset scheduled test\" to accept or decline again."
