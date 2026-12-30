@@ -184,7 +184,7 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Rolle(n):** projektleiter, Nutzer (nur er hat Zugriff auf die Search Console)
 - **Beschreibung:** Am 2026-12-30 stand `sitemap.xml` auf „Konnte nicht abgerufen werden“; die Seite selbst ist indexiert. Nutzer unter „Sitemaps“ nachsehen lassen.
 - **Definition of Done:** Status ist „Erfolgreich“, oder bewusst als unerheblich geschlossen.
-- **Verweise:** `site/sitemap.xml`, rauchstefan/ha-ff-agent#45
+- **Verweise:** `site/sitemap.xml`, rauchstefan/ha-ff-agent#45, [Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Frauchstefan.github.io%2Fha-ff-agent%2F)
 
 ## Erledigt
 
