@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import logging
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -25,8 +27,10 @@ from .const import (
     CALENDAR_DATA,
     CALENDAR_ID,
     CALENDAR_INPUT,
+    CALENDAR_PASSWORD,
     CALENDAR_QUERY,
     CALENDAR_URL,
+    CALENDAR_USERNAME,
     OTHER_CALENDAR_INPUT,
     OTHER_CALENDAR_URL,
 )
@@ -155,6 +159,42 @@ async def test_mistakes_can_be_corrected(
     menu = await _submit(hass, form, CALENDAR_INPUT)
     await _choose(hass, menu, "calendar_save")
     assert _stored(mock_config_entry) == CALENDAR_DATA
+
+
+async def test_the_dialog_logs_no_part_of_the_address(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Trial retrieval and saving use basic authentication and log no secret."""
+    caplog.set_level(logging.DEBUG)
+    await async_setup_entry(hass, mock_config_entry)
+    form = await open_options(hass, mock_config_entry, "calendar")
+    for url, answer, _ in MISTAKES:
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(CALENDAR_URL, **answer)
+        form = await _submit(hass, form, {"calendar_url": url})
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(CALENDAR_URL, text=FEED)
+    menu = await _submit(hass, form, CALENDAR_INPUT)
+    ((_, url, _, headers),) = aioclient_mock.mock_calls
+    assert str(url) == CALENDAR_URL
+    credentials = f"{CALENDAR_USERNAME}:{CALENDAR_PASSWORD}".encode()
+    token = base64.b64encode(credentials).decode("ascii")
+    assert headers == {"Authorization": f"Basic {token}"}
+    await _choose(hass, menu, "calendar_save")
+
+    ours = "\n".join(
+        f"{record.getMessage()} {record.exc_text}"
+        for record in caplog.records
+        if record.name.startswith("custom_components.ff_agent")
+        or record.levelno >= logging.WARNING
+    )
+    secrets = (CALENDAR_ID, CALENDAR_USERNAME, CALENDAR_PASSWORD, CALENDAR_QUERY)
+    for secret in (*secrets, token, "hidden"):
+        assert secret not in ours
 
 
 async def test_no_and_an_empty_calendar(
