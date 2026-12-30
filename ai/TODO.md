@@ -37,8 +37,7 @@ CHANGELOG, deshalb nacheinander umsetzen. Jeder PR durchläuft tester und review
 Release ist nicht Teil des Pakets (eigene Freigabe).
 
 ### 261230-ical-zusagestatus – Zusagestatus über den persönlichen Kalender
-- **Status:** in Arbeit (claude/ff-agent-status-query-4561d2, 2026-12-30); PR 1 rauchstefan/ha-ff-agent#44, Ein-Feld-Einrichtung #46, Sonderzeichen #47, Zugriffstest Rückmelde-URL #48, PR 2 und 3 offen; Plan docs/plaene/261230-ical-zusagestatus.md
-- **Vor dem nächsten Release:** PR 2 oder mindestens die Doku nachziehen (README „kein eigener Kalenderabruf“, docs/architektur.md, docs/quality-scale.md, CHANGELOG).
+- **Status:** in Arbeit; PR 1 #44, #46, #47, #48, #49, PR 2 #50 gemergt (2026-12-30). Offen: PR 3 (Zusagezähler), erst nach bestätigtem K1/K3 an einem echten Alarm (docs/testliste-naechstes-release.md).
 - **Priorität:** mittel
 - **Rolle(n):** architekt, entwickler, tester, reviewer, doku
 - **Beschreibung:** Wunsch des Nutzers: Die Integration ruft den persönlichen iCal-Kalender selbst ab und erkennt so auch Zusagen aus der App. In FF Agent muss „nur meine Einsätze anzeigen (Teilnehmer)“ angehakt sein. Vor dem Design `scripts/ical_probe.ps1` gegen den echten Feed laufen lassen (beide Anmeldearten, anonymisierte Ausgabe).

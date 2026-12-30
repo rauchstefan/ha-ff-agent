@@ -18,6 +18,12 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – new-pr-95f36c – Kalender PR 2 (#50)
+- **Nutzer-Auftrag:** „Ja, PR 2 beginnen“; Sensornamen „(Home Assistant)“ bzw. „(App und Home Assistant)“.
+- **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).
+- **Erledigt:** #50 gemergt: Sensor „Letzter Einsatz zugesagt (App und Home Assistant)“, Abrufplan, Filter-Wächter, Doku.
+- **Offen / Übergabe:** Nie gegen echten Kalender getestet. PR 3 wartet auf den Test der Zusage in der App. Nicht behoben (Review): kein Zufallsanteil beim Abruf nach Rückmeldung; alte Alarmzeiten werden bei dauerhaft fehlschlagendem Abruf erst später gelöscht. Release nur mit Freigabe des Nutzers.
+
 ## 2026-12-30 – new-pr-95f36c – Rückmeldung ohne offenen Einsatz (#49)
 - **Nutzer-Auftrag:** „Ja, umsetzen“.
 - **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).
