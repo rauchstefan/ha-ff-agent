@@ -23,6 +23,11 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Delegiert:** nichts (Diagnose-Skript und Notizen, kein Integrationscode).
 - **Erledigt:** `scripts/ical_probe.ps1`, erster echter Abruf in docs/recherche/261230-ical-feed.md.
 - **Offen / Übergabe:** 261230-ical-zusagestatus wartet auf den Lauf nach einer Zusage in der App; danach architekt.
+## 2026-12-30 – claude/alarm-counter-reset-update-e0ccee – Issue #43 Zähler-Reset
+- **Nutzer-Auftrag:** prüfen, ob die Zähler beim Update von a9e8635 auf 1.1.0 zurückgesetzt wurden; danach Issue schließen.
+- **Delegiert:** keine Fach-Agenten; Lesezugriff auf die Instanz durch die Session „PC-Stefan HA“ (auf Wunsch des Nutzers).
+- **Erledigt:** kein Reset belegbar (Speicherdatei und Recorder-Verlauf über zwei Updates hinweg unverändert, Speicherlogik seit a9e8635 gleich). rauchstefan/ha-ff-agent#43 als „not planned“ geschlossen.
+- **Für die nächste Session:** Zähler gibt es erst seit 1.1.0 (Vorstände ab 27.12.) und beginnen bei 0. Ob alle übrigen Optionen ein Update überstehen, wurde nicht gesondert geprüft.
 
 ## 2026-12-28 – claude/homeassistant-integration-improvements-a23e23 – Release 1.1.0
 - **Nutzer-Auftrag:** „Dann lass uns doch mal das Release 1.1 anstoßen“, Freigabe nach Test von 7053f4d: „Starte die Veröffentlichung“.
