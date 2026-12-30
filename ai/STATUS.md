@@ -3,7 +3,11 @@
 Was ist der aktuelle Stand der Integration? Diese Datei beantwortet das für jede neue
 Session. Von Hand gepflegt.
 
-- **Version:** 1.1.0. GitHub-Release `v1.1.0` (Latest; 2026-12-28, Tag auf e7083eb,
+- **Version:** 1.2.0. GitHub-Release `v1.2.0` (Latest; 2026-12-30, Tag auf 5c8f13f,
+  rauchstefan/ha-ff-agent#51), vom Nutzer nach Test des Stands d20d73f freigegeben. Neu:
+  Einsatzkalender mit Sensor „Letzter Einsatz zugesagt“, Prüfung der Rückmelde-URL,
+  „kein passender Einsatz aktiv“, Update-Hinweise (#44 bis #50). Ob eine Zusage in der App
+  im Kalender ankommt, ist noch nicht an einem echten Alarm bestätigt. Davor GitHub-Release `v1.1.0` ( 2026-12-28, Tag auf e7083eb,
   rauchstefan/ha-ff-agent#42), vom Nutzer freigegeben, nachdem er den Stand 7053f4d in
   seiner HA-Instanz getestet hat. Davor `v1.0.0` (2026-10-18), `v0.4.0`, `v0.3.0`,
   `v0.2.0` und `v0.1.0`.
@@ -57,7 +61,7 @@ Session. Von Hand gepflegt.
   - `tests.yml`: ruff, pytest mit pytest-homeassistant-custom-component, Python 3.14,
     Abdeckungs-Gate 95 %, aktuell 100 %
   - Dependabot
-- **Letzte Änderung:** 2026-12-28 – Release 1.1.0 mit den Änderungen aus #30 bis #42. Der Nutzer hat die Stände a9e8635 und 7053f4d in seiner HA-Instanz erfolgreich getestet.
+- **Letzte Änderung:** 2026-12-30 – Release 1.2.0.
 
 ## Was funktioniert
 

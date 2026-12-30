@@ -18,6 +18,13 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 - **Für die nächste Session:** Hinweise, Stolperfallen, Kontext
 ```
 
+## 2026-12-30 – new-pr-95f36c – Release 1.2.0 (#51)
+- **Nutzer-Auftrag:** „Ja, vorbereiten“; nach Test „Dann kannst du version 1.2.0 releasen“. Zusatz: nach Updates auf neu Einzurichtendes hinweisen.
+- **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).
+- **Erledigt:** #51 gemergt (Update-Hinweise über `features.py`, Release-Notes), Tag und Release `v1.2.0`.
+- **Offen / Übergabe:** Beiträge zum Projekt aktualisiert der Nutzer. PR 3 (Zusagezähler) wartet auf den Test an einem echten Alarm.
+- **Für die nächste Session:** Jedes neue Feature, das eingerichtet werden muss, kommt in `FEATURES` (docs/architektur.md). Denselben Branchstand installiert HACS nur unter neuem Branchnamen erneut.
+
 ## 2026-12-30 – new-pr-95f36c – Kalender PR 2 (#50)
 - **Nutzer-Auftrag:** „Ja, PR 2 beginnen“; Sensornamen „(Home Assistant)“ bzw. „(App und Home Assistant)“.
 - **Delegiert:** entwickler (opus), tester (sonnet), reviewer (opus).
