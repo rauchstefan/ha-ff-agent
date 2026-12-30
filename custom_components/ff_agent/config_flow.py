@@ -671,10 +671,10 @@ class FFAgentConfigFlow(
     ) -> ConfigFlowResult:
         """Check the reply URL once. Only reached by choosing it in the menu.
 
-        Home Assistant accepts this step ID in every menu of the flow. So each display
-        of the menu with the warning allows one check: a second click waits for the
-        first check or, if it comes later, only shows its result. No result has this
-        step ID, so reopening the dialog never sends anything.
+        Older versions of Home Assistant accept this step ID in every menu of the flow.
+        So each display of the menu with the warning allows one check: a second click
+        waits for the first check or, if it comes later, only shows its result. No
+        result has this step ID, so reopening the dialog never sends anything.
         """
         if not self._check_running:
             if not self._check_offered or self._reply_target is None:

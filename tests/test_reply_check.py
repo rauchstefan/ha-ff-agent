@@ -7,6 +7,7 @@ NOT sent. Every request goes to the mock of the HTTP client.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -15,7 +16,7 @@ import aiohttp
 import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResult, FlowResultType
+from homeassistant.data_entry_flow import FlowResult, FlowResultType, InvalidData
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
@@ -488,20 +489,44 @@ async def test_a_double_click_sends_one_request(
 async def test_a_late_second_click_sends_nothing(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status: int
 ) -> None:
-    """Home Assistant accepts the step also in menus that do not offer it."""
+    """The result stays, whether Home Assistant accepts the outdated choice or not."""
     text = NO_MISSION if status == 200 else ""
     aioclient_mock.get(REJECT_URL, status=status, text=text)
     first = await _choose(hass, await _to_check(hass), "reply_check_run")
-    late = await _configure(hass, first["flow_id"], {"next_step_id": "reply_check_run"})
+    flow_id = first["flow_id"]
+    # Newer versions of Home Assistant only accept the options of the current menu.
+    with contextlib.suppress(InvalidData):
+        await _configure(hass, flow_id, {"next_step_id": "reply_check_run"})
+    assert (await _configure(hass, flow_id))["step_id"] == first["step_id"]
+
+    # The step itself sends nothing either.
+    flow = hass.config_entries.flow._progress[flow_id]
+    late = await flow.async_step_reply_check_run()
     assert late["step_id"] == first["step_id"]
     assert aioclient_mock.call_count == 1
 
+    # Nor after the user has gone on.
+    await flow.async_step_reply_check_done()
+    await flow.async_step_reply_check_run()
+    assert aioclient_mock.call_count == 1
 
-@pytest.mark.parametrize("second", [None, "reply_check_done", "reply_check_edit"])
+
+async def test_the_check_needs_the_menu_with_the_warning(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Without the check having been offered, the step ends the flow."""
+    result = await _choose(hass, await _to_check(hass), "reply_check_done")
+    flow = hass.config_entries.flow._progress[result["flow_id"]]
+    result = await flow.async_step_reply_check_run()
+    assert result["type"] is FlowResultType.ABORT
+    assert aioclient_mock.call_count == 0
+
+
+@pytest.mark.parametrize("second", [None, "reply_check_done"])
 async def test_other_steps_wait_for_the_check_under_way(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, second: str | None
 ) -> None:
-    """Opening the dialog again shows the result; the other choices go on after it."""
+    """Opening the dialog again shows the result; going on happens after it."""
     release = asyncio.Event()
 
     async def _slow(method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
@@ -525,7 +550,6 @@ async def test_other_steps_wait_for_the_check_under_way(
     assert (await other)["step_id"] == {
         None: "reply_check_passed",
         "reply_check_done": "reply_settings",
-        "reply_check_edit": "user",
     }[second]
     assert aioclient_mock.call_count == 1
 
@@ -579,6 +603,11 @@ async def test_a_broken_connection_is_not_repeated(
         with pytest.raises(aiohttp.ClientConnectionError):
             await session.get(f"http://127.0.0.1:{port}/", middlewares=middlewares)
     assert received == requests
+
+    # Nobody listens any more: the error stays the same.
+    async with aiohttp.ClientSession() as session:
+        with pytest.raises(aiohttp.ClientConnectorError):
+            await session.get(f"http://127.0.0.1:{port}/", middlewares=middlewares)
 
 
 async def test_the_check_uses_the_middleware(
