@@ -277,10 +277,10 @@ def test_icons_cover_the_reply_entities_and_actions() -> None:
     assert icons["entity"]["button"]["simulate_alarm"] == {
         "default": "mdi:alarm-light-outline"
     }
-    assert set(icons["entity"]["binary_sensor"]["last_mission_accepted"]["state"]) == {
-        "on",
-        "off",
+    assert icons["entity"]["sensor"]["last_acceptance"] == {
+        "default": "mdi:account-clock"
     }
+    assert "last_mission_accepted" not in icons["entity"]["binary_sensor"]
     assert icons["entity"]["sensor"]["last_reply"] == {
         "default": "mdi:message-reply-text"
     }
@@ -310,13 +310,13 @@ def test_translations_cover_replies_actions_and_exceptions(language: str) -> Non
         "scheduled_test_not_set_up",
     ):
         assert texts["exceptions"][key]["message"]
-    assert "Home Assistant" in entity["binary_sensor"]["last_mission_accepted"]["name"]
+    assert "Home Assistant" in entity["sensor"]["last_acceptance"]["name"]
     assert "Home Assistant" in entity["sensor"]["last_reply"]["name"]
     issue = texts["issues"]["calendar_filter"]
     assert issue["title"]
     assert "{title}" in issue["description"]
     # The texts name the entity as it is called.
-    name = entity["binary_sensor"]["last_mission_accepted"]["name"]
+    name = entity["sensor"]["last_acceptance"]["name"]
     assert name in issue["description"]
     assert name in texts["options"]["step"]["calendar_setup"]["description"]
     last_reply = entity["sensor"]["last_reply"]
@@ -1067,7 +1067,7 @@ def test_names_of_the_reply_entities(
     """Both names are fixed and every text that names the sensor uses the new one."""
     texts = _load(INTEGRATION / "translations" / f"{language}.json")
     entity = texts["entity"]
-    assert entity["binary_sensor"]["last_mission_accepted"]["name"] == acceptance
+    assert entity["sensor"]["last_acceptance"]["name"] == acceptance
     assert entity["sensor"]["last_reply"]["name"] == reply
     for description in (
         texts["options"]["step"]["calendar_setup"]["description"],

@@ -25,6 +25,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from yarl import URL
 
 from .const import (
+    CALENDAR_MATCH_AFTER,
     CALENDAR_MAX_BYTES,
     CALENDAR_MAX_RETRY_AFTER_SECONDS,
     CALENDAR_MIN_RETRY_AFTER_SECONDS,
@@ -145,6 +146,15 @@ class CalendarFeed:
     events_total: int  # all entries, also trainings and shifts
     skipped: int  # missions without a usable start time
     requested_at: datetime | None = None  # when the retrieval began
+
+    def last_mission(self, now: datetime) -> datetime | None:
+        """Return the start of the latest mission that has begun.
+
+        An entry in the future is a plan or a mistake, not an accepted mission. A few
+        minutes are allowed, because the clocks may differ.
+        """
+        latest = now + CALENDAR_MATCH_AFTER
+        return max((start for start in self.missions if start <= latest), default=None)
 
 
 def calendar_access(data: Mapping[str, Any]) -> CalendarAccess | None:

@@ -223,14 +223,20 @@ class AlarmManager:
         return True
 
     @callback
-    def async_handle_reply(self, alarm: CountedAlarm, action: ReplyAction) -> None:
+    def async_handle_reply(
+        self, alarm: CountedAlarm | None, action: ReplyAction, sent_at: datetime
+    ) -> None:
         """Count a successful reply to an alarm; the last one decides.
 
         The alarm is the one that was active when the reply was sent. It may be over by
-        now and the entry may be unloaded, so nothing here depends on the current state.
+        now and the entry may be unloaded. Without one the reply is not counted, but its
+        time is remembered, unless it belongs to a scheduled test.
         """
+        accepted = action is ReplyAction.ACCEPT
         try:
-            if self._store.async_set_accepted(alarm, action is ReplyAction.ACCEPT):
+            if alarm is not None or not self.test_active:
+                self._store.async_note_reply(accepted, sent_at)
+            if alarm is not None and self._store.async_set_accepted(alarm, accepted):
                 async_dispatcher_send(self._hass, self._signal_accepted)
         except Exception as err:
             # The reply was sent, so it must not look like a failure.

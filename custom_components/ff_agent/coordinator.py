@@ -231,6 +231,7 @@ class CalendarCoordinator(DataUpdateCoordinator[CalendarFeed]):
             "missions": len(feed.missions) if feed else None,
             "skipped": feed.skipped if feed else None,
             "filter_suspected": memory.filter_suspected if memory else None,
+            "last_acceptance_source": memory.source if memory else None,
             "alarms": [_alarm_diagnostics(alarm) for alarm in alarms],
         }
 

@@ -1,7 +1,7 @@
 """Sensors of the FF Agent integration.
 
-"last alarm", "last scheduled test", "last reply", the calls during the last test and
-the numbers of alarms and of accepted alarms.
+"last alarm", "last scheduled test", "last reply", "last acceptance", the calls during
+the last test and the numbers of alarms and of accepted alarms.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from .const import (
     KEY_ACCEPTED_TOTAL,
     KEY_ALARMS_PERIOD,
     KEY_ALARMS_TOTAL,
+    KEY_LAST_ACCEPTANCE,
     KEY_LAST_SCHEDULED_TEST,
     KEY_SCHEDULED_TEST_CALLS,
     REPLY_OPTIONS,
@@ -51,8 +52,8 @@ from .entity import FFAgentEntity
 from .entry_store import PeriodCounter, period_start
 from .models import AlarmEvent, FFAgentConfigEntry, ReplyAction, ReplyResult
 
-# The values only change through dispatcher signals and at midnight, so nothing is ever
-# updated in parallel.
+# The values only change through dispatcher signals, the coordinator of the calendar and
+# at midnight, so nothing is ever updated in parallel.
 PARALLEL_UPDATES = 0
 
 
@@ -67,6 +68,7 @@ async def async_setup_entry(
             LastAlarmSensor(entry),
             LastScheduledTestSensor(entry),
             LastReplySensor(entry),
+            LastAcceptanceSensor(entry),
             *(ScheduledTestCallsSensor(entry, slot) for slot in SCHEDULE_SLOTS),
             AlarmsTotalSensor(entry),
             *(AlarmsPeriodSensor(entry, period) for period in ALARM_PERIODS),
@@ -412,3 +414,68 @@ class LastReplySensor(FFAgentEntity, SensorEntity):
         else:
             self._attr_native_value = REPLY_STATE_REJECTED
         self.async_write_ha_state()
+
+
+class LastAcceptanceSensor(FFAgentEntity, SensorEntity):
+    """When the person last accepted a mission, in the app or through Home Assistant.
+
+    The later one of two times: the start of the latest mission in the personal
+    calendar, which does not contain the time of the acceptance, and the last acceptance
+    that FF Agent took from Home Assistant. Has no attributes. Without a calendar it is
+    disabled.
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, entry: FFAgentConfigEntry) -> None:
+        """Initialize the sensor."""
+        self._calendar = entry.runtime_data.calendar
+        self._store = entry.runtime_data.store
+        super().__init__(entry, KEY_LAST_ACCEPTANCE, enabled=self._calendar is not None)
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the calendar and the replies."""
+        await super().async_added_to_hass()
+        if self._calendar is None:
+            return
+        self.async_on_remove(
+            self._calendar.async_add_listener(self.async_write_ha_state)
+        )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_REPLY.format(entry_id=self._entry_id),
+                self._handle_reply,
+            )
+        )
+
+    @callback
+    def _handle_reply(self, _result: ReplyResult) -> None:
+        """Show the acceptance that the store has just noted or dropped."""
+        self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        """Return False after a failed retrieval.
+
+        An acceptance through Home Assistant that is later than every known mission is
+        still right then.
+        """
+        if self._calendar is None or self._calendar.last_update_success:
+            return True
+        memory = self._store.calendar
+        return memory is not None and memory.accepted_at is not None
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return the time of the last acceptance."""
+        memory = self._store.calendar
+        return memory.last_acceptance if memory is not None else None
+
+    async def async_update(self) -> None:
+        """Retrieve the calendar for homeassistant.update_entity.
+
+        Not after a refused access and not during a pause that the server asked for.
+        """
+        if self._calendar is not None and not self._calendar.must_rest:
+            await self._calendar.async_request_refresh()

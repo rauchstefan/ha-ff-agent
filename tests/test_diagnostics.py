@@ -580,6 +580,7 @@ async def test_diagnostics_of_the_calendar(
         "missions": 1,
         "skipped": 1,
         "filter_suspected": False,
+        "last_acceptance_source": "calendar",
         "alarms": [],
     }
 

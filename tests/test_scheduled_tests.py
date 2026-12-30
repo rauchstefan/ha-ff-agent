@@ -65,7 +65,7 @@ COMMON_ENTITIES = {
 }
 CALL_SENSORS = {("sensor", f"scheduled_test_calls_{slot}") for slot in (1, 2, 3)}
 # Disabled as well, because no entry here has a calendar.
-WITHOUT_CALENDAR = {("binary_sensor", "last_mission_accepted")}
+WITHOUT_CALENDAR = {("sensor", "last_acceptance")}
 HIDDEN = er.RegistryEntryHider
 DISABLED = er.RegistryEntryDisabler
 

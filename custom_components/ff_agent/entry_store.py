@@ -7,8 +7,9 @@ The chosen mode of transport is kept here as well, because it has no time limit,
 are the numbers of real alarms and of the accepted ones: in total and in the last day,
 month and year with one.
 
-With a personal calendar (ADR 0004) it also keeps the times of the last real alarms and
-whether their missions are in the calendar. Without one nothing of that is stored.
+With a personal calendar (ADR 0004) it also keeps the times of the last real alarms,
+whether their missions are in the calendar, and the times of the last acceptances.
+Without one nothing of that is stored.
 """
 
 from __future__ import annotations
@@ -134,13 +135,63 @@ class CalendarMemory:
         self.cutoff: datetime | None = None
         self.count = 0
         self.filter_suspected = False
+        # The start of the latest mission in the last calendar that could be trusted.
+        self.last_mission: datetime | None = None
+        # When the last acceptances through Home Assistant were sent, at most one for
+        # each alarm. The one before the latest is needed if that is taken back.
+        self.acceptances: list[datetime] = []
 
     @property
-    def last_accepted(self) -> bool | None:
-        """Return whether the mission of the last alarm is in the calendar."""
-        if self.filter_suspected or not self.alarms:
+    def accepted_at(self) -> datetime | None:
+        """Return the last acceptance through Home Assistant, unless it is outdated.
+
+        A later mission in the calendar was accepted after it.
+        """
+        if not self.acceptances:
             return None
-        return self.alarms[-1].listed
+        latest = self.acceptances[-1]
+        if self.last_mission is not None and self.last_mission > latest:
+            return None
+        return latest
+
+    @property
+    def last_acceptance(self) -> datetime | None:
+        """Return the later one: the acceptance here or the mission in the calendar."""
+        if (accepted_at := self.accepted_at) is not None:
+            return accepted_at
+        return None if self.filter_suspected else self.last_mission
+
+    @property
+    def source(self) -> str | None:
+        """Return where the last acceptance comes from, for the diagnostics."""
+        if self.last_acceptance is None:
+            return None
+        return "home_assistant" if self.accepted_at is not None else "calendar"
+
+    def note_reply(self, accepted: bool, sent_at: datetime) -> None:
+        """Remember an acceptance; any reply replaces the one to the same alarm.
+
+        Everything since the latest alarm belongs to that alarm, so this also works
+        after a restart and after the end of "mission active".
+        """
+        alarm_at = max(
+            (a.received_at for a in self.alarms if a.received_at <= sent_at),
+            default=None,
+        )
+        kept = [at for at in self.acceptances if alarm_at is not None and at < alarm_at]
+        self.acceptances = [*kept, sent_at][-2:] if accepted else kept
+
+    def withdraw(self, alarm: CountedAlarm) -> None:
+        """Forget the acceptance of an alarm whose mission left the calendar."""
+        end = min(
+            (a.received_at for a in self.alarms if a.received_at > alarm.received_at),
+            default=None,
+        )
+        self.acceptances = [
+            at
+            for at in self.acceptances
+            if at < alarm.received_at or (end is not None and at >= end)
+        ]
 
     def add(self, alarm: CountedAlarm) -> None:
         """Remember an alarm and forget the old ones."""
@@ -154,7 +205,8 @@ class CalendarMemory:
         self.alarms = [*recent, *self.alarms[-1:]][-CALENDAR_MAX_ALARMS:]
 
     def reset_filter(self) -> None:
-        """Forget what is known about the filter; the next calendar counts anew."""
+        """Forget the last calendar, which may be another one; the next counts anew."""
+        self.last_mission = None
         self.missions = 0
         self.cutoff = None
         self.count = 0
@@ -171,6 +223,11 @@ class CalendarMemory:
         self.cutoff = _parse_time(data.get("cutoff"))
         self.count = _parse_number(data.get("count"))
         self.filter_suspected = data.get("filter_suspected") is True
+        self.last_mission = _parse_time(data.get("last_mission"))
+        stored = data.get("acceptances")
+        if isinstance(stored, list):
+            times = (_parse_time(item) for item in stored)
+            self.acceptances = sorted(at for at in times if at is not None)[-2:]
 
     def as_dict(self) -> dict[str, Any]:
         """Return the content for the file."""
@@ -180,6 +237,10 @@ class CalendarMemory:
             "cutoff": self.cutoff.isoformat() if self.cutoff else None,
             "count": self.count,
             "filter_suspected": self.filter_suspected,
+            "last_mission": (
+                self.last_mission.isoformat() if self.last_mission else None
+            ),
+            "acceptances": [at.isoformat() for at in self.acceptances],
         }
 
 
@@ -384,6 +445,13 @@ class EntryStore:
     def async_save_calendar(self) -> None:
         """Save a change of the calendar memory."""
         self._async_save()
+
+    @callback
+    def async_note_reply(self, accepted: bool, sent_at: datetime) -> None:
+        """Remember when an acceptance was sent; without a calendar nothing is kept."""
+        if self.calendar is not None:
+            self.calendar.note_reply(accepted, dt_util.as_utc(sent_at))
+            self._async_save()
 
     @callback
     def async_count_alarm(self, received_at: datetime | None = None) -> CountedAlarm:

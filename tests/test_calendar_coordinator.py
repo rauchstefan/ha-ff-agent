@@ -285,7 +285,7 @@ async def test_the_calendar_enables_one_entity(
         }
         for one in (entry, other_entry)
     )
-    key = ("binary_sensor", "_last_mission_accepted")
+    key = ("sensor", "_last_acceptance")
     assert with_calendar.pop(key) is None
     assert without.pop(key) is er.RegistryEntryDisabler.INTEGRATION
     assert with_calendar == without

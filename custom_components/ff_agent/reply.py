@@ -136,15 +136,18 @@ class ReplyClient:
         reply_id: str,
         is_blocked: Callable[[], bool] = lambda: False,
         current_alarm: Callable[[], CountedAlarm | None] = lambda: None,
-        on_replied: Callable[[CountedAlarm, ReplyAction], None] | None = None,
+        on_replied: (
+            Callable[[CountedAlarm | None, ReplyAction, datetime], None] | None
+        ) = None,
         alarm_number: Callable[[], int] = lambda: 0,
     ) -> None:
         """Initialize the client with the checked host and the reply ID.
 
         is_blocked says whether nothing may be sent right now (simulated alarm).
         current_alarm returns the active alarm. on_replied gets the one that was active
-        when a successful reply was sent; it must not raise. alarm_number returns a
-        number that changes with every new alarm, which ends the repeat guard.
+        when a successful reply was sent (None without one) and the time of sending; it
+        must not raise. alarm_number returns a number that changes with every new alarm,
+        which ends the repeat guard.
         """
         self._hass = hass
         self._is_blocked = is_blocked
@@ -279,8 +282,8 @@ class ReplyClient:
                 error_type=error_type,
                 no_mission=no_mission,
             )
-            if success and alarm is not None and self._on_replied is not None:
-                self._on_replied(alarm, action)
+            if success and self._on_replied is not None:
+                self._on_replied(alarm, action, started)
             self._record(result, transport, alarm_number)
 
             # Raised outside of the except block above and without a cause, so that
