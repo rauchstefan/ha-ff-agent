@@ -54,6 +54,19 @@ Der Projektleiter darf je Auftrag ein anderes Modell wählen (Begründung im Jou
 
 ## Übergabepunkt `ai/`
 
+`ai/` liegt seit 2026-12-31 im **privaten** Repo `rauchstefan/ha-ff-agent-intern` und ist
+hier gitignored. Jeder Checkout und jeder neue Worktree holt es als eigenen Klon:
+
+```bash
+git clone https://github.com/rauchstefan/ha-ff-agent-intern.git ai
+git -C ai config user.email 22816901+rauchstefan@users.noreply.github.com
+```
+
+Gibt es `ai/` schon: `git -C ai pull --rebase`. Commits und Pushes für diese Dateien laufen
+mit `git -C ai ...` direkt auf `main` des privaten Repos. Ein Klon in `ai/` ohne Push geht
+beim Löschen des Worktrees verloren. Hat eine Session keinen Zugriff, arbeitet sie ohne
+diese Dateien, sagt das dem Nutzer und legt **keinen** Ersatz im öffentlichen Repo an.
+
 | Datei | Zweck |
 |---|---|
 | `ai/STATUS.md` | Aktueller Projektstand: Version, was funktioniert, was nicht |
@@ -66,7 +79,8 @@ Weitere Ablagen: `docs/plaene/` (Umsetzungspläne), `docs/adr/` (Architekturents
 ## Session-Protokoll
 
 ### Start
-1. `git pull --rebase` (Cloud: `git fetch origin && git merge origin/main`).
+1. `git pull --rebase` (Cloud: `git fetch origin && git merge origin/main`), dann `ai/`
+   klonen bzw. aktualisieren (Abschnitt „Übergabepunkt `ai/`“).
 2. Lesen: `ai/STATUS.md`, oberste ~5 Einträge `ai/JOURNAL.md`, `ai/TODO.md`.
 3. Liegengebliebenes prüfen: offene PRs (`gh pr list`), rote Läufe (`gh run list --limit 5`).
 4. Aufgabe in `ai/TODO.md` beanspruchen (Status setzen, committen, pushen), dann starten.
@@ -90,7 +104,7 @@ Weitere Ablagen: `docs/plaene/` (Umsetzungspläne), `docs/adr/` (Architekturents
   `fix/<todo-id>` und einen Pull Request.
 - Merge in `main` erst, wenn CI grün, `tester` PASS und `reviewer` „freigegeben“ gemeldet
   haben. Merge-Methode: Squash.
-- Reine Doku- und `ai/`-Änderungen dürfen direkt auf `main`.
+- Reine Doku-Änderungen dürfen direkt auf `main` (`ai/` hat ein eigenes Repo).
 - Cloud-Sessions arbeiten auf ihrem `claude/<name>`-Branch und öffnen einen PR.
 - Commit-Messages Englisch, Conventional-Commits-Stil (`feat:`, `fix:`, `docs:`,
   `test:`, `chore:`).

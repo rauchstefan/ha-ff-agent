@@ -76,3 +76,5 @@ Ergebnis: <wohin schreiben, was zurückmelden>
 | Architekturentscheidung | `docs/adr/NNNN-<titel>.md` |
 | Aufgabenstand | `ai/TODO.md` |
 | Sessionverlauf | `ai/JOURNAL.md` |
+
+`ai/` ist ein eigener Klon des privaten Repos `ha-ff-agent-intern` (siehe `CLAUDE.md`).
