@@ -5,6 +5,15 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+### Behoben
+
+- **Probealarm simulieren direkt nach dem Aktivieren des Ereignisses:** Mit Home Assistant 2026.12 startete die
+  Simulation schon, bevor das von Hand aktivierte Ereignis „Probealarm“ geladen war. Dann lief keine
+  Automation an, aber Rückmeldungen waren blockiert. Jetzt erscheint wieder der Hinweis, etwa 30 Sekunden zu
+  warten. / **Simulating a scheduled test right after enabling its event:** With Home Assistant 2026.12 the
+  simulation started before the event "Scheduled test", enabled by hand, was loaded. No automation ran, but
+  replies were blocked. Now the hint to wait about 30 seconds appears again.
+
 ## [1.2.1] – 2026-12-30
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
