@@ -22,7 +22,7 @@ Cloud, your own address, or free through ntfy.
 [![HACS Default][hacs-shield]][hacs-url]
 [![Tests][ci-shield]][ci-url]
 
-[![License: MIT][license-shield]][license-url]
+[![License: AGPL-3.0-or-later][license-shield]][license-url]
 ![Made with Python][python-shield]
 
 [![In HACS öffnen / Open in HACS][my-hacs-badge]][my-hacs-url]
@@ -3239,7 +3239,17 @@ support the project further, you can buy me a coffee. Both are entirely optional
 **English:** The project is developed with Claude Code using a role model (project lead,
 architect, researcher, developer, tester, reviewer, documentation).
 
-**Lizenz / License:** MIT, siehe / see [LICENSE](LICENSE).
+Copyright (c) 2026 Stefan Rauch
+
+**Deutsch:** Die Integration steht unter der GNU Affero General Public License, Version 3 oder
+später (AGPL-3.0-or-later), siehe [LICENSE](LICENSE). Ausnahme: Die Blueprints unter
+`blueprints/` stehen unter der MIT-Lizenz, siehe [blueprints/LICENSE](blueprints/LICENSE).
+Versionen bis einschließlich 1.2.1 bleiben unter der MIT-Lizenz.
+
+**English:** The integration is licensed under the GNU Affero General Public License, version 3
+or later (AGPL-3.0-or-later), see [LICENSE](LICENSE). Exception: the blueprints in `blueprints/`
+are under the MIT License, see [blueprints/LICENSE](blueprints/LICENSE). Versions up to and
+including 1.2.1 remain under the MIT License.
 
 [releases-shield]: https://img.shields.io/github/v/release/rauchstefan/ha-ff-agent?style=for-the-badge
 [releases-url]: https://github.com/rauchstefan/ha-ff-agent/releases
