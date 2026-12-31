@@ -66,6 +66,21 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Beschreibung:** Unter dem Dienst „FF Agent“ sollen mehrere FF-Agent-Instanzen (je Person eine) eingerichtet werden können. Stand: Mehrere Config-Einträge sind laut README und Code bereits vorgesehen (kein `single_config_entry`, unique_id je Rückmelde-UUID, Kalender und ntfy-Thema je Eintrag eindeutig), mit zwei Personen in einer echten Instanz aber nicht erprobt. Zuerst prüfen, was fehlt (Einrichtung der zweiten Person, Benennung und Entity-IDs, Blueprints, Dashboard-Beispiele, Actions bei mehreren Einträgen).
 - **Definition of Done:** Zweite Instanz in einer echten HA-Instanz eingerichtet und erprobt; gefundene Lücken geschlossen und dokumentiert.
 
+### 261231-push-mitlesen – Alarm aus der Push-Benachrichtigung der FF-Agent-App mitlesen
+- **Status:** offen (Idee des Nutzers 2026-12-31: erstmal nur notieren, keine Umsetzung)
+- **Priorität:** mittel
+- **Rolle(n):** researcher, architekt, entwickler, tester, reviewer, doku
+- **Beschreibung:** Auf demselben Handy laufen die FF-Agent-App und die Home Assistant Companion App. Die Companion App kann für das Mitlesen von Benachrichtigungen freigeschaltet werden und liefert dann den Text der FF-Agent-Push an Home Assistant. Er enthält ggf. mehr als „Alarm ja/nein“, etwa Stichwort und Adresse. Die Integration soll das als zusätzlichen Informationsweg nutzen:
+  - wählbar **nur** Benachrichtigung (ohne Webhook) oder **redundant** zu Webhook bzw. ntfy; bei Redundanz darf ein Alarm nur einmal ausgelöst und gezählt werden.
+  - Da die Daten sensibel sind (u. a. Adresse), nur nach **ausdrücklicher Zustimmung** des Nutzers: Er bestätigt, dass er die Daten haben darf, und übernimmt die Verantwortung für jede weitere Verarbeitung (Anzeige, Ausgabe, Weitergabe). Die Haftung soll dabei auf ihn übergehen, nicht bei der Integration liegen.
+  - Alternative: eine **abgespeckte Variante**, die nur nicht-sensible Daten übernimmt. Welche das sind, wird noch mit dem Nutzer festgelegt.
+- **Vorab zu klären:**
+  - Was steht tatsächlich in der Push (Titel, Text, Felder; Unterschiede bei Alarm, Probealarm, Entwarnung)? Beispiele nur anonymisiert ins Repo (öffentlich).
+  - Ob Companion-App und Plattform das hergeben (Annahme, ungeprüft: nur Android, iOS nicht), mit welcher Verzögerung und Zuverlässigkeit (Akkusparen, Nicht-stören, gekürzte oder gesperrt ausgeblendete Texte).
+  - Ob ein Zustimmungsdialog die Haftung überhaupt wirksam übertragen kann (rechtlich nicht sicher) und ob die Nutzungsbedingungen von FF Agent bzw. die Vorgaben der eigenen Organisation das Mitlesen erlauben.
+  - Speicherung: Die Daten dürfen nicht ungewollt in Recorder-Historie, Logs oder Diagnostics landen.
+- **Definition of Done:** Recherche und ADR liegen vor und sind vom Nutzer bestätigt (Datenumfang, Zustimmungstext, Zusammenspiel mit Webhook/ntfy); danach Umsetzung mit Tests und Doku.
+
 ### 261226-habluetooth-pin – habluetooth-Pin pflegen
 - **Status:** offen
 - **Priorität:** niedrig

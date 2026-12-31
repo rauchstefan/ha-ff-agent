@@ -7,6 +7,10 @@ Das Journal ist Verlauf, keine Wissensbasis: Dauerhaftes gehört nach `docs/` od
 `CLAUDE.md`, Offenes nach `ai/TODO.md`. Parallele Einträge erzeugen keine Konflikte
 (`merge=union` in `.gitattributes`), deshalb nur neue Einträge hinzufügen.
 
+## 2026-12-31 – lokal-261231-push-idee – Idee „Push mitlesen“ notiert
+- **Nutzer-Auftrag:** Alarm aus der Push der FF-Agent-App über die HA Companion App mitlesen; „erstmal ins ToDo schreiben, nicht umsetzen“.
+- **Gemacht:** Eintrag `261231-push-mitlesen` in `ai/TODO.md`. Keine Code-Änderung.
+
 ## Vorlage
 
 ```markdown
