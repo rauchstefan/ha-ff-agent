@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Webhook handler of the FF Agent integration.
 
 FF Agent calls the webhook when an alarm is sent. Nothing is assumed about the call:

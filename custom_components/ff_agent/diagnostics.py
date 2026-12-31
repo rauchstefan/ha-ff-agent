@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Diagnostics for the FF Agent integration.
 
 Secrets (reply ID, webhook ID, cloudhook URL, token, ntfy topic, the registry UUID

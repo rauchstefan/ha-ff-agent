@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Config flow, reconfigure flow and options flow for the FF Agent integration.
 
 The config flow first asks for the reply URL and offers to check it, then asks for what

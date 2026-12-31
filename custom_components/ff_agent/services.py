@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Actions of the FF Agent integration.
 
 ff_agent.accept and ff_agent.reject reply to FF Agent. The others (reset_alarm,

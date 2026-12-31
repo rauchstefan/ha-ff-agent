@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Read-only client and parser for the personal iCal calendar (ADR 0004).
 
 The address, the credentials and the content of the calendar are private. The parser

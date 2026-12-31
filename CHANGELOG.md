@@ -11,12 +11,13 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   General Public License, Version 3 oder später, statt unter MIT. Wer den Code oder eine geänderte Fassung
   weitergibt oder eine geänderte Fassung über ein Netzwerk anbietet, muss den Quellcode unter derselben
   Lizenz offenlegen und den Urheberhinweis erhalten. Für die Nutzung in Home Assistant ändert sich nichts.
-  Die Blueprints bleiben unter MIT, ebenso alle Versionen bis einschließlich 1.2.1. / **New license AGPL-3.0-or-later:** From the
+  Die Blueprints bleiben unter MIT, ebenso alle Versionen bis einschließlich 1.2.1. Jede Python-Datei der
+  Integration nennt jetzt Urheber und Lizenz im Kopf. / **New license AGPL-3.0-or-later:** From the
   next version on, the integration is licensed under the GNU Affero General Public License, version 3 or
   later, instead of MIT. Anyone who passes on the code or a modified version, or offers a modified version
   over a network, must make the source code available under the same license and keep the copyright notice.
   Nothing changes for using it in Home Assistant. The blueprints stay under MIT, as do all versions up to
-  and including 1.2.1.
+  and including 1.2.1. Every Python file of the integration now names author and license at the top.
 
 ### Behoben
 

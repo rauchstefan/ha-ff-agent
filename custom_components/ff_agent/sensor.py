@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Sensors of the FF Agent integration.
 
 "last alarm", "last scheduled test", "last reply", "last acceptance", the calls during

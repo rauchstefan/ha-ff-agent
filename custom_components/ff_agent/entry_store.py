@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """What one config entry has to remember across a reload and a restart.
 
 If the number of calls in a running window got lost, a real alarm after the test calls
