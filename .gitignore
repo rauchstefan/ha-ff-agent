@@ -27,5 +27,11 @@ secrets.yaml
 Thumbs.db
 .DS_Store
 
-# Interne Notizen: eigener Klon des privaten Repos ha-ff-agent-intern (siehe CLAUDE.md)
 ai/
+
+# Interne Dateien liegen im privaten Repo, nie hier committen
+CLAUDE.md
+.claude/
+docs/plaene/
+docs/adr/
+docs/recherche/
