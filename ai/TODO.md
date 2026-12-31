@@ -143,10 +143,12 @@ Release ist nicht Teil des Pakets (eigene Freigabe).
 - **Definition of Done:** Verhalten entschieden, umgesetzt und getestet.
 
 ### 261017-einsatzdetails – Quelle für Einsatzdetails
-- **Status:** offen (wartet auf Hersteller und Antwort zu A13)
+- **Status:** offen, geht in 261231-push-mitlesen auf (Nutzer 2026-12-31: Es gibt keine
+  weitere API; Einsatzdetails zum Alarm nur über das Mitlesen der Push)
 - **Priorität:** mittel
-- **Beschreibung:** Platzhalter im Webhook, Hersteller-API oder iCal-Feed (Remote
-  Calendar). Siehe ADR 0002, Abschnitt 7.
+- **Beschreibung:** Nicht mehr auf Hersteller-API warten. Der persönliche iCal-Kalender
+  (ADR 0004) ist kein Ersatz für den laufenden Alarm: Er enthält nur Einsätze mit eigener
+  Teilnahme, und wann sie dort erscheinen, ist offen. Siehe ADR 0002, Abschnitt 7.
 
 ### 261018-hacs-icon – Logo im HACS-Update-Dialog fehlt
 - **Status:** offen (wartet auf HA 2026.11; danach beim Nutzer prüfen)
