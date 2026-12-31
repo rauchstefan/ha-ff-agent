@@ -19,7 +19,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ff_agent.const import DOMAIN
 from custom_components.ff_agent.diagnostics import async_get_config_entry_diagnostics
@@ -37,7 +37,7 @@ from .const import (
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
-    from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    from pytest_homeassistant.test_util.aiohttp import (
         AiohttpClientMocker,
     )
 

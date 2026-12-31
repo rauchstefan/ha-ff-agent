@@ -54,14 +54,19 @@ jobs:
       # The oldest supported Home Assistant, see "homeassistant" in hacs.json (there is
       # no package for 2026.3.0; 0.13.317 -> homeassistant==2026.3.1). The versions are
       # here and not in a requirements file, so that Dependabot does not raise them.
-      # habluetooth: the version that Home Assistant pins, see requirements_test.txt.
+      # habluetooth: the version that Home Assistant pins.
       - name: Install test requirements
         run: >-
           pip install
           pytest-homeassistant-custom-component==0.13.317
           habluetooth==5.8.0
+      # Home Assistant 2026.3 only has the old plugin; the modules have the same names.
+      - name: Use the old test plugin
+        run: >-
+          sed -i 's/\bpytest_homeassistant\b/pytest_homeassistant_custom_component/'
+          tests/*.py
       # Only the trigger, whose interface differs between the versions, and the names
       # of the cloud integration that the other tests stub. Other tests use newer
       # functions of Home Assistant.
       - name: Run tests of the trigger and the cloud contract
-        run: pytest tests/test_trigger.py tests/test_cloud_contract.py --no-cov
+        run: pytest tests/test_trigger.py tests/test_cloud_contract.py -o addopts=

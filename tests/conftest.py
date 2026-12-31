@@ -11,7 +11,7 @@ from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import async_process_ha_core_config
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ff_agent.const import (
     CONF_ALARM_SOURCE,
@@ -65,7 +65,10 @@ from .const import (
 def auto_enable_custom_integrations(
     enable_custom_integrations: None,
 ) -> Generator[None]:
-    """Enable loading of custom integrations in every test."""
+    """Enable loading of custom integrations in every test.
+
+    Only the old plugin of the job pytest-min needs this.
+    """
     yield
 
 

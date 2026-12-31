@@ -14,8 +14,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util.aiohttp import MockRequest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.components.diagnostics import (
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
 
@@ -30,7 +30,7 @@ from custom_components.ff_agent.webhook import async_capture_call
 from .const import HEADER_TOKEN, REPLY_ID, WEBHOOK_ID
 
 if TYPE_CHECKING:
-    from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
+    from pytest_homeassistant.typing import ClientSessionGenerator
 
 PATH = f"/api/webhook/{WEBHOOK_ID}"
 JSON = {"Content-Type": "application/json"}
