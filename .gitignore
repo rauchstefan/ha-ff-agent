@@ -32,6 +32,8 @@ ai/
 # Interne Dateien liegen im privaten Repo, nie hier committen
 CLAUDE.md
 .claude/
-docs/plaene/
-docs/adr/
-docs/recherche/
+scripts/
+docs/*
+!docs/assets/
+docs/assets/*
+!docs/assets/calendar-settings.png
