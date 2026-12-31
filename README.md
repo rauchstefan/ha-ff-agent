@@ -3254,7 +3254,7 @@ including 1.2.1 remain under the MIT License.
 
 [releases-shield]: https://img.shields.io/github/v/release/rauchstefan/ha-ff-agent?style=for-the-badge
 [releases-url]: https://github.com/rauchstefan/ha-ff-agent/releases
-[installs-shield]: https://img.shields.io/badge/dynamic/json?label=Installationen%20%2F%20Installs&query=%24.ff_agent.total&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&style=for-the-badge
+[installs-shield]: https://img.shields.io/badge/dynamic/json?label=Installs&query=%24.ff_agent.total&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&style=for-the-badge
 [installs-url]: https://analytics.home-assistant.io/custom_integrations.json
 [contributors-shield]: https://img.shields.io/github/contributors/rauchstefan/ha-ff-agent?style=for-the-badge
 [contributors-url]: https://github.com/rauchstefan/ha-ff-agent/graphs/contributors
