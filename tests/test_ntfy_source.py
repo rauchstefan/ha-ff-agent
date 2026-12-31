@@ -22,7 +22,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from homeassistant.util.aiohttp import MockRequest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ff_agent.const import (
     CONF_NTFY_ENTITY_UUID,
@@ -59,7 +59,7 @@ from .const import (
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
-    from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    from pytest_homeassistant.test_util.aiohttp import (
         AiohttpClientMocker,
     )
 

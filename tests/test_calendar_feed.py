@@ -37,7 +37,7 @@ from .const import (
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    from pytest_homeassistant.test_util.aiohttp import (
         AiohttpClientMocker,
     )
 

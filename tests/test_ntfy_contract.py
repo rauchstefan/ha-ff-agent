@@ -119,7 +119,7 @@ def test_ntfy_event_entity_is_an_event_entity_per_subentry() -> None:
 
 def test_event_entity_state_is_the_trigger_time() -> None:
     """The state of an event entity is the time of the last event, restored later."""
-    tree = _tree(HA_ROOT / "components" / "event" / "__init__.py")
+    tree = _tree(HA_ROOT / "components" / "event" / "entity.py")
     event_entity = next(
         node
         for node in tree.body

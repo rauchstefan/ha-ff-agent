@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import async_process_ha_core_config
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ff_agent.const import CONF_CLOUDHOOK, CONF_CLOUDHOOK_URL, DOMAIN
 from custom_components.ff_agent.webhook_url import (

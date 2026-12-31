@@ -18,7 +18,7 @@ from .const import NTFY_ENTITY_ID
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
 NOW = "2026-10-17 12:00:00+00:00"
 
