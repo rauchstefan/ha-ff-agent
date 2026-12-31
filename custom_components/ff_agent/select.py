@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Select of the FF Agent integration: the mode of transport of an acceptance."""
 
 from __future__ import annotations

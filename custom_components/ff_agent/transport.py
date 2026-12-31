@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The mode of transport that an acceptance sends if the call names none.
 
 The user chooses it with the select entity. The logic lives here and not in the entity,

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """What the person has accepted, according to the calendar (ADR 0004).
 
 The calendar has no status: a mission that is in it counts as accepted. A missing one

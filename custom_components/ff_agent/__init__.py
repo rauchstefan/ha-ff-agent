@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The FF Agent integration."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Coordinator of the personal calendar (ADR 0004).
 
 It retrieves often after an alarm and rarely otherwise: Home Assistant does not learn

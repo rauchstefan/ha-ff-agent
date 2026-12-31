@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The reply client of the FF Agent integration: accept or decline a mission.
 
 A reply is a GET request to the personal reply URL of the person. The ID in that URL is

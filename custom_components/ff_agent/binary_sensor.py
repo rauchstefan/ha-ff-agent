@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Binary sensors: mission and scheduled test active, alarm path."""
 
 from __future__ import annotations

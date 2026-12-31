@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Determine the URL that FF Agent has to call for a webhook.
 
 Order of preference: Nabu Casa cloudhook, external URL, internal URL, bare path.

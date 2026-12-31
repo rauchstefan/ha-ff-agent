@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The regular test times of one config entry: pure logic without any state.
 
 A schedule names a day (every week, or the n-th or last weekday of a month), a local

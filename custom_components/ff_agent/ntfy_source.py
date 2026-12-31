@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The alarm source ntfy (ADR 0003).
 
 FF Agent publishes to an ntfy topic, the core integration ntfy subscribes to it and

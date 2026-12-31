@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Hints about functions that came with an update and have to be set up.
 
 A new entry knows all functions of its version, because its setup already is the time to

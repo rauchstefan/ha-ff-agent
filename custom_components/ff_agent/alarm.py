@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The alarm logic of the FF Agent integration.
 
 The webhook hands every accepted call to the AlarmManager. The manager decides

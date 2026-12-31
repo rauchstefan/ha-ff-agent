@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The state of the alarm path: can Home Assistant receive an alarm right now?
 
 Only what Home Assistant knows by itself is used. Nothing here makes a network request,

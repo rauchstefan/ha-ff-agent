@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Buttons of the FF Agent integration.
 
 "accept" and "decline", a reset and a simulation for each of the two kinds of alarm.

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Automation trigger "alarm received" of the FF Agent integration.
 
 The trigger follows the targeted event entities "alarm" and "scheduled test" and fires

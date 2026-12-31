@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Stefan Rauch
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Parser for the personal FF Agent mission reply URL.
 
 The URL (or the bare UUID in it) is a secret. Nothing in this module logs it, and

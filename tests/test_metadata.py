@@ -130,6 +130,22 @@ def test_manifest_version_matches_the_latest_changelog_release() -> None:
     assert _load(INTEGRATION / "manifest.json")["version"] == latest.group(1)
 
 
+def test_every_integration_module_starts_with_the_license_header() -> None:
+    """Copyright and SPDX license identifier are the first two lines."""
+    header = (
+        "# Copyright (c) 2026 Stefan Rauch\n"
+        "# SPDX-License-Identifier: AGPL-3.0-or-later\n"
+    )
+    modules = sorted(INTEGRATION.rglob("*.py"))
+    assert modules
+    missing = [
+        path.relative_to(ROOT).as_posix()
+        for path in modules
+        if not path.read_text("utf-8").startswith(header)
+    ]
+    assert missing == []
+
+
 def test_manifest_key_order() -> None:
     """Hassfest order: domain, name, then the remaining keys alphabetically."""
     keys = list(_load(INTEGRATION / "manifest.json"))
