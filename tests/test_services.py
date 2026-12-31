@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pytest
 import voluptuous as vol
 from homeassistant.components import webhook
+from homeassistant.const import ATTR_RESTORED, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -631,10 +632,15 @@ async def test_simulate_scheduled_test_with_its_event(
     assert hass.states.get(event).attributes["event_type"] == "scheduled_test"
 
 
+@pytest.mark.parametrize("placeholder", [False, True])
 async def test_simulate_scheduled_test_before_its_event_is_loaded(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, placeholder: bool
 ) -> None:
-    """Right after enabling the event by hand, it could not fire yet."""
+    """Right after enabling the event by hand, it could not fire yet.
+
+    Home Assistant 2026.12 writes a placeholder state until the entity is loaded, older
+    versions write none.
+    """
     entry = mock_config_entry
     await async_setup_entry(hass, entry)
     registry = er.async_get(hass)
@@ -643,7 +649,10 @@ async def test_simulate_scheduled_test_before_its_event_is_loaded(
     )
     registry.async_update_entity(event, disabled_by=None)
     await hass.async_block_till_done()
-    assert hass.states.get(event) is None
+    if placeholder:
+        hass.states.async_set(event, STATE_UNAVAILABLE, {ATTR_RESTORED: True})
+    state = hass.states.get(event)
+    assert state is None or state.attributes[ATTR_RESTORED] is True
 
     data = {"config_entry_id": entry.entry_id, "kind": "scheduled_test"}
     with pytest.raises(ServiceValidationError) as error:
