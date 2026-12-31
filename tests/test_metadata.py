@@ -101,7 +101,20 @@ def test_hacs_json_has_agreed_keys() -> None:
         "name": "FF Agent",
         "homeassistant": "2026.3.0",
         "hide_default_branch": True,
+        "zip_release": True,
+        "filename": "ff_agent.zip",
     }
+
+
+def test_release_workflow_attaches_the_file_hacs_downloads() -> None:
+    """HACS cannot install a release without the file named in hacs.json."""
+    path = ROOT / ".github" / "workflows" / "release.yml"
+    workflow = yaml_util.load_yaml(str(path))
+    assert workflow["env"]["ASSET"] == _load(ROOT / "hacs.json")["filename"]
+    text = path.read_text("utf-8")
+    assert "types: [published]" in text
+    assert f"HEAD:{INTEGRATION.relative_to(ROOT).as_posix()}\n" in text
+    assert '-- "${TAG}" "${ASSET}"' in text
 
 
 def test_manifest_has_hacs_required_keys() -> None:
