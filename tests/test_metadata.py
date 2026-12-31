@@ -146,6 +146,12 @@ def test_every_integration_module_starts_with_the_license_header() -> None:
     assert missing == []
 
 
+def test_integration_ships_the_repository_license() -> None:
+    """HACS installs only the integration folder, so it holds a copy of LICENSE."""
+    copy = (INTEGRATION / "LICENSE").read_bytes()
+    assert copy == (ROOT / "LICENSE").read_bytes()
+
+
 def test_manifest_key_order() -> None:
     """Hassfest order: domain, name, then the remaining keys alphabetically."""
     keys = list(_load(INTEGRATION / "manifest.json"))
