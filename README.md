@@ -1649,8 +1649,6 @@ Beiträge sind willkommen:
 - Rückmeldungen aus Tests mit einem echten FF Agent, besonders zu Zusage und Absage
 - Pull Requests
 
-Details stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Unterstützen
 
 Wenn dir die Integration nützt, freue ich mich über einen Stern auf GitHub. Wer das Projekt
@@ -1664,7 +1662,6 @@ freiwillig.
 - [Home Assistant](https://www.home-assistant.io/)
 - [HACS-Dokumentation zu Custom Repositories](https://hacs.xyz/docs/faq/custom_repositories/)
 - [CHANGELOG.md](CHANGELOG.md)
-- [docs/architektur.md](docs/architektur.md)
 - [Diskussionen][discussions-url]
 
 ---
@@ -3218,8 +3215,6 @@ Contributions are welcome:
 - feedback from tests with a real FF Agent, especially accepting and declining
 - pull requests
 
-Details are in [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Support the project
 
 If the integration is useful to you, a star on GitHub is appreciated. If you want to
@@ -3232,7 +3227,6 @@ support the project further, you can buy me a coffee. Both are entirely optional
 - [Home Assistant](https://www.home-assistant.io/)
 - [HACS documentation on custom repositories](https://hacs.xyz/docs/faq/custom_repositories/)
 - [CHANGELOG.md](CHANGELOG.md)
-- [docs/architektur.md](docs/architektur.md) (architecture, in German)
 - [Discussions][discussions-url]
 
 ---
@@ -3240,16 +3234,10 @@ support the project further, you can buy me a coffee. Both are entirely optional
 # Entwicklung und Lizenz / Development and license
 
 **Deutsch:** Das Projekt wird mit Claude Code nach einem Rollenmodell entwickelt
-(Projektleiter, Architekt, Researcher, Entwickler, Tester, Reviewer, Doku). Einstieg:
-[CLAUDE.md](CLAUDE.md) und [docs/orchestrierung.md](docs/orchestrierung.md). Stand der
-Quality Scale: [docs/quality-scale.md](docs/quality-scale.md). Die Entwicklerdokumentation
-ist deutsch.
+(Projektleiter, Architekt, Researcher, Entwickler, Tester, Reviewer, Doku).
 
 **English:** The project is developed with Claude Code using a role model (project lead,
-architect, researcher, developer, tester, reviewer, documentation). Start with
-[CLAUDE.md](CLAUDE.md) and [docs/orchestrierung.md](docs/orchestrierung.md). Quality scale
-status: [docs/quality-scale.md](docs/quality-scale.md). The developer documentation is in
-German.
+architect, researcher, developer, tester, reviewer, documentation).
 
 **Lizenz / License:** MIT, siehe / see [LICENSE](LICENSE).
 

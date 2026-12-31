@@ -1,1 +1,0 @@
-Rechercheergebnisse: `JJMMTT-<thema>.md`.

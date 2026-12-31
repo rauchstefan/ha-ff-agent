@@ -854,13 +854,12 @@ def test_texts_name_no_vendor_and_no_price(language: str) -> None:
 
 
 def test_no_vendor_name_in_code_and_user_docs() -> None:
-    """No company name of FF Agent in the code, user docs or project docs.
+    """No company name of FF Agent in the code or user docs.
 
     This is an unofficial community project; the device info shows a neutral
     manufacturer and no text names the vendor or operator of FF Agent. The
     repository is public, so names of third parties must not reappear anywhere:
-    not in the integration, README, CHANGELOG or project page, nor in the project docs
-    (``docs/``, ``ai/``, ``CLAUDE.md``, ``CONTRIBUTING.md``, agent definitions).
+    not in the integration, README, CHANGELOG, blueprints or project page.
     This test file is not scanned because it holds the words (encoded).
     """
     files = [
@@ -874,15 +873,7 @@ def test_no_vendor_name_in_code_and_user_docs() -> None:
     files += blueprints
     files += [ROOT / "site" / "index.html", ROOT / "site" / "sitemap.xml"]
     assert len(files) > 10
-    docs = [
-        *(ROOT / "docs").rglob("*.md"),
-        *(ROOT / "ai").glob("*.md"),
-        ROOT / "CLAUDE.md",
-        ROOT / "CONTRIBUTING.md",
-        *(ROOT / ".claude" / "agents").glob("*.md"),
-    ]
-    assert len(docs) > 10
-    for path in [*files, *docs]:
+    for path in files:
         text = path.read_text("utf-8").lower()
         for forbidden in _FORBIDDEN_VENDOR_WORDS:
             assert forbidden not in text, (
