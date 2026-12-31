@@ -541,6 +541,73 @@ async def test_a_late_rejection_leaves_the_new_day_alone(
     assert [store.accepted.current(key) for key in KEYS[1:]] == [1, 1, 1]
 
 
+@pytest.mark.parametrize(
+    ("alarm_at", "now", "expected"),
+    [
+        # Yesterday, in the same month.
+        (_utc(2026, 12, 10, 22, 50), _utc(2026, 12, 10, 23, 5), (2, 1, 2, 2)),
+        # Last month.
+        (_utc(2026, 11, 30, 22, 50), _utc(2026, 11, 30, 23, 5), (2, 1, 1, 2)),
+        # Last year.
+        (_utc(2026, 12, 31, 22, 50), _utc(2026, 12, 31, 23, 5), (2, 1, 1, 1)),
+    ],
+)
+async def test_a_late_acceptance_leaves_the_new_period_alone(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    alarm_at: datetime,
+    now: datetime,
+    expected: tuple[int, ...],
+) -> None:
+    """An older alarm never replaces the numbers of the current day, month or year."""
+    freezer.move_to(alarm_at)
+    await async_setup_entry(hass, mock_config_entry)
+    store = mock_config_entry.runtime_data.store
+    older = store.async_count_alarm()
+    await _go_to(hass, freezer, now)
+    await _alarm(hass, mock_config_entry)
+    await _reply(hass, mock_config_entry, ACCEPT)
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+
+    manager = mock_config_entry.runtime_data.alarm
+    manager.async_handle_reply(older, ACCEPT, now)
+    await hass.async_block_till_done()
+    assert _accepted(hass, mock_config_entry) == expected
+
+    # The file holds the same numbers.
+    await _go_to(hass, freezer, now + timedelta(seconds=2))
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    del hass.data[DATA_STORES]
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert _accepted(hass, mock_config_entry) == expected
+
+    # Taking it back leaves the numbers of the current alarm.
+    mock_config_entry.runtime_data.alarm.async_handle_reply(older, REJECT, now)
+    await hass.async_block_till_done()
+    assert _accepted(hass, mock_config_entry) == (1, 1, 1, 1)
+
+
+async def test_the_current_day_replaces_a_later_one(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The date can go back: another time zone or a clock that was wrong."""
+    freezer.move_to(_utc(2027, 1, 1, 12))
+    await async_setup_entry(hass, mock_config_entry)
+    store = mock_config_entry.runtime_data.store
+    store.async_set_accepted(store.async_count_alarm(), True)
+
+    freezer.move_to(_utc(2026, 12, 31, 12))
+    store.async_set_accepted(store.async_count_alarm(), True)
+
+    for counter in (store.alarms, store.accepted):
+        assert counter.total == 2
+        assert [counter.current(key) for key in KEYS[1:]] == [1, 1, 1]
+
+
 # --- Order, reload, file --------------------------------------------------------
 
 
