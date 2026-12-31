@@ -3,7 +3,9 @@
 Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach SemVer.
 
-## [Unreleased]
+## [1.2.3] – 2026-12-31
+
+**Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
 
 ### Geändert
 
@@ -604,7 +606,8 @@ Siehe README, Abschnitt „Bekannte Einschränkungen“. Die wichtigsten:
 - Belegt ist nur das Verkehrsmittel „Auto“.
 - Eine Antwort mit Status 2xx heißt nur „gesendet“, nicht sicher „verbucht“.
 
-[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.3
 [1.2.2]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.2
 [1.2.1]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.1
 [1.2.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.0
