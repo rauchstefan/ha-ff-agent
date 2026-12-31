@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach SemVer.
 
+## [Unreleased]
+
+### Geändert
+
+- **Lizenztext liegt der Installation bei:** Der Ordner der Integration enthält jetzt eine Kopie der Datei
+  `LICENSE`, weil HACS nur diesen Ordner installiert. / **License text ships with the installation:** The
+  integration folder now contains a copy of the `LICENSE` file because HACS installs only this folder.
+
 ## [1.2.2] – 2026-12-31
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.

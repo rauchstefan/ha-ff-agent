@@ -66,8 +66,8 @@ class AlarmEvent:
 
     ``scheduled_test`` is True if it counts as a regular test (see schedule.py).
 
-    It carries no mission data. A later ``details`` field is the extension point for
-    mission details (see docs/architektur.md).
+    It carries no mission data: the call only signals that there is an alarm. A later
+    ``details`` field would be the place for mission details.
     """
 
     received_at: datetime
