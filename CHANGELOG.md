@@ -3,17 +3,19 @@
 Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach SemVer.
 
-## [Unreleased]
+## [1.2.2] – 2026-12-31
+
+**Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
 
 ### Geändert
 
-- **Neue Lizenz AGPL-3.0-or-later:** Die Integration steht ab der nächsten Version unter der GNU Affero
+- **Neue Lizenz AGPL-3.0-or-later:** Die Integration steht ab Version 1.2.2 unter der GNU Affero
   General Public License, Version 3 oder später, statt unter MIT. Wer den Code oder eine geänderte Fassung
   weitergibt oder eine geänderte Fassung über ein Netzwerk anbietet, muss den Quellcode unter derselben
   Lizenz offenlegen und den Urheberhinweis erhalten. Für die Nutzung in Home Assistant ändert sich nichts.
   Die Blueprints bleiben unter MIT, ebenso alle Versionen bis einschließlich 1.2.1. Jede Python-Datei der
-  Integration nennt jetzt Urheber und Lizenz im Kopf. / **New license AGPL-3.0-or-later:** From the
-  next version on, the integration is licensed under the GNU Affero General Public License, version 3 or
+  Integration nennt jetzt Urheber und Lizenz im Kopf. / **New license AGPL-3.0-or-later:** From
+  version 1.2.2 on, the integration is licensed under the GNU Affero General Public License, version 3 or
   later, instead of MIT. Anyone who passes on the code or a modified version, or offers a modified version
   over a network, must make the source code available under the same license and keep the copyright notice.
   Nothing changes for using it in Home Assistant. The blueprints stay under MIT, as do all versions up to
@@ -581,7 +583,8 @@ Siehe README, Abschnitt „Bekannte Einschränkungen“. Die wichtigsten:
 - Belegt ist nur das Verkehrsmittel „Auto“.
 - Eine Antwort mit Status 2xx heißt nur „gesendet“, nicht sicher „verbucht“.
 
-[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/rauchstefan/ha-ff-agent/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.2
 [1.2.1]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.1
 [1.2.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rauchstefan/ha-ff-agent/releases/tag/v1.1.0
