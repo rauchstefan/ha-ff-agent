@@ -6,7 +6,7 @@ import logging
 
 # Aliased: "webhook" would clash with the submodule .webhook of this package.
 from homeassistant.components import webhook as ha_webhook
-from homeassistant.const import CONF_WEBHOOK_ID, Platform
+from homeassistant.const import ATTR_RESTORED, CONF_WEBHOOK_ID, Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
@@ -224,18 +224,18 @@ def _async_test_event_enabled(hass: HomeAssistant, entry: FFAgentConfigEntry) ->
     """Return True if the event "scheduled test" is enabled and loaded.
 
     Home Assistant loads an entity only about 30 seconds after the user enabled it.
-    Until then it has no state, and no automation would start.
+    Until then it has no state or, since 2026.12, the placeholder of the registry,
+    and no automation would start.
     """
     registry = er.async_get(hass)
     entity_id = registry.async_get_entity_id(
         Platform.EVENT, DOMAIN, f"{entry.entry_id}_{KEY_SCHEDULED_TEST}"
     )
     registry_entry = registry.async_get(entity_id) if entity_id else None
-    return (
-        registry_entry is not None
-        and not registry_entry.disabled
-        and hass.states.get(registry_entry.entity_id) is not None
-    )
+    if registry_entry is None or registry_entry.disabled:
+        return False
+    state = hass.states.get(registry_entry.entity_id)
+    return state is not None and not state.attributes.get(ATTR_RESTORED)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FFAgentConfigEntry) -> bool:
