@@ -10,6 +10,10 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 - **Lizenztext liegt der Installation bei:** Der Ordner der Integration enthält jetzt eine Kopie der Datei
   `LICENSE`, weil HACS nur diesen Ordner installiert. / **License text ships with the installation:** The
   integration folder now contains a copy of the `LICENSE` file because HACS installs only this folder.
+- **HACS lädt eine ZIP-Datei:** Jede neue Version enthält die Datei `ff_agent.zip`. HACS installiert die
+  Integration daraus und kann so anzeigen, wie oft die Version heruntergeladen wurde. / **HACS downloads a
+  ZIP file:** Every new version contains the file `ff_agent.zip`. HACS installs the integration from it and
+  can therefore show how often the version was downloaded.
 
 ### Behoben
 

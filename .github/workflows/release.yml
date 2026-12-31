@@ -1,0 +1,55 @@
+name: Release
+
+# HACS downloads this file from the release ("zip_release" in hacs.json) and shows its
+# download count.
+on:
+  release:
+    types: [published]
+  # Adds the file to a release that does not have it yet.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release, for example v1.2.3
+        required: true
+        type: string
+
+permissions: {}
+
+env:
+  # Same name as "filename" in hacs.json.
+  ASSET: ff_agent.zip
+
+jobs:
+  zip:
+    name: Attach ZIP
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+      # HACS extracts the file into custom_components/ff_agent, so the content of the
+      # folder is at the top level. git archive only packs files of the repository.
+      - name: Build ZIP
+        run: |
+          set -euo pipefail
+          extra=()
+          # Up to v1.2.2 the integration folder has no copy of the license.
+          if [[ ! -f custom_components/ff_agent/LICENSE ]]; then
+            extra+=(--add-file=LICENSE)
+          fi
+          git archive --format=zip --output="${ASSET}" "${extra[@]}" HEAD:custom_components/ff_agent
+          files=$(unzip -Z1 "${ASSET}")
+          echo "${files}"
+          for file in manifest.json __init__.py LICENSE; do
+            grep -qxF "${file}" <<< "${files}"
+          done
+      # Without --clobber: replacing the file would reset its download count.
+      - name: Upload ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload --repo "${REPO}" -- "${TAG}" "${ASSET}"
