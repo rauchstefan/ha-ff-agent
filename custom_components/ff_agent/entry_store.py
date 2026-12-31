@@ -265,9 +265,17 @@ class PeriodCounter:
         return count if stored == start else 0
 
     def add(self, periods: Mapping[str, date]) -> None:
-        """Count one in total and in each of these periods."""
+        """Count one in total and in each of these periods.
+
+        An acceptance can arrive late, for an alarm of a period that is over: it must
+        not replace the number of a later one. The current period always counts, even
+        if a later one is stored: the time zone or a wrong clock may have changed.
+        """
         self.total += 1
         for period, start in periods.items():
+            stored = self._periods.get(period)
+            if stored and start < stored[0] and start != period_start(period):
+                continue
             self._periods[period] = (start, self._count(period, start) + 1)
 
     def remove(self, periods: Mapping[str, date]) -> None:

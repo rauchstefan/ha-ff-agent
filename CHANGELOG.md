@@ -11,6 +11,15 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
   `LICENSE`, weil HACS nur diesen Ordner installiert. / **License text ships with the installation:** The
   integration folder now contains a copy of the `LICENSE` file because HACS installs only this folder.
 
+### Behoben
+
+- **Zähler der zugesagten Einsätze:** Wird eine Zusage zu einem älteren Alarm erst gezählt, wenn für den
+  neuen Tag, Monat oder das neue Jahr schon eine Zusage gezählt ist, bleibt der aktuelle Zähler jetzt
+  erhalten. Bisher sprang er auf 0; die Gesamtzahl war immer richtig. Das konnte nur in sehr seltenen
+  Fällen passieren. / **Counters of accepted missions:** If an acceptance for an older alarm is counted
+  only after one has already been counted for the new day, month or year, the current counter now keeps its
+  value. Before, it dropped to 0; the total was always correct. This could only happen in very rare cases.
+
 ## [1.2.2] – 2026-12-31
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
