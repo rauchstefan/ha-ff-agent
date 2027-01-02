@@ -16,7 +16,6 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [1.2.3] – 2026-12-31
 
-
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
 
 ### Geändert

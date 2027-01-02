@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -160,7 +159,6 @@ class Calendar:
         await self.finish()
 
     async def restart(self) -> None:
-
         """Restart Home Assistant, as far as the entry can notice it."""
         await self.wait(seconds=2)
         assert await self.hass.config_entries.async_unload(self.entry.entry_id)
@@ -351,7 +349,6 @@ async def test_a_single_mission_has_to_be_missing_twice_in_a_row(
     assert await calendar.retrieve() == "unknown"
 
 
-
 # --- An acceptance through Home Assistant -----------------------------------------
 
 
@@ -461,7 +458,6 @@ async def test_accepting_during_a_retrieval(calendar: Calendar) -> None:
 
 
 async def test_an_acceptance_survives_a_reload_and_a_restart(
-
     hass: HomeAssistant, calendar: Calendar
 ) -> None:
     """It is there without the calendar, unlike what only the calendar knows."""
@@ -1271,7 +1267,6 @@ async def test_confirming_an_emptied_calendar_forgets_the_mission(
 
 
 async def test_removing_the_calendar_deletes_the_times(
-
     hass_storage: dict[str, Any], calendar: Calendar
 ) -> None:
     """Nothing comes back when the calendar is set up again."""

@@ -32,7 +32,6 @@ from .const import (
     CALENDAR_MAX_ALARMS,
     CALENDAR_MISSES,
     DOMAIN,
-
     PERIOD_DAY,
     PERIOD_YEAR,
     SCHEDULE_SLOTS,
@@ -144,8 +143,7 @@ class CalendarMemory:
         # Retrievals in a row with an empty calendar. Not stored: after a restart the
         # value just stays one retrieval longer.
         self.empty = 0
-        # When the last
- acceptances through Home Assistant were sent, at most one for
+        # When the last acceptances through Home Assistant were sent, at most one for
         # each alarm. The one before the latest is needed if that is taken back.
         self.acceptances: list[datetime] = []
 
@@ -224,7 +222,6 @@ class CalendarMemory:
             return False
         return self.alarm_for(self.acceptances[-1]) is alarm
 
-
     def withdraw(self, alarm: CountedAlarm) -> None:
         """Forget the acceptance of an alarm whose mission left the calendar."""
         end = min(
@@ -253,7 +250,6 @@ class CalendarMemory:
         self.last_mission = None
         self.empty = 0
         self.missions = 0
-
         self.cutoff = None
         self.count = 0
         self.filter_suspected = False

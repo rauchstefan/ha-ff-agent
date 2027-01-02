@@ -1485,7 +1485,6 @@ Beispiel: Am 18.12. hast du in der App zugesagt, beim Alarm am 28.12. nicht. Der
 - **Leerer Kalender:** War nur ein Einsatz im Kalender, verschwindet der Wert erst nach zwei leeren Abrufen
   nacheinander. Sind mehrere Einsätze auf einmal weg, bleibt er stehen, bis wieder einer erscheint: Dann
   wurde vermutlich eine Einstellung in FF Agent geändert.
-
 - Nach einem Neustart bleibt der Wert erhalten. Zusagen über Home Assistant merkt sich die Integration nur
   mit eingerichtetem Kalender.
 - „Letzte Rückmeldung via Home Assistant“ zeigt dagegen nur, was Home Assistant selbst gesendet hat. Auch die
@@ -3065,7 +3064,6 @@ Example: you accepted in the app on 18 December, but not the alarm on 28 Decembe
 - **Empty calendar:** If there was only one mission in the calendar, the value only disappears after two empty
   retrievals in a row. If several missions are gone at once, it stays until one shows up again: a setting in
   FF Agent was probably changed.
-
 - The value survives a restart. The integration only remembers acceptances through Home Assistant while a
   calendar is set up.
 - "Last reply via Home Assistant" on the other hand only shows what Home Assistant itself sent. The counters
