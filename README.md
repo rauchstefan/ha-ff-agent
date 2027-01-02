@@ -726,7 +726,7 @@ Alarmen der letzten 14 Tage, mindestens mit dem letzten:
 - **Der Einsatz fehlt im Kalender:** Solange er nie darin stand, ändert sich nichts.
 - **Der Einsatz verschwindet aus dem Kalender:** Fehlt er bei zwei Abrufen nacheinander, wird die Zählung
   zurückgenommen, auch wenn du über Home Assistant zugesagt hast. Das passiert, wenn du in der App wieder
-  absagst. Sind mehrere Einsätze auf einmal weg, ändert sich nichts.
+  absagst. Ist der Kalender auf einmal ganz leer und standen vorher mehrere Einsätze darin, ändert sich nichts.
 - **Absage über Home Assistant:** Sie nimmt die Zählung zurück, auch nach dem Ende von „Einsatz aktiv“, und
   gilt dann dem letzten Alarm, wenn er höchstens 24 Stunden her ist. Zu älteren Alarmen ändert sie nichts.
   Steht der Einsatz weiter im Kalender, zählt er erst wieder, wenn er einmal gefehlt hat oder du erneut
@@ -2340,7 +2340,7 @@ last 14 days, and at least with the latest one:
 - **The mission is missing in the calendar:** as long as it was never in there, nothing changes.
 - **The mission disappears from the calendar:** if it is missing in two retrievals in a row, the count is
   taken back, even if you accepted through Home Assistant. This happens when you decline in the app
-  afterwards. If several missions are gone at once, nothing changes.
+  afterwards. If the calendar is suddenly completely empty and held several missions before, nothing changes.
 - **Declining through Home Assistant:** it takes the count back, also after the end of "Mission active", and
   is then for the latest alarm if that is at most 24 hours old. It changes nothing for older alarms. If the
   mission stays in the calendar, it only counts again after it has been missing once or you accept again.
