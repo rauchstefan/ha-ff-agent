@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
@@ -21,7 +22,7 @@ from pytest_homeassistant.common import (
 
 from custom_components.ff_agent.acceptance import match_missions
 from custom_components.ff_agent.calendar_feed import CalendarFeed
-from custom_components.ff_agent.const import DOMAIN
+from custom_components.ff_agent.const import DOMAIN, SIGNAL_ACCEPTED_COUNT
 from custom_components.ff_agent.coordinator import interval_after
 from custom_components.ff_agent.entry_store import DATA_STORES, CalendarMemory
 from custom_components.ff_agent.models import CountedAlarm, ReplyAction
@@ -144,6 +145,42 @@ class Calendar:
         assert (await async_send_reply(self.hass, self.entry, action)).success
         await self.hass.async_block_till_done()
         return now
+
+    async def skip_planned(self) -> None:
+        """Let the additional retrievals after an alarm and a reply fail.
+
+        Otherwise one of them can run together with the next step and count as well.
+        """
+        self.answer(status=500)
+        await self.wait(minutes=3)
+
+    async def retrieve_during(self, action: ReplyAction) -> None:
+        """Reply while an answer without the mission of the alarm is on its way."""
+
+        async def _fetch(client: Any) -> CalendarFeed:
+            self.freezer.tick(timedelta(seconds=1))
+            await self.reply(action)
+            return CalendarFeed((datetime.fromisoformat(OTHER_STATE),), 1, 0)
+
+        self.freezer.tick(timedelta(minutes=1))
+        with patch(FETCH, new=_fetch):
+            await self.entry.runtime_data.calendar.async_refresh()
+        await self.finish()
+
+    @property
+    def counts(self) -> tuple[int, ...]:
+        """Return the accepted missions: total, today, this month, this year."""
+        registry = er.async_get(self.hass)
+        counts = []
+        for key in ("total", "day", "month", "year"):
+            entity_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, f"{self.entry.entry_id}_accepted_{key}"
+            )
+            assert entity_id is not None
+            state = self.hass.states.get(entity_id)
+            assert state is not None
+            counts.append(int(state.state))
+        return tuple(counts)
 
     async def restart(self) -> None:
         """Restart Home Assistant, as far as the entry can notice it."""
@@ -306,6 +343,33 @@ async def test_a_mission_that_leaves_the_calendar(calendar: Calendar) -> None:
     calendar.answer(MISSION, OTHER)
     await calendar.set_up()
     assert await calendar.retrieve(OTHER) == OTHER_STATE
+    # A single empty answer is not enough.
+    assert await calendar.retrieve() == OTHER_STATE
+    assert await calendar.retrieve() == "unknown"
+
+
+async def test_an_emptied_calendar_keeps_the_last_acceptance(
+    calendar: Calendar,
+) -> None:
+    """Several missions gone at once are a changed setting, however long it takes."""
+    calendar.answer(MISSION, OTHER, OLD[0])
+    await calendar.set_up()
+    for _ in range(5):
+        assert await calendar.retrieve() == MISSION_STATE
+    assert await calendar.retrieve(OTHER, OLD[0]) == OTHER_STATE
+
+
+async def test_a_single_mission_has_to_be_missing_twice_in_a_row(
+    calendar: Calendar,
+) -> None:
+    """Its return starts the count again, and a failure does not count."""
+    calendar.answer(MISSION)
+    await calendar.set_up()
+    assert await calendar.retrieve() == MISSION_STATE
+    assert await calendar.retrieve(MISSION) == MISSION_STATE
+    assert await calendar.retrieve() == MISSION_STATE
+    assert await calendar.retrieve(status=500) == "unavailable"
+    assert calendar.entry.runtime_data.store.calendar.empty == 1
     assert await calendar.retrieve() == "unknown"
 
 
@@ -373,6 +437,50 @@ async def test_an_acceptance_that_was_taken_back_in_the_app(calendar: Calendar) 
     assert await calendar.retrieve(MISSION, OTHER) == accepted
     assert await calendar.retrieve(OTHER) == accepted
     assert await calendar.retrieve(OTHER) == OTHER_STATE
+
+
+@pytest.mark.parametrize("restart", [False, True])
+async def test_accepting_again_after_a_miss(calendar: Calendar, restart: bool) -> None:
+    """What was missing before does not count against the new acceptance."""
+    await calendar.set_up()
+    await calendar.alarm()
+    first = await calendar.reply(ReplyAction.ACCEPT)
+    await calendar.wait(minutes=3)
+    assert await calendar.retrieve(MISSION, OTHER) == first
+    assert await calendar.retrieve(OTHER) == first
+    if restart:
+        calendar.answer(status=500)
+        await calendar.restart()
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].misses == 1
+
+    second = await calendar.reply(ReplyAction.ACCEPT)
+    assert second != first
+    await calendar.skip_planned()
+    assert await calendar.retrieve(OTHER) == second
+    assert await calendar.retrieve(OTHER) == OTHER_STATE
+
+
+async def test_a_rejection_keeps_the_misses(calendar: Calendar) -> None:
+    """Only an acceptance starts the count again."""
+    await calendar.set_up()
+    await calendar.alarm()
+    assert await calendar.find(MISSION, OTHER) is True
+    assert await calendar.find(OTHER) is True
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].misses == 1
+
+
+async def test_accepting_during_a_retrieval(calendar: Calendar) -> None:
+    """The answer is older than the acceptance, so the mission is not missing."""
+    await calendar.set_up()
+    await calendar.alarm()
+    assert await calendar.find(MISSION, OTHER) is True
+    await calendar.retrieve_during(ReplyAction.ACCEPT)
+    alarm = calendar.entry.runtime_data.store.calendar.alarms[0]
+    assert (alarm.listed, alarm.misses) == (True, 0)
+    await calendar.skip_planned()
+    await calendar.find(OTHER)
+    assert alarm.misses == 1
 
 
 async def test_an_acceptance_survives_a_reload_and_a_restart(
@@ -562,6 +670,321 @@ async def test_an_error_in_the_evaluation_stays_there(
     assert "Evaluating the calendar failed (RuntimeError)" in caplog.text
     assert "Invented-Secret" not in caplog.text
     assert await calendar.find(MISSION) is True
+
+
+# --- The calendar counts the accepted missions ------------------------------------
+
+
+NONE = (0, 0, 0, 0)
+ONE = (1, 1, 1, 1)
+
+
+async def test_an_acceptance_in_the_app_counts(
+    hass: HomeAssistant, calendar: Calendar
+) -> None:
+    """Once for each alarm, and the sensors are told once for each retrieval."""
+    await calendar.set_up()
+    signals: list[None] = []
+
+    @callback
+    def _changed() -> None:
+        signals.append(None)
+
+    async_dispatcher_connect(
+        hass, SIGNAL_ACCEPTED_COUNT.format(entry_id=calendar.entry.entry_id), _changed
+    )
+    await calendar.alarm()
+    await calendar.wait(minutes=40)
+    await calendar.alarm()
+    assert calendar.counts == NONE
+    for _ in range(2):
+        await calendar.retrieve(MISSION, "20261014T174000Z")
+        assert calendar.counts == (2, 2, 2, 2)
+    assert len(signals) == 1
+
+
+async def test_both_ways_count_once(calendar: Calendar) -> None:
+    """The mission of an alarm that was accepted here shows up in the calendar."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.reply(ReplyAction.ACCEPT)
+    # A mission that is not in the calendar yet takes nothing back.
+    for _ in range(3):
+        await calendar.retrieve()
+        assert calendar.counts == ONE
+    await calendar.retrieve(MISSION)
+    assert calendar.counts == ONE
+
+
+@pytest.mark.parametrize("through_ha", [False, True])
+async def test_a_mission_that_disappears_is_taken_back(
+    calendar: Calendar, through_ha: bool
+) -> None:
+    """After two retrievals, also with a restart in between; it can come back."""
+    await calendar.set_up()
+    await calendar.alarm()
+    if through_ha:
+        await calendar.reply(ReplyAction.ACCEPT)
+        await calendar.wait(minutes=3)
+    await calendar.retrieve(MISSION, OTHER)
+    assert calendar.counts == ONE
+    await calendar.retrieve(OTHER)
+    assert calendar.counts == ONE
+    calendar.answer(status=500)
+    await calendar.restart()
+    assert calendar.counts == ONE
+    await calendar.retrieve(OTHER)
+    assert calendar.counts == NONE
+    await calendar.retrieve(MISSION, OTHER)
+    assert calendar.counts == ONE
+
+
+@pytest.mark.parametrize("when", ["active", "after the end", "after a restart"])
+async def test_a_rejection_outweighs_the_calendar(
+    calendar: Calendar, when: str
+) -> None:
+    """The mission only counts again after it has been missing once."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve(MISSION, OTHER)
+    assert calendar.counts == ONE
+    if when == "after the end":
+        await calendar.wait(minutes=40)
+        assert not calendar.entry.runtime_data.alarm.active
+    elif when == "after a restart":
+        await calendar.restart()
+
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.counts == NONE
+    await calendar.restart()
+    await calendar.retrieve(MISSION, OTHER)
+    assert calendar.counts == NONE
+    await calendar.retrieve(OTHER)
+    await calendar.retrieve(MISSION, OTHER)
+    assert calendar.counts == ONE
+
+
+async def test_accepting_again_ends_the_rejection(calendar: Calendar) -> None:
+    """The last reply decides, and the calendar agrees."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve(MISSION)
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.counts == NONE
+    await calendar.reply(ReplyAction.ACCEPT)
+    assert calendar.counts == ONE
+    await calendar.retrieve(MISSION)
+    assert calendar.counts == ONE
+
+
+async def test_rejecting_during_a_retrieval(calendar: Calendar) -> None:
+    """An answer from before the rejection does not release the mission."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve(MISSION, OTHER)
+    await calendar.retrieve_during(ReplyAction.REJECT)
+    alarm = calendar.entry.runtime_data.store.calendar.alarms[0]
+    assert alarm.hold is True
+    await calendar.retrieve(MISSION, OTHER)
+    assert calendar.counts == NONE
+    await calendar.retrieve(OTHER)
+    assert alarm.hold is False
+
+
+async def test_a_late_mission_counts_for_the_day_of_its_alarm(
+    calendar: Calendar,
+) -> None:
+    """Here it is in the month before; the counts of today stay."""
+    calendar.freezer.move_to("2026-10-31 18:00:00+00:00")
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.wait(hours=24)
+    await calendar.alarm()
+    await calendar.reply(ReplyAction.ACCEPT)
+    assert calendar.counts == ONE
+    await calendar.retrieve("20261031T175900Z")
+    assert calendar.counts == (2, 1, 1, 2)
+
+
+@pytest.mark.parametrize("rejected", [False, True])
+@pytest.mark.parametrize(
+    ("missions", "kwargs"), [((), {}), (OLD, {}), ((), {"status": 500})]
+)
+async def test_what_cannot_be_trusted_changes_no_count(
+    calendar: Calendar,
+    missions: tuple[str, ...],
+    kwargs: dict[str, Any],
+    rejected: bool,
+) -> None:
+    """Everything gone at once, missions of others and a failure."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve(MISSION, OTHER)
+    if rejected:
+        await calendar.reply(ReplyAction.REJECT)
+    alarm = calendar.entry.runtime_data.store.calendar.alarms[0]
+    for _ in range(3):
+        await calendar.retrieve(*missions, **kwargs)
+        assert calendar.counts == (NONE if rejected else ONE)
+        assert alarm.hold is rejected
+
+
+async def test_one_mission_counts_for_one_alarm(calendar: Calendar) -> None:
+    """Two alarms shortly after each other."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.wait(minutes=1)
+    await calendar.alarm()
+    for _ in range(2):
+        await calendar.retrieve(MISSION)
+        assert calendar.counts == ONE
+
+
+async def test_a_scheduled_test_does_not_count(
+    mock_config_entry: MockConfigEntry, calendar: Calendar
+) -> None:
+    """Not even with a mission at that time."""
+    calendar.entry = entry_with_calendar(
+        entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    )
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve(MISSION)
+    assert calendar.counts == NONE
+
+
+@pytest.mark.parametrize("answer", [{"status": 500}, {"text": NO_MISSION}])
+async def test_a_rejection_ff_agent_did_not_take_changes_no_count(
+    hass: HomeAssistant, calendar: Calendar, answer: dict[str, Any]
+) -> None:
+    """Also after the end of the mission, where the memory knows the alarm."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve(MISSION)
+    await calendar.wait(minutes=40)
+    calendar.mock.clear_requests()
+    calendar.mock.get(REJECT_URL, **answer)
+    with pytest.raises(HomeAssistantError):
+        await async_send_reply(hass, calendar.entry, ReplyAction.REJECT)
+    await hass.async_block_till_done()
+    assert calendar.counts == ONE
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].hold is False
+
+
+async def test_an_acceptance_after_the_end_counts_with_its_mission(
+    calendar: Calendar,
+) -> None:
+    """The reply alone does not count, the calendar does."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.wait(minutes=40)
+    await calendar.reply(ReplyAction.ACCEPT)
+    assert calendar.counts == NONE
+    await calendar.retrieve(MISSION)
+    assert calendar.counts == ONE
+
+
+async def test_a_rejection_during_a_scheduled_test_takes_nothing_back(
+    mock_config_entry: MockConfigEntry, calendar: Calendar
+) -> None:
+    """It belongs to the test, not to the real alarm of the day before."""
+    calendar.freezer.move_to(TEST_START - timedelta(days=1))
+    calendar.entry = entry_with_calendar(
+        entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    )
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve("20261013T165900Z")
+    assert calendar.counts[0] == 1
+
+    await calendar.wait(days=1, minutes=-1)
+    await calendar.alarm()
+    assert calendar.entry.runtime_data.alarm.test_active
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.counts[0] == 1
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].hold is False
+
+
+async def test_a_rejection_after_a_scheduled_test_leaves_an_old_alarm_alone(
+    mock_config_entry: MockConfigEntry, calendar: Calendar
+) -> None:
+    """The window of the test is over, and the real alarm was days before."""
+    calendar.freezer.move_to(TEST_START - timedelta(days=2))
+    calendar.entry = entry_with_calendar(
+        entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    )
+    await calendar.set_up()
+    await calendar.alarm()
+    accepted = await calendar.reply(ReplyAction.ACCEPT)
+    await calendar.retrieve("20261012T165900Z")
+    memory = calendar.entry.runtime_data.store.calendar
+
+    await calendar.wait(days=2, minutes=-1)
+    await calendar.alarm()
+    assert calendar.entry.runtime_data.alarm.test_active
+    await calendar.wait(minutes=30)
+    assert not calendar.entry.runtime_data.alarm.test_active
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.counts[0] == 1
+    assert memory.alarms[0].hold is False
+    assert [at.isoformat() for at in memory.acceptances] == [accepted]
+
+
+@pytest.mark.parametrize(
+    ("hours", "active", "kept"),
+    [(24, False, False), (24.1, False, True), (24.1, True, False)],
+)
+def test_the_age_limit_of_a_rejection(hours: float, active: bool, kept: bool) -> None:
+    """It only applies to an alarm that is no longer active."""
+    memory = _memory(0)
+    accepted_at = TEST_START + timedelta(minutes=1)
+    memory.note_reply(True, accepted_at)
+    sent_at = TEST_START + timedelta(hours=hours)
+    alarm = memory.note_reply(False, sent_at, active=active)
+    assert alarm is (None if kept else memory.alarms[0])
+    assert memory.alarms[0].hold is not kept
+    assert memory.acceptances == ([accepted_at] if kept else [])
+
+
+def test_a_late_rejection_takes_a_late_acceptance_back() -> None:
+    """Both are for a mission whose alarm did not reach Home Assistant."""
+    memory = _memory(0)
+    memory.note_reply(True, TEST_START + timedelta(hours=50))
+    assert memory.note_reply(False, TEST_START + timedelta(hours=51)) is None
+    assert memory.acceptances == []
+
+
+async def test_the_first_retrieval_after_the_update_makes_up_for_the_past(
+    hass_storage: dict[str, Any], calendar: Calendar
+) -> None:
+    """The missions were already found by 1.2.3, but it did not count them."""
+    alarms = [
+        {
+            "received_at": received_at,
+            "periods": {"day": day, "month": "2026-10-01", "year": "2026-01-01"},
+            "accepted": False,
+            "listed": True,
+            "misses": 0,
+            "mission_start": start,
+            "listed_after_minutes": 7,
+        }
+        for received_at, day, start in (
+            ("2026-10-13T10:00:03+00:00", "2026-10-13", OTHER_STATE),
+            ("2026-10-14T16:59:03+00:00", "2026-10-14", MISSION_STATE),
+        )
+    ]
+    key = f"{DOMAIN}.{calendar.entry.entry_id}"
+    hass_storage[key] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": key,
+        "data": {"calendar": {"alarms": alarms, "missions": 2}},
+    }
+    calendar.answer(MISSION, OTHER)
+    await calendar.set_up()
+    assert calendar.counts == (2, 1, 2, 2)
+    await calendar.restart()
+    assert calendar.counts == (2, 1, 2, 2)
 
 
 # --- When the calendar is retrieved -----------------------------------------------
@@ -904,7 +1327,13 @@ async def test_broken_stored_alarms_are_dropped(
             "calendar": {
                 "alarms": [
                     *broken,
-                    {**valid, "listed": "yes", "misses": -1, "mission_start": 5},
+                    {
+                        **valid,
+                        "listed": "yes",
+                        "hold": "yes",
+                        "misses": -1,
+                        "mission_start": 5,
+                    },
                 ],
                 "missions": "many",
                 "cutoff": "2026-13-01T00:00:00+00:00",
@@ -920,6 +1349,7 @@ async def test_broken_stored_alarms_are_dropped(
     (alarm,) = memory.alarms
     assert alarm.received_at == TEST_START - timedelta(minutes=1)
     assert (alarm.listed, alarm.misses, alarm.mission_start) == (None, 0, None)
+    assert alarm.hold is False
     assert (memory.missions, memory.cutoff, memory.count) == (0, None, 0)
     assert (memory.last_mission, memory.acceptances) == (None, [])
     assert await calendar.find(MISSION) is True
@@ -1114,6 +1544,7 @@ async def test_no_mission_data_leaves_the_parser(
     assert alarm == {
         "age_hours": 0.1,
         "listed": True,
+        "hold": False,
         "listed_after_minutes": 1,
         "mission_offset_seconds": -60,
     }
@@ -1171,6 +1602,17 @@ async def test_confirming_the_calendar_again_keeps_the_acceptances(
     # Also the one before is still there.
     await calendar.reply(ReplyAction.REJECT)
     assert calendar.state.state == first
+
+
+async def test_confirming_an_emptied_calendar_forgets_the_mission(
+    calendar: Calendar,
+) -> None:
+    """It may be another calendar, so the value is gone at once."""
+    calendar.answer(MISSION, OTHER)
+    await calendar.set_up()
+    assert await calendar.retrieve() == MISSION_STATE
+    await _choose_calendar(calendar, *SAVE_CALENDAR)
+    assert calendar.state.state == "unknown"
 
 
 async def test_removing_the_calendar_deletes_the_times(

@@ -30,6 +30,8 @@ from .const import (
     ALARM_PERIODS,
     CALENDAR_ALARM_MAX_AGE,
     CALENDAR_MAX_ALARMS,
+    CALENDAR_MISSES,
+    CALENDAR_REJECT_MAX_AGE,
     DOMAIN,
     PERIOD_DAY,
     PERIOD_YEAR,
@@ -103,6 +105,7 @@ def _parse_alarm(data: Any) -> CountedAlarm | None:
         periods,
         received_at,
         accepted=data.get("accepted") is True,
+        hold=data.get("hold") is True,
         listed=listed if isinstance(listed, bool) else None,
         misses=_parse_number(data.get("misses")),
         mission_start=_parse_time(data.get("mission_start")),
@@ -117,6 +120,7 @@ def _alarm_as_dict(alarm: CountedAlarm) -> dict[str, Any]:
         "received_at": alarm.received_at.isoformat(),
         "periods": {key: day.isoformat() for key, day in alarm.periods.items()},
         "accepted": alarm.accepted,
+        "hold": alarm.hold,
         "listed": alarm.listed,
         "misses": alarm.misses,
         "mission_start": start.isoformat() if start else None,
@@ -139,6 +143,9 @@ class CalendarMemory:
         self.filter_suspected = False
         # The start of the latest mission in the last calendar that could be trusted.
         self.last_mission: datetime | None = None
+        # Retrievals in a row with an empty calendar. Not stored: after a restart the
+        # value just stays one retrieval longer.
+        self.empty = 0
         # When the last acceptances through Home Assistant were sent, at most one for
         # each alarm. The one before the latest is needed if that is taken back.
         self.acceptances: list[datetime] = []
@@ -170,18 +177,70 @@ class CalendarMemory:
             return None
         return "home_assistant" if self.accepted_at is not None else "calendar"
 
-    def note_reply(self, accepted: bool, sent_at: datetime) -> None:
-        """Remember an acceptance; any reply replaces the one to the same alarm.
+    def note_calendar(
+        self, missions: Collection[datetime], last_mission: datetime | None
+    ) -> None:
+        """Take over the latest mission of a calendar that can be trusted.
+
+        It must be called before the number of missions is updated. If several are gone
+        at once, a setting was changed. A single one may have been taken back, but one
+        empty answer is not enough for that.
+        """
+        if missions:
+            self.empty = 0
+            self.last_mission = last_mission
+        elif self.missions <= 1:
+            self.empty += 1
+            if self.empty >= CALENDAR_MISSES:
+                self.last_mission = None
+
+    def alarm_for(self, sent_at: datetime) -> CountedAlarm | None:
+        """Return the alarm that a reply belongs to: the latest one before it.
 
         Everything since the latest alarm belongs to that alarm, so this also works
         after a restart and after the end of "mission active".
         """
-        alarm_at = max(
-            (a.received_at for a in self.alarms if a.received_at <= sent_at),
+        return max(
+            (alarm for alarm in self.alarms if alarm.received_at <= sent_at),
+            key=lambda alarm: alarm.received_at,
             default=None,
         )
-        kept = [at for at in self.acceptances if alarm_at is not None and at < alarm_at]
+
+    def note_reply(
+        self, accepted: bool, sent_at: datetime, *, active: bool = False
+    ) -> CountedAlarm | None:
+        """Remember an acceptance; any reply replaces the one to the same alarm.
+
+        Returns the alarm that the reply belongs to. ``active`` is True if the alarm was
+        active when the reply was sent.
+        """
+        alarm = self.alarm_for(sent_at)
+        if alarm is not None and not accepted and not active:
+            end = alarm.received_at + CALENDAR_REJECT_MAX_AGE
+            if sent_at > end:
+                # Probably for something else, like a scheduled test that is over. It
+                # only takes back what was accepted after the time of the alarm.
+                self.acceptances = [at for at in self.acceptances if at <= end]
+                return None
+        kept = [
+            at
+            for at in self.acceptances
+            if alarm is not None and at < alarm.received_at
+        ]
         self.acceptances = [*kept, sent_at][-2:] if accepted else kept
+        if alarm is not None:
+            alarm.hold = not accepted
+            alarm.rejected_at = None if accepted else sent_at
+            if accepted:
+                # What was missing before says nothing about the new acceptance.
+                alarm.misses = 0
+        return alarm
+
+    def accepted_since(self, alarm: CountedAlarm, requested_at: datetime) -> bool:
+        """Return whether the alarm was accepted here during this retrieval."""
+        if not self.acceptances or self.acceptances[-1] < requested_at:
+            return False
+        return self.alarm_for(self.acceptances[-1]) is alarm
 
     def withdraw(self, alarm: CountedAlarm) -> None:
         """Forget the acceptance of an alarm whose mission left the calendar."""
@@ -209,6 +268,7 @@ class CalendarMemory:
     def reset_filter(self) -> None:
         """Forget the last calendar, which may be another one; the next counts anew."""
         self.last_mission = None
+        self.empty = 0
         self.missions = 0
         self.cutoff = None
         self.count = 0
@@ -457,11 +517,20 @@ class EntryStore:
         self._async_save()
 
     @callback
-    def async_note_reply(self, accepted: bool, sent_at: datetime) -> None:
-        """Remember when an acceptance was sent; without a calendar nothing is kept."""
-        if self.calendar is not None:
-            self.calendar.note_reply(accepted, dt_util.as_utc(sent_at))
-            self._async_save()
+    def async_note_reply(
+        self, accepted: bool, sent_at: datetime, *, active: bool
+    ) -> CountedAlarm | None:
+        """Remember when an acceptance was sent and return the alarm it belongs to.
+
+        Without a calendar nothing is kept.
+        """
+        if self.calendar is None:
+            return None
+        alarm = self.calendar.note_reply(
+            accepted, dt_util.as_utc(sent_at), active=active
+        )
+        self._async_save()
+        return alarm
 
     @callback
     def async_count_alarm(self, received_at: datetime | None = None) -> CountedAlarm:

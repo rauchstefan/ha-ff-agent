@@ -254,7 +254,9 @@ class AlarmsTotalSensor(TotalSensor):
 
 
 class AcceptedTotalSensor(TotalSensor):
-    """All real alarms that were accepted while they were active.
+    """All real alarms that were accepted.
+
+    Without a calendar only a reply through Home Assistant to the active alarm counts.
 
     A later rejection takes one back. With TOTAL_INCREASING the statistics would take
     the lower number for a new start and add all of it again.

@@ -3,6 +3,31 @@
 Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach SemVer.
 
+## [Unreleased]
+
+### Geändert
+
+- **Zugesagte Einsätze zählen auch Zusagen aus der App:** Mit eingerichtetem Einsatzkalender zählt ein Alarm
+  als zugesagt, sobald sein Einsatz in deinem Kalender erscheint. Sagst du in der App wieder ab, verschwindet
+  der Einsatz aus dem Kalender, und die Zählung wird zurückgenommen. Eine Absage über Home Assistant gilt jetzt
+  auch nach dem Ende von „Einsatz aktiv“, bis 24 Stunden nach dem Alarm. **Beim ersten Abruf nach dem Update
+  werden die Alarme der letzten 14 Tage nachgezählt, und der letzte Alarm auch dann, wenn er älter ist; die
+  Zähler können dabei einmalig springen.** Ohne Kalender ändert sich nichts. / **Accepted missions also count
+  acceptances in the app:** With a mission calendar an alarm counts as accepted as soon as its mission shows up
+  in your calendar. If you decline in the app afterwards, the mission leaves the calendar and the count is taken
+  back. Declining through Home Assistant now also works after the end of "Mission active", up to 24 hours after
+  the alarm. **The first retrieval after the update makes up for the alarms of the last 14 days, and for the
+  latest alarm even if it is older, so the counters can jump once.** Without a calendar nothing changes.
+
+### Behoben
+
+- **„Letzte Zusage via App und Home Assistant“:** Ist der Einsatzkalender bei einem Abruf leer, geht der Wert
+  nicht mehr sofort verloren. Sagst du über Home Assistant erneut zu, nachdem der Einsatz bei einem Abruf
+  gefehlt hat, wird die neue Zusage nicht mehr beim nächsten Abruf zurückgenommen. / **"Last acceptance via
+  app and Home Assistant":** If the mission calendar is empty in one retrieval, the value is no longer lost at
+  once. If you accept again through Home Assistant after the mission was missing in one retrieval, the next
+  retrieval no longer takes the new acceptance back.
+
 ## [1.2.3] – 2026-12-31
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.

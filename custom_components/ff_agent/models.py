@@ -84,7 +84,12 @@ class CountedAlarm:
 
     periods: Mapping[str, date]  # first days of the periods the alarm belongs to
     received_at: datetime  # UTC
-    accepted: bool = False  # by a reply through Home Assistant
+    # Counted as accepted: by a reply through Home Assistant or by the calendar.
+    accepted: bool = False
+    # Declined through Home Assistant: its mission only counts again after it has been
+    # missing in the calendar.
+    hold: bool = False
+    rejected_at: datetime | None = None  # when that was sent; not stored
     # Whether its mission is in the calendar; None before the first retrieval.
     listed: bool | None = None
     misses: int = 0  # retrievals in a row without the mission
