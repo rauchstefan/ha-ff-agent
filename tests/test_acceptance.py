@@ -843,6 +843,58 @@ async def test_a_scheduled_test_does_not_count(
     assert calendar.counts == NONE
 
 
+@pytest.mark.parametrize("answer", [{"status": 500}, {"text": NO_MISSION}])
+async def test_a_rejection_ff_agent_did_not_take_changes_no_count(
+    hass: HomeAssistant, calendar: Calendar, answer: dict[str, Any]
+) -> None:
+    """Also after the end of the mission, where the memory knows the alarm."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve(MISSION)
+    await calendar.wait(minutes=40)
+    calendar.mock.clear_requests()
+    calendar.mock.get(REJECT_URL, **answer)
+    with pytest.raises(HomeAssistantError):
+        await async_send_reply(hass, calendar.entry, ReplyAction.REJECT)
+    await hass.async_block_till_done()
+    assert calendar.counts == ONE
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].hold is False
+
+
+async def test_an_acceptance_after_the_end_counts_with_its_mission(
+    calendar: Calendar,
+) -> None:
+    """The reply alone does not count, the calendar does."""
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.wait(minutes=40)
+    await calendar.reply(ReplyAction.ACCEPT)
+    assert calendar.counts == NONE
+    await calendar.retrieve(MISSION)
+    assert calendar.counts == ONE
+
+
+async def test_a_rejection_during_a_scheduled_test_takes_nothing_back(
+    mock_config_entry: MockConfigEntry, calendar: Calendar
+) -> None:
+    """It belongs to the test, not to the real alarm of the day before."""
+    calendar.freezer.move_to(TEST_START - timedelta(days=1))
+    calendar.entry = entry_with_calendar(
+        entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    )
+    await calendar.set_up()
+    await calendar.alarm()
+    await calendar.retrieve("20261013T165900Z")
+    assert calendar.counts[0] == 1
+
+    await calendar.wait(days=1, minutes=-1)
+    await calendar.alarm()
+    assert calendar.entry.runtime_data.alarm.test_active
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.counts[0] == 1
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].hold is False
+
+
 async def test_the_first_retrieval_after_the_update_makes_up_for_the_past(
     hass_storage: dict[str, Any], calendar: Calendar
 ) -> None:
