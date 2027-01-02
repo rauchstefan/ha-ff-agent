@@ -31,6 +31,7 @@ from .const import (
     CALENDAR_ALARM_MAX_AGE,
     CALENDAR_MAX_ALARMS,
     CALENDAR_MISSES,
+    CALENDAR_REJECT_MAX_AGE,
     DOMAIN,
     PERIOD_DAY,
     PERIOD_YEAR,
@@ -205,12 +206,22 @@ class CalendarMemory:
             default=None,
         )
 
-    def note_reply(self, accepted: bool, sent_at: datetime) -> CountedAlarm | None:
+    def note_reply(
+        self, accepted: bool, sent_at: datetime, *, active: bool = False
+    ) -> CountedAlarm | None:
         """Remember an acceptance; any reply replaces the one to the same alarm.
 
-        Returns the alarm that the reply belongs to.
+        Returns the alarm that the reply belongs to. ``active`` is True if the alarm was
+        active when the reply was sent.
         """
         alarm = self.alarm_for(sent_at)
+        if alarm is not None and not accepted and not active:
+            end = alarm.received_at + CALENDAR_REJECT_MAX_AGE
+            if sent_at > end:
+                # Probably for something else, like a scheduled test that is over. It
+                # only takes back what was accepted after the time of the alarm.
+                self.acceptances = [at for at in self.acceptances if at <= end]
+                return None
         kept = [
             at
             for at in self.acceptances
@@ -507,7 +518,7 @@ class EntryStore:
 
     @callback
     def async_note_reply(
-        self, accepted: bool, sent_at: datetime
+        self, accepted: bool, sent_at: datetime, *, active: bool
     ) -> CountedAlarm | None:
         """Remember when an acceptance was sent and return the alarm it belongs to.
 
@@ -515,7 +526,9 @@ class EntryStore:
         """
         if self.calendar is None:
             return None
-        alarm = self.calendar.note_reply(accepted, dt_util.as_utc(sent_at))
+        alarm = self.calendar.note_reply(
+            accepted, dt_util.as_utc(sent_at), active=active
+        )
         self._async_save()
         return alarm
 

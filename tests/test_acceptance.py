@@ -895,6 +895,55 @@ async def test_a_rejection_during_a_scheduled_test_takes_nothing_back(
     assert calendar.entry.runtime_data.store.calendar.alarms[0].hold is False
 
 
+async def test_a_rejection_after_a_scheduled_test_leaves_an_old_alarm_alone(
+    mock_config_entry: MockConfigEntry, calendar: Calendar
+) -> None:
+    """The window of the test is over, and the real alarm was days before."""
+    calendar.freezer.move_to(TEST_START - timedelta(days=2))
+    calendar.entry = entry_with_calendar(
+        entry_with_schedules(mock_config_entry, {"1": WEEKLY})
+    )
+    await calendar.set_up()
+    await calendar.alarm()
+    accepted = await calendar.reply(ReplyAction.ACCEPT)
+    await calendar.retrieve("20261012T165900Z")
+    memory = calendar.entry.runtime_data.store.calendar
+
+    await calendar.wait(days=2, minutes=-1)
+    await calendar.alarm()
+    assert calendar.entry.runtime_data.alarm.test_active
+    await calendar.wait(minutes=30)
+    assert not calendar.entry.runtime_data.alarm.test_active
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.counts[0] == 1
+    assert memory.alarms[0].hold is False
+    assert [at.isoformat() for at in memory.acceptances] == [accepted]
+
+
+@pytest.mark.parametrize(
+    ("hours", "active", "kept"),
+    [(24, False, False), (24.1, False, True), (24.1, True, False)],
+)
+def test_the_age_limit_of_a_rejection(hours: float, active: bool, kept: bool) -> None:
+    """It only applies to an alarm that is no longer active."""
+    memory = _memory(0)
+    accepted_at = TEST_START + timedelta(minutes=1)
+    memory.note_reply(True, accepted_at)
+    sent_at = TEST_START + timedelta(hours=hours)
+    alarm = memory.note_reply(False, sent_at, active=active)
+    assert alarm is (None if kept else memory.alarms[0])
+    assert memory.alarms[0].hold is not kept
+    assert memory.acceptances == ([accepted_at] if kept else [])
+
+
+def test_a_late_rejection_takes_a_late_acceptance_back() -> None:
+    """Both are for a mission whose alarm did not reach Home Assistant."""
+    memory = _memory(0)
+    memory.note_reply(True, TEST_START + timedelta(hours=50))
+    assert memory.note_reply(False, TEST_START + timedelta(hours=51)) is None
+    assert memory.acceptances == []
+
+
 async def test_the_first_retrieval_after_the_update_makes_up_for_the_past(
     hass_storage: dict[str, Any], calendar: Calendar
 ) -> None:

@@ -718,18 +718,19 @@ Alarm, der als echter Einsatz gewertet wird.
 #### Zusagen aus dem Kalender zählen
 
 Mit eingerichtetem [Einsatzkalender](#einsatzkalender) vergleicht die Integration jeden Abruf mit den
-Alarmen der letzten 14 Tage:
+Alarmen der letzten 14 Tage, mindestens mit dem letzten:
 
 - **Der Einsatz erscheint im Kalender:** Der Alarm zählt als zugesagt, höchstens einmal, auch wenn du
   zusätzlich über Home Assistant zugesagt hast. Der Einsatz muss höchstens 30 Minuten vor und 5 Minuten
   nach dem Alarm beginnen.
 - **Der Einsatz fehlt im Kalender:** Solange er nie darin stand, ändert sich nichts.
 - **Der Einsatz verschwindet aus dem Kalender:** Fehlt er bei zwei Abrufen nacheinander, wird die Zählung
-  zurückgenommen, auch wenn du über Home Assistant zugesagt hast. Ob eine Absage in der App den Einsatz aus
-  dem Kalender entfernt, ist noch nicht geprüft. Sind mehrere Einsätze auf einmal weg, ändert sich nichts.
+  zurückgenommen, auch wenn du über Home Assistant zugesagt hast. Das passiert, wenn du in der App wieder
+  absagst. Sind mehrere Einsätze auf einmal weg, ändert sich nichts.
 - **Absage über Home Assistant:** Sie nimmt die Zählung zurück, auch nach dem Ende von „Einsatz aktiv“, und
-  gilt dann dem letzten Alarm. Steht der Einsatz weiter im Kalender, zählt er erst wieder, wenn er einmal
-  gefehlt hat oder du erneut zusagst.
+  gilt dann dem letzten Alarm, wenn er höchstens 24 Stunden her ist. Zu älteren Alarmen ändert sie nichts.
+  Steht der Einsatz weiter im Kalender, zählt er erst wieder, wenn er einmal gefehlt hat oder du erneut
+  zusagst.
 - **Nur Alarme, die Home Assistant empfangen hat:** Ältere Einsätze im Kalender werden nicht nachgezählt.
 - Eine Zusage in der App erscheint erst nach einem [Abruf](#einsatzkalender), manchmal erst Stunden später.
 
@@ -1498,9 +1499,10 @@ Beispiel: Am 18.12. hast du in der App zugesagt, beim Alarm am 28.12. nicht. Der
   trotzdem eine Zusage über Home Assistant, wenn sie später ist als der letzte bekannte Einsatz im Kalender.
 - FF Agent liefert keinen Status, nur den Kalendereintrag. Trägt deine Wehr die Teilnehmer erst nach dem
   Einsatz ein, erscheint er auch erst dann. Einträge, die mehr als 5 Minuten in der Zukunft liegen, zählen nicht.
-- **Absage:** Sagst du denselben Alarm über Home Assistant wieder ab, zählt die Zusage nicht mehr, und der
+- **Absage:** Sagst du denselben Alarm über Home Assistant wieder ab (nach dem Ende von „Einsatz aktiv“ bis
+  24 Stunden nach dem Alarm), zählt die Zusage nicht mehr, und der
   Sensor springt auf die davor. Steht der Einsatz weiter im Kalender, gilt der Kalender. Sagst du in
-  der App ab und verschwindet der Einsatz dadurch aus dem Kalender, springt der Sensor beim nächsten Abruf
+  der App ab, verschwindet der Einsatz aus dem Kalender, und der Sensor springt beim nächsten Abruf
   zurück. Hast du diesem Einsatz auch über Home Assistant zugesagt, entfällt diese Zusage erst, wenn der
   Einsatz im Kalender stand und danach bei zwei Abrufen nacheinander fehlt.
 - **Leerer Kalender:** War nur ein Einsatz im Kalender, verschwindet der Wert erst nach zwei leeren Abrufen
@@ -2330,18 +2332,18 @@ missions this year" show how many of the [counted alarms](#counting-alarms) you 
 #### Counting acceptances from the calendar
 
 With a [mission calendar](#mission-calendar) the integration compares every retrieval with the alarms of the
-last 14 days:
+last 14 days, and at least with the latest one:
 
 - **The mission shows up in the calendar:** the alarm counts as accepted, at most once, even if you also
   accepted through Home Assistant. The mission has to start at most 30 minutes before and 5 minutes after
   the alarm.
 - **The mission is missing in the calendar:** as long as it was never in there, nothing changes.
 - **The mission disappears from the calendar:** if it is missing in two retrievals in a row, the count is
-  taken back, even if you accepted through Home Assistant. Not yet verified: whether declining in the app
-  removes the mission from the calendar. If several missions are gone at once, nothing changes.
+  taken back, even if you accepted through Home Assistant. This happens when you decline in the app
+  afterwards. If several missions are gone at once, nothing changes.
 - **Declining through Home Assistant:** it takes the count back, also after the end of "Mission active", and
-  is then for the latest alarm. If the mission stays in the calendar, it only counts again after it has been
-  missing once or you accept again.
+  is then for the latest alarm if that is at most 24 hours old. It changes nothing for older alarms. If the
+  mission stays in the calendar, it only counts again after it has been missing once or you accept again.
 - **Only alarms that Home Assistant received:** older missions in the calendar are not counted.
 - An acceptance in the app only shows up after a [retrieval](#mission-calendar), sometimes hours later.
 
@@ -3098,9 +3100,10 @@ Example: you accepted in the app on 18 December, but not the alarm on 28 Decembe
   acceptance through Home Assistant that is later than the last known mission in the calendar.
 - FF Agent provides no status, only the calendar entry. If your brigade only records the participants after
   the mission, it shows up only then. Entries more than 5 minutes in the future do not count.
-- **Declining:** If you decline the same alarm through Home Assistant afterwards, the acceptance no longer
+- **Declining:** If you decline the same alarm through Home Assistant afterwards (once "Mission active" has
+  ended, up to 24 hours after the alarm), the acceptance no longer
   counts and the sensor goes back to the one before. If the mission stays in the calendar, the calendar
-  decides. If you decline in the app and the mission leaves the calendar because of it, the sensor goes back at
+  decides. If you decline in the app, the mission leaves the calendar and the sensor goes back at
   the next retrieval. If you also accepted that mission through Home Assistant, that acceptance only stops
   counting once the mission was in the calendar and is then missing in two retrievals in a row.
 - **Empty calendar:** If there was only one mission in the calendar, the value only disappears after two empty

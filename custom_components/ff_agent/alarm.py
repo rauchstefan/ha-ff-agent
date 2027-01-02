@@ -233,12 +233,14 @@ class AlarmManager:
         The alarm is the one that was active when the reply was sent. It may be over by
         now and the entry may be unloaded. Without one an acceptance is not counted, but
         its time is remembered, unless it belongs to a scheduled test. A rejection takes
-        the last alarm back if the calendar memory knows it.
+        the last alarm back if the calendar memory knows it and it is not too old.
         """
         accepted = action is ReplyAction.ACCEPT
         try:
             if alarm is not None or not self.test_active:
-                noted = self._store.async_note_reply(accepted, sent_at)
+                noted = self._store.async_note_reply(
+                    accepted, sent_at, active=alarm is not None
+                )
                 if alarm is None and not accepted:
                     # With a calendar the alarm is known after its end as well. An
                     # acceptance then counts as soon as its mission is in there.

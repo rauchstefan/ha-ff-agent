@@ -8,14 +8,16 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 ### Geändert
 
 - **Zugesagte Einsätze zählen auch Zusagen aus der App:** Mit eingerichtetem Einsatzkalender zählt ein Alarm
-  als zugesagt, sobald sein Einsatz in deinem Kalender erscheint. Verschwindet der Einsatz wieder aus dem
-  Kalender, wird er zurückgenommen. Eine Absage über Home Assistant gilt jetzt auch nach dem Ende von „Einsatz
-  aktiv“. **Beim ersten Abruf nach dem Update werden die Alarme der letzten 14 Tage nachgezählt; die Zähler
-  können dabei einmalig springen.** Ohne Kalender ändert sich nichts. / **Accepted missions also count
+  als zugesagt, sobald sein Einsatz in deinem Kalender erscheint. Sagst du in der App wieder ab, verschwindet
+  der Einsatz aus dem Kalender, und die Zählung wird zurückgenommen. Eine Absage über Home Assistant gilt jetzt
+  auch nach dem Ende von „Einsatz aktiv“, bis 24 Stunden nach dem Alarm. **Beim ersten Abruf nach dem Update
+  werden die Alarme der letzten 14 Tage nachgezählt, und der letzte Alarm auch dann, wenn er älter ist; die
+  Zähler können dabei einmalig springen.** Ohne Kalender ändert sich nichts. / **Accepted missions also count
   acceptances in the app:** With a mission calendar an alarm counts as accepted as soon as its mission shows up
-  in your calendar. If the mission disappears from the calendar, the count is taken back. Declining through Home
-  Assistant now also works after the end of "Mission active". **The first retrieval after the update makes up
-  for the alarms of the last 14 days, so the counters can jump once.** Without a calendar nothing changes.
+  in your calendar. If you decline in the app afterwards, the mission leaves the calendar and the count is taken
+  back. Declining through Home Assistant now also works after the end of "Mission active", up to 24 hours after
+  the alarm. **The first retrieval after the update makes up for the alarms of the last 14 days, and for the
+  latest alarm even if it is older, so the counters can jump once.** Without a calendar nothing changes.
 
 ### Behoben
 

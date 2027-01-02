@@ -195,6 +195,8 @@ CALENDAR_REPLY_DELAY_SECONDS: Final = 30
 # Alarms that are remembered to find their mission; the latest one always is.
 CALENDAR_ALARM_MAX_AGE: Final = timedelta(days=14)
 CALENDAR_MAX_ALARMS: Final = 50
+# A rejection without an active alarm is no longer for an alarm that is older than this.
+CALENDAR_REJECT_MAX_AGE: Final = timedelta(hours=24)
 # A mission belongs to an alarm if it starts within this time around it.
 CALENDAR_MATCH_BEFORE: Final = timedelta(minutes=30)
 CALENDAR_MATCH_AFTER: Final = timedelta(minutes=5)
