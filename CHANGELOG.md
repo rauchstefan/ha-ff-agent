@@ -5,6 +5,18 @@ Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 
 ## [Unreleased]
 
+### Geändert
+
+- **Zugesagte Einsätze zählen auch Zusagen aus der App:** Mit eingerichtetem Einsatzkalender zählt ein Alarm
+  als zugesagt, sobald sein Einsatz in deinem Kalender erscheint. Verschwindet der Einsatz wieder aus dem
+  Kalender, wird er zurückgenommen. Eine Absage über Home Assistant gilt jetzt auch nach dem Ende von „Einsatz
+  aktiv“. **Beim ersten Abruf nach dem Update werden die Alarme der letzten 14 Tage nachgezählt; die Zähler
+  können dabei einmalig springen.** Ohne Kalender ändert sich nichts. / **Accepted missions also count
+  acceptances in the app:** With a mission calendar an alarm counts as accepted as soon as its mission shows up
+  in your calendar. If the mission disappears from the calendar, the count is taken back. Declining through Home
+  Assistant now also works after the end of "Mission active". **The first retrieval after the update makes up
+  for the alarms of the last 14 days, so the counters can jump once.** Without a calendar nothing changes.
+
 ### Behoben
 
 - **„Letzte Zusage via App und Home Assistant“:** Ist der Einsatzkalender bei einem Abruf leer, geht der Wert

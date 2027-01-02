@@ -598,6 +598,7 @@ async def test_diagnostics_of_the_calendar(
         {
             "age_hours": 0.1,
             "listed": True,
+            "hold": False,
             "listed_after_minutes": 6,
             "mission_offset_seconds": -60,
         }

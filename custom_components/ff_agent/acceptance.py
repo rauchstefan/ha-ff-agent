@@ -5,8 +5,8 @@
 The calendar has no status: a mission that is in it counts as accepted. A missing one
 only means "not (yet) accepted", never "declined". The latest mission is the last
 acceptance, whether Home Assistant received its alarm or not. Assigning missions to
-alarms is a second step, for the diagnostics and to notice an acceptance through Home
-Assistant that was taken back in the app.
+alarms is a second step: it counts the accepted alarms and notices when the mission of
+one leaves the calendar again.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from datetime import datetime
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .calendar_feed import CalendarFeed
 from .const import (
@@ -27,6 +28,7 @@ from .const import (
     CALENDAR_MISSES,
     DOMAIN,
     ISSUE_CALENDAR_FILTER,
+    SIGNAL_ACCEPTED_COUNT,
 )
 from .coordinator import CalendarCoordinator
 from .entry_store import CalendarMemory, EntryStore
@@ -40,8 +42,8 @@ def match_missions(
 ) -> dict[CountedAlarm, datetime]:
     """Assign missions to alarms, each of them at most once.
 
-    An existing assignment comes first, then an alarm that was accepted through Home
-    Assistant, then the smallest distance.
+    An existing assignment comes first, then an alarm that counts as accepted, then the
+    smallest distance.
     """
     pairs = sorted(
         (
@@ -105,6 +107,7 @@ class AcceptanceTracker:
         self._entry = entry
         self._coordinator = coordinator
         self._store = store
+        self._signal_accepted = SIGNAL_ACCEPTED_COUNT.format(entry_id=entry.entry_id)
 
     @callback
     def async_handle_update(self) -> None:
@@ -147,10 +150,14 @@ class AcceptanceTracker:
             memory.cutoff = requested_at - CALENDAR_ALARM_MAX_AGE
             memory.count = _count_before(feed.missions, memory.cutoff)
         memory.note_calendar(feed.missions, feed.last_mission(requested_at))
-        _update_alarms(memory, feed.missions, requested_at)
+        changes = _update_alarms(memory, feed.missions, requested_at)
         if feed.missions:
             memory.missions = len(feed.missions)
         self._store.async_save_calendar()
+        for alarm, accepted in changes:
+            self._store.async_set_accepted(alarm, accepted)
+        if changes:
+            async_dispatcher_send(self._hass, self._signal_accepted)
 
 
 def _count_before(missions: Sequence[datetime], cutoff: datetime) -> int:
@@ -160,8 +167,12 @@ def _count_before(missions: Sequence[datetime], cutoff: datetime) -> int:
 
 def _update_alarms(
     memory: CalendarMemory, missions: Sequence[datetime], requested_at: datetime
-) -> None:
-    """Note for each alarm whether its mission is in the calendar."""
+) -> list[tuple[CountedAlarm, bool]]:
+    """Note for each alarm whether its mission is in the calendar.
+
+    Returns the alarms that have to be counted as accepted (True) or taken back (False).
+    """
+    changes: list[tuple[CountedAlarm, bool]] = []
     # A later alarm cannot be in this answer yet.
     alarms = [alarm for alarm in memory.alarms if alarm.received_at < requested_at]
     matches = match_missions(alarms, missions)
@@ -175,7 +186,17 @@ def _update_alarms(
             alarm.listed = True
             alarm.misses = 0
             alarm.mission_start = start
-        elif not alarm.listed:
+            if not alarm.accepted and not alarm.hold:
+                changes.append((alarm, True))
+            continue
+        # An answer from before the rejection says nothing about what it caused.
+        if not all_gone and (
+            alarm.rejected_at is None or alarm.rejected_at < requested_at
+        ):
+            alarm.hold = False
+            alarm.rejected_at = None
+        if not alarm.listed:
+            # Never there: an acceptance through Home Assistant stays.
             alarm.listed = False
         elif not all_gone and not memory.accepted_since(alarm, requested_at):
             # An acceptance during the retrieval cannot be in this answer yet.
@@ -185,3 +206,6 @@ def _update_alarms(
                 alarm.misses = 0
                 alarm.mission_start = None
                 memory.withdraw(alarm)
+                if alarm.accepted:
+                    changes.append((alarm, False))
+    return changes

@@ -104,6 +104,7 @@ def _parse_alarm(data: Any) -> CountedAlarm | None:
         periods,
         received_at,
         accepted=data.get("accepted") is True,
+        hold=data.get("hold") is True,
         listed=listed if isinstance(listed, bool) else None,
         misses=_parse_number(data.get("misses")),
         mission_start=_parse_time(data.get("mission_start")),
@@ -118,6 +119,7 @@ def _alarm_as_dict(alarm: CountedAlarm) -> dict[str, Any]:
         "received_at": alarm.received_at.isoformat(),
         "periods": {key: day.isoformat() for key, day in alarm.periods.items()},
         "accepted": alarm.accepted,
+        "hold": alarm.hold,
         "listed": alarm.listed,
         "misses": alarm.misses,
         "mission_start": start.isoformat() if start else None,
@@ -203,8 +205,11 @@ class CalendarMemory:
             default=None,
         )
 
-    def note_reply(self, accepted: bool, sent_at: datetime) -> None:
-        """Remember an acceptance; any reply replaces the one to the same alarm."""
+    def note_reply(self, accepted: bool, sent_at: datetime) -> CountedAlarm | None:
+        """Remember an acceptance; any reply replaces the one to the same alarm.
+
+        Returns the alarm that the reply belongs to.
+        """
         alarm = self.alarm_for(sent_at)
         kept = [
             at
@@ -212,9 +217,13 @@ class CalendarMemory:
             if alarm is not None and at < alarm.received_at
         ]
         self.acceptances = [*kept, sent_at][-2:] if accepted else kept
-        if accepted and alarm is not None:
-            # What was missing before says nothing about the new acceptance.
-            alarm.misses = 0
+        if alarm is not None:
+            alarm.hold = not accepted
+            alarm.rejected_at = None if accepted else sent_at
+            if accepted:
+                # What was missing before says nothing about the new acceptance.
+                alarm.misses = 0
+        return alarm
 
     def accepted_since(self, alarm: CountedAlarm, requested_at: datetime) -> bool:
         """Return whether the alarm was accepted here during this retrieval."""
@@ -497,11 +506,18 @@ class EntryStore:
         self._async_save()
 
     @callback
-    def async_note_reply(self, accepted: bool, sent_at: datetime) -> None:
-        """Remember when an acceptance was sent; without a calendar nothing is kept."""
-        if self.calendar is not None:
-            self.calendar.note_reply(accepted, dt_util.as_utc(sent_at))
-            self._async_save()
+    def async_note_reply(
+        self, accepted: bool, sent_at: datetime
+    ) -> CountedAlarm | None:
+        """Remember when an acceptance was sent and return the alarm it belongs to.
+
+        Without a calendar nothing is kept.
+        """
+        if self.calendar is None:
+            return None
+        alarm = self.calendar.note_reply(accepted, dt_util.as_utc(sent_at))
+        self._async_save()
+        return alarm
 
     @callback
     def async_count_alarm(self, received_at: datetime | None = None) -> CountedAlarm:

@@ -624,7 +624,7 @@ Alle Entitäten gehören zu einem Gerät je Eintrag (Typ Dienst).
 | Letzter Alarm | Sensor (Zeitstempel) | Zeitpunkt des letzten als echt gewerteten Alarms. Geplante Probealarme und Tests zählen nicht. Bleibt nach einem Neustart erhalten. |
 | Alarme gesamt | Sensor (Zähler) | Zahl aller als echt gewerteten Alarme, beginnend bei 0. Siehe [Alarme zählen](#alarme-zählen). |
 | Alarme heute, Alarme diesen Monat, Alarme dieses Jahr | Sensor (Zähler) | Dieselbe Zählung für den laufenden Tag, Monat und das laufende Jahr. Springt um Mitternacht zum Beginn des nächsten Zeitraums auf 0. |
-| Zugesagte Einsätze gesamt | Sensor (Zähler) | Zahl der gezählten Alarme, die du über Home Assistant zugesagt hast, solange „Einsatz aktiv“ an war. Siehe [Zugesagte Einsätze zählen](#zugesagte-einsätze-zählen). |
+| Zugesagte Einsätze gesamt | Sensor (Zähler) | Zahl der gezählten Alarme, die du über Home Assistant zugesagt hast, solange „Einsatz aktiv“ an war; mit [Einsatzkalender](#einsatzkalender) auch Zusagen in der FF-Agent-App. Siehe [Zugesagte Einsätze zählen](#zugesagte-einsätze-zählen). |
 | Zugesagte Einsätze heute, diesen Monat, dieses Jahr | Sensor (Zähler) | Drei Sensoren mit derselben Zählung für den laufenden Tag, Monat und das laufende Jahr. Maßgeblich ist der Zeitpunkt des Alarms, nicht der Zusage. |
 | Letzter Probealarm | Sensor (Zeitstempel) | Zeitpunkt des letzten geplanten Probealarms. Bleibt nach einem Neustart erhalten. „Probealarm testen“ ändert ihn nicht. Deaktiviert, solange kein Termin eingerichtet ist. |
 | Eingänge beim letzten Probealarm (Termin 1, 2, 3) | Sensor | Zahl aller Eingänge im letzten Zeitfenster des Termins, auch derer über der Zahl x. Zählt live mit. Kategorie Diagnose, vor dem ersten Eingang unbekannt. Je Termin deaktiviert, solange der Termin fehlt. |
@@ -692,18 +692,20 @@ Alarm, der als echter Einsatz gewertet wird.
 [gezählten Alarme](#alarme-zählen) du zugesagt hast.
 
 > [!IMPORTANT]
-> Es zählen **nur Zusagen über Home Assistant**: mit dem Button „Zusagen“, der Action
-> `ff_agent.accept` oder dem Knopf in der Handy-Benachrichtigung. Zusagen in der FF-Agent-App, per
-> SMS oder Anruf fehlen in der Zählung, auch mit eingerichtetem
-> [Einsatzkalender](#einsatzkalender). Außerdem zählt eine Zusage
-> **nur, solange „Einsatz aktiv“ an ist**, also bis zum Ende der Rücksetzzeit (Standard 30 Minuten)
+> **Ohne [Einsatzkalender](#einsatzkalender)** zählen nur Zusagen über Home Assistant: mit dem Button
+> „Zusagen“, der Action `ff_agent.accept` oder dem Knopf in der Handy-Benachrichtigung. Sie zählen sofort,
+> aber **nur, solange „Einsatz aktiv“ an ist**, also bis zum Ende der Rücksetzzeit (Standard 30 Minuten)
 > oder bis zu „Alarm zurücksetzen“, einem Neustart oder Neuladen.
+>
+> **Mit Einsatzkalender** zählt zusätzlich jeder Alarm, dessen Einsatz in deinem Kalender erscheint, also
+> auch eine Zusage in der FF-Agent-App. Details unter
+> [Zusagen aus dem Kalender zählen](#zusagen-aus-dem-kalender-zählen).
 
 - **Höchstens eins je Alarm:** Eine zweite Zusage, auch mit anderem Verkehrsmittel, zählt nicht
   noch einmal.
 - **Die letzte Rückmeldung zählt:** Sagst du noch während desselben aktiven Einsatzes ab, wird die
-  Zählung zurückgenommen. Sagst du danach wieder zu, zählt er wieder. Eine Absage nach dem Ende
-  ändert nichts mehr.
+  Zählung zurückgenommen. Sagst du danach wieder zu, zählt er wieder. Ohne Einsatzkalender ändert
+  eine Absage nach dem Ende nichts mehr.
 - **Nur erfolgreich gesendete Rückmeldungen:** Schlägt eine Zusage oder Absage fehl, bleibt die
   Zählung, wie sie war. Kam keine Antwort, ist offen, ob FF Agent die Rückmeldung erhalten hat.
   Sende sie dann noch einmal.
@@ -712,6 +714,24 @@ Alarm, der als echter Einsatz gewertet wird.
   sie zum Vortag.
 - Tests aus Home Assistant und geplante Probealarme zählen nicht. Für Start bei 0, Neustart und
   Langzeitstatistik gilt dasselbe wie bei „Alarme zählen“.
+
+#### Zusagen aus dem Kalender zählen
+
+Mit eingerichtetem [Einsatzkalender](#einsatzkalender) vergleicht die Integration jeden Abruf mit den
+Alarmen der letzten 14 Tage:
+
+- **Der Einsatz erscheint im Kalender:** Der Alarm zählt als zugesagt, höchstens einmal, auch wenn du
+  zusätzlich über Home Assistant zugesagt hast. Der Einsatz muss höchstens 30 Minuten vor und 5 Minuten
+  nach dem Alarm beginnen.
+- **Der Einsatz fehlt im Kalender:** Solange er nie darin stand, ändert sich nichts.
+- **Der Einsatz verschwindet aus dem Kalender:** Fehlt er bei zwei Abrufen nacheinander, wird die Zählung
+  zurückgenommen, auch wenn du über Home Assistant zugesagt hast. Ob eine Absage in der App den Einsatz aus
+  dem Kalender entfernt, ist noch nicht geprüft. Sind mehrere Einsätze auf einmal weg, ändert sich nichts.
+- **Absage über Home Assistant:** Sie nimmt die Zählung zurück, auch nach dem Ende von „Einsatz aktiv“, und
+  gilt dann dem letzten Alarm. Steht der Einsatz weiter im Kalender, zählt er erst wieder, wenn er einmal
+  gefehlt hat oder du erneut zusagst.
+- **Nur Alarme, die Home Assistant empfangen hat:** Ältere Einsätze im Kalender werden nicht nachgezählt.
+- Eine Zusage in der App erscheint erst nach einem [Abruf](#einsatzkalender), manchmal erst Stunden später.
 
 ### Verkehrsmittel wählen
 
@@ -1428,11 +1448,12 @@ Probealarm-Termin deaktiviert, eine ohne Einsatzkalender).
 <!-- docs-configuration-parameters -->
 
 Optional. Mit deinem persönlichen Kalender aus FF Agent zeigt Home Assistant, wann du zuletzt einem
-Einsatz zugesagt hast, **egal ob in der App oder über Home Assistant**. Ohne Kalender ändert sich
+Einsatz zugesagt hast, **egal ob in der App oder über Home Assistant**, und zählt auch Zusagen aus der App
+bei [„Zugesagte Einsätze“](#zusagen-aus-dem-kalender-zählen) mit. Ohne Kalender ändert sich
 nichts. Der Alarm selbst hängt nie vom Kalender ab.
 
-Noch nicht geprüft ist, ob eine Zusage in der App sofort im Kalender erscheint. Der Sensor kann
-also zunächst noch die Zusage davor zeigen.
+Bei einem echten Alarm stand ein in der App zugesagter Einsatz nach wenigen Minuten im Kalender. Es kann
+aber auch Stunden dauern. Bis dahin zeigt der Sensor noch die Zusage davor.
 
 **Einrichten**
 
@@ -1487,8 +1508,7 @@ Beispiel: Am 18.12. hast du in der App zugesagt, beim Alarm am 28.12. nicht. Der
   wurde vermutlich eine Einstellung in FF Agent geändert.
 - Nach einem Neustart bleibt der Wert erhalten. Zusagen über Home Assistant merkt sich die Integration nur
   mit eingerichtetem Kalender.
-- „Letzte Rückmeldung via Home Assistant“ zeigt dagegen nur, was Home Assistant selbst gesendet hat. Auch die
-  Zähler „Zugesagte Einsätze“ zählen weiter nur Zusagen über Home Assistant.
+- „Letzte Rückmeldung via Home Assistant“ zeigt dagegen nur, was Home Assistant selbst gesendet hat.
 
 **Wann abgerufen wird**
 
@@ -2218,7 +2238,7 @@ All entities belong to one device per entry (type service).
 | Last alarm | Sensor (timestamp) | Time of the last alarm counted as real. Scheduled tests and simulations do not count. Survives a restart. |
 | Total alarms | Sensor (counter) | Number of all alarms counted as real, starting at 0. See [Counting alarms](#counting-alarms). |
 | Alarms today, Alarms this month, Alarms this year | Sensor (counter) | The same count for the current day, month and year. Goes to 0 at midnight when the next period starts. |
-| Total accepted missions | Sensor (counter) | Number of counted alarms that you accepted through Home Assistant while "Mission active" was on. See [Counting accepted missions](#counting-accepted-missions). |
+| Total accepted missions | Sensor (counter) | Number of counted alarms that you accepted through Home Assistant while "Mission active" was on; with a [mission calendar](#mission-calendar) also acceptances in the FF Agent app. See [Counting accepted missions](#counting-accepted-missions). |
 | Accepted missions today, this month, this year | Sensor (counter) | Three sensors with the same count for the current day, month and year. What counts is the time of the alarm, not of the reply. |
 | Last scheduled test | Sensor (timestamp) | Time of the last scheduled test. Survives a restart. "Simulate scheduled test" does not change it. Disabled while no time is set up. |
 | Calls during the last test (time 1, 2, 3) | Sensor | Number of all calls in the last time window of the time, including those above the number x. Counts live. Category diagnostic; unknown before the first call. Disabled while its time is missing. |
@@ -2285,17 +2305,20 @@ counts as a real mission.
 missions this year" show how many of the [counted alarms](#counting-alarms) you accepted.
 
 > [!IMPORTANT]
-> **Only replies through Home Assistant** count: with the "Accept" button, the action
-> `ff_agent.accept` or the button in the phone notification. Replies in the FF Agent app,
-> by text message or by phone call are missing, even with a [mission calendar](#mission-calendar). A reply also
-> counts **only while "Mission active" is on**, that is until the end of the reset time (30 minutes
+> **Without a [mission calendar](#mission-calendar)** only acceptances through Home Assistant count: with
+> the "Accept" button, the action `ff_agent.accept` or the button in the phone notification. They count at
+> once, but **only while "Mission active" is on**, that is until the end of the reset time (30 minutes
 > by default) or until "Reset alarm", a restart or a reload.
+>
+> **With a mission calendar** every alarm whose mission shows up in your calendar counts as well, so an
+> acceptance in the FF Agent app does, too. See
+> [Counting acceptances from the calendar](#counting-acceptances-from-the-calendar).
 
 - **At most one per alarm:** accepting a second time, also with another mode of transport, does not
   count again.
 - **The last reply counts:** if you decline while the same mission is still active, the count is
-  taken back. If you accept again after that, it counts again. Declining after the end changes
-  nothing.
+  taken back. If you accept again after that, it counts again. Without a mission calendar, declining
+  after the end changes nothing.
 - **Only replies that were sent successfully:** if accepting or declining fails, the count stays as
   it was. Without an answer it is unknown whether FF Agent received the reply. Send it again then.
 - **Two alarms shortly after each other:** the reply is for the latest alarm.
@@ -2303,6 +2326,24 @@ missions this year" show how many of the [counted alarms](#counting-alarms) you 
   it counts for the day before.
 - Tests from Home Assistant and scheduled tests do not count. Starting at 0, restarts and long-term
   statistics work as described under "Counting alarms".
+
+#### Counting acceptances from the calendar
+
+With a [mission calendar](#mission-calendar) the integration compares every retrieval with the alarms of the
+last 14 days:
+
+- **The mission shows up in the calendar:** the alarm counts as accepted, at most once, even if you also
+  accepted through Home Assistant. The mission has to start at most 30 minutes before and 5 minutes after
+  the alarm.
+- **The mission is missing in the calendar:** as long as it was never in there, nothing changes.
+- **The mission disappears from the calendar:** if it is missing in two retrievals in a row, the count is
+  taken back, even if you accepted through Home Assistant. Not yet verified: whether declining in the app
+  removes the mission from the calendar. If several missions are gone at once, nothing changes.
+- **Declining through Home Assistant:** it takes the count back, also after the end of "Mission active", and
+  is then for the latest alarm. If the mission stays in the calendar, it only counts again after it has been
+  missing once or you accept again.
+- **Only alarms that Home Assistant received:** older missions in the calendar are not counted.
+- An acceptance in the app only shows up after a [retrieval](#mission-calendar), sometimes hours later.
 
 ### Choosing the mode of transport
 
@@ -3006,11 +3047,12 @@ calendar).
 ## Mission calendar
 
 Optional. With your personal calendar from FF Agent, Home Assistant shows when you last accepted a
-mission, **no matter whether in the app or through Home Assistant**. Without a calendar nothing changes.
+mission, **no matter whether in the app or through Home Assistant**, and also counts acceptances in the app in
+["Accepted missions"](#counting-acceptances-from-the-calendar). Without a calendar nothing changes.
 The alarm itself never depends on the calendar.
 
-Not yet verified: whether an acceptance in the app shows up in the calendar immediately. The sensor
-may therefore still show the acceptance before at first.
+With a real alarm, a mission accepted in the app was in the calendar after a few minutes. It can also take
+hours. Until then the sensor still shows the acceptance before.
 
 **Setting it up**
 
@@ -3066,8 +3108,7 @@ Example: you accepted in the app on 18 December, but not the alarm on 28 Decembe
   FF Agent was probably changed.
 - The value survives a restart. The integration only remembers acceptances through Home Assistant while a
   calendar is set up.
-- "Last reply via Home Assistant" on the other hand only shows what Home Assistant itself sent. The counters
-  "Accepted missions" also keep counting only replies through Home Assistant.
+- "Last reply via Home Assistant" on the other hand only shows what Home Assistant itself sent.
 
 **When it is retrieved**
 

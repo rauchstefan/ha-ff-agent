@@ -245,6 +245,7 @@ def _alarm_diagnostics(alarm: CountedAlarm) -> dict[str, Any]:
     return {
         "age_hours": round(age.total_seconds() / 3600, 1),
         "listed": alarm.listed,
+        "hold": alarm.hold,
         "listed_after_minutes": alarm.listed_after_minutes,
         "mission_offset_seconds": (
             int((start - alarm.received_at).total_seconds()) if start else None
