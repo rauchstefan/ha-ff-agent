@@ -146,6 +146,14 @@ class Calendar:
         await self.hass.async_block_till_done()
         return now
 
+    async def skip_planned(self) -> None:
+        """Let the additional retrievals after an alarm and a reply fail.
+
+        Otherwise one of them can run together with the next step and count as well.
+        """
+        self.answer(status=500)
+        await self.wait(minutes=3)
+
     async def retrieve_during(self, action: ReplyAction) -> None:
         """Reply while an answer without the mission of the alarm is on its way."""
 
@@ -447,6 +455,7 @@ async def test_accepting_again_after_a_miss(calendar: Calendar, restart: bool) -
 
     second = await calendar.reply(ReplyAction.ACCEPT)
     assert second != first
+    await calendar.skip_planned()
     assert await calendar.retrieve(OTHER) == second
     assert await calendar.retrieve(OTHER) == OTHER_STATE
 
@@ -469,6 +478,7 @@ async def test_accepting_during_a_retrieval(calendar: Calendar) -> None:
     await calendar.retrieve_during(ReplyAction.ACCEPT)
     alarm = calendar.entry.runtime_data.store.calendar.alarms[0]
     assert (alarm.listed, alarm.misses) == (True, 0)
+    await calendar.skip_planned()
     await calendar.find(OTHER)
     assert alarm.misses == 1
 
