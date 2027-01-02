@@ -30,7 +30,9 @@ from .const import (
     ALARM_PERIODS,
     CALENDAR_ALARM_MAX_AGE,
     CALENDAR_MAX_ALARMS,
+    CALENDAR_MISSES,
     DOMAIN,
+
     PERIOD_DAY,
     PERIOD_YEAR,
     SCHEDULE_SLOTS,
@@ -139,7 +141,11 @@ class CalendarMemory:
         self.filter_suspected = False
         # The start of the latest mission in the last calendar that could be trusted.
         self.last_mission: datetime | None = None
-        # When the last acceptances through Home Assistant were sent, at most one for
+        # Retrievals in a row with an empty calendar. Not stored: after a restart the
+        # value just stays one retrieval longer.
+        self.empty = 0
+        # When the last
+ acceptances through Home Assistant were sent, at most one for
         # each alarm. The one before the latest is needed if that is taken back.
         self.acceptances: list[datetime] = []
 
@@ -170,18 +176,54 @@ class CalendarMemory:
             return None
         return "home_assistant" if self.accepted_at is not None else "calendar"
 
-    def note_reply(self, accepted: bool, sent_at: datetime) -> None:
-        """Remember an acceptance; any reply replaces the one to the same alarm.
+    def note_calendar(
+        self, missions: Collection[datetime], last_mission: datetime | None
+    ) -> None:
+        """Take over the latest mission of a calendar that can be trusted.
+
+        It must be called before the number of missions is updated. If several are gone
+        at once, a setting was changed. A single one may have been taken back, but one
+        empty answer is not enough for that.
+        """
+        if missions:
+            self.empty = 0
+            self.last_mission = last_mission
+        elif self.missions <= 1:
+            self.empty += 1
+            if self.empty >= CALENDAR_MISSES:
+                self.last_mission = None
+
+    def alarm_for(self, sent_at: datetime) -> CountedAlarm | None:
+        """Return the alarm that a reply belongs to: the latest one before it.
 
         Everything since the latest alarm belongs to that alarm, so this also works
         after a restart and after the end of "mission active".
         """
-        alarm_at = max(
-            (a.received_at for a in self.alarms if a.received_at <= sent_at),
+        return max(
+            (alarm for alarm in self.alarms if alarm.received_at <= sent_at),
+            key=lambda alarm: alarm.received_at,
             default=None,
         )
-        kept = [at for at in self.acceptances if alarm_at is not None and at < alarm_at]
+
+    def note_reply(self, accepted: bool, sent_at: datetime) -> None:
+        """Remember an acceptance; any reply replaces the one to the same alarm."""
+        alarm = self.alarm_for(sent_at)
+        kept = [
+            at
+            for at in self.acceptances
+            if alarm is not None and at < alarm.received_at
+        ]
         self.acceptances = [*kept, sent_at][-2:] if accepted else kept
+        if accepted and alarm is not None:
+            # What was missing before says nothing about the new acceptance.
+            alarm.misses = 0
+
+    def accepted_since(self, alarm: CountedAlarm, requested_at: datetime) -> bool:
+        """Return whether the alarm was accepted here during this retrieval."""
+        if not self.acceptances or self.acceptances[-1] < requested_at:
+            return False
+        return self.alarm_for(self.acceptances[-1]) is alarm
+
 
     def withdraw(self, alarm: CountedAlarm) -> None:
         """Forget the acceptance of an alarm whose mission left the calendar."""
@@ -209,7 +251,9 @@ class CalendarMemory:
     def reset_filter(self) -> None:
         """Forget the last calendar, which may be another one; the next counts anew."""
         self.last_mission = None
+        self.empty = 0
         self.missions = 0
+
         self.cutoff = None
         self.count = 0
         self.filter_suspected = False

@@ -146,7 +146,8 @@ class AcceptanceTracker:
         if feed.missions or memory.cutoff is None:
             memory.cutoff = requested_at - CALENDAR_ALARM_MAX_AGE
             memory.count = _count_before(feed.missions, memory.cutoff)
-        memory.last_mission = feed.last_mission(requested_at)
+        memory.note_calendar(feed.missions, feed.last_mission(requested_at))
+
         _update_alarms(memory, feed.missions, requested_at)
         if feed.missions:
             memory.missions = len(feed.missions)
@@ -177,8 +178,10 @@ def _update_alarms(
             alarm.mission_start = start
         elif not alarm.listed:
             alarm.listed = False
-        elif not all_gone:
+        elif not all_gone and not memory.accepted_since(alarm, requested_at):
+            # An acceptance during the retrieval cannot be in this answer yet.
             alarm.misses += 1
+
             if alarm.misses >= CALENDAR_MISSES:
                 alarm.listed = False
                 alarm.misses = 0

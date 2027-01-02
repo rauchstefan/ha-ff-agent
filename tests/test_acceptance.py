@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -145,7 +146,21 @@ class Calendar:
         await self.hass.async_block_till_done()
         return now
 
+    async def retrieve_during(self, action: ReplyAction) -> None:
+        """Reply while an answer without the mission of the alarm is on its way."""
+
+        async def _fetch(client: Any) -> CalendarFeed:
+            self.freezer.tick(timedelta(seconds=1))
+            await self.reply(action)
+            return CalendarFeed((datetime.fromisoformat(OTHER_STATE),), 1, 0)
+
+        self.freezer.tick(timedelta(minutes=1))
+        with patch(FETCH, new=_fetch):
+            await self.entry.runtime_data.calendar.async_refresh()
+        await self.finish()
+
     async def restart(self) -> None:
+
         """Restart Home Assistant, as far as the entry can notice it."""
         await self.wait(seconds=2)
         assert await self.hass.config_entries.async_unload(self.entry.entry_id)
@@ -306,7 +321,35 @@ async def test_a_mission_that_leaves_the_calendar(calendar: Calendar) -> None:
     calendar.answer(MISSION, OTHER)
     await calendar.set_up()
     assert await calendar.retrieve(OTHER) == OTHER_STATE
+    # A single empty answer is not enough.
+    assert await calendar.retrieve() == OTHER_STATE
     assert await calendar.retrieve() == "unknown"
+
+
+async def test_an_emptied_calendar_keeps_the_last_acceptance(
+    calendar: Calendar,
+) -> None:
+    """Several missions gone at once are a changed setting, however long it takes."""
+    calendar.answer(MISSION, OTHER, OLD[0])
+    await calendar.set_up()
+    for _ in range(5):
+        assert await calendar.retrieve() == MISSION_STATE
+    assert await calendar.retrieve(OTHER, OLD[0]) == OTHER_STATE
+
+
+async def test_a_single_mission_has_to_be_missing_twice_in_a_row(
+    calendar: Calendar,
+) -> None:
+    """Its return starts the count again, and a failure does not count."""
+    calendar.answer(MISSION)
+    await calendar.set_up()
+    assert await calendar.retrieve() == MISSION_STATE
+    assert await calendar.retrieve(MISSION) == MISSION_STATE
+    assert await calendar.retrieve() == MISSION_STATE
+    assert await calendar.retrieve(status=500) == "unavailable"
+    assert calendar.entry.runtime_data.store.calendar.empty == 1
+    assert await calendar.retrieve() == "unknown"
+
 
 
 # --- An acceptance through Home Assistant -----------------------------------------
@@ -375,7 +418,50 @@ async def test_an_acceptance_that_was_taken_back_in_the_app(calendar: Calendar) 
     assert await calendar.retrieve(OTHER) == OTHER_STATE
 
 
+@pytest.mark.parametrize("restart", [False, True])
+async def test_accepting_again_after_a_miss(calendar: Calendar, restart: bool) -> None:
+    """What was missing before does not count against the new acceptance."""
+    await calendar.set_up()
+    await calendar.alarm()
+    first = await calendar.reply(ReplyAction.ACCEPT)
+    await calendar.wait(minutes=3)
+    assert await calendar.retrieve(MISSION, OTHER) == first
+    assert await calendar.retrieve(OTHER) == first
+    if restart:
+        calendar.answer(status=500)
+        await calendar.restart()
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].misses == 1
+
+    second = await calendar.reply(ReplyAction.ACCEPT)
+    assert second != first
+    assert await calendar.retrieve(OTHER) == second
+    assert await calendar.retrieve(OTHER) == OTHER_STATE
+
+
+async def test_a_rejection_keeps_the_misses(calendar: Calendar) -> None:
+    """Only an acceptance starts the count again."""
+    await calendar.set_up()
+    await calendar.alarm()
+    assert await calendar.find(MISSION, OTHER) is True
+    assert await calendar.find(OTHER) is True
+    await calendar.reply(ReplyAction.REJECT)
+    assert calendar.entry.runtime_data.store.calendar.alarms[0].misses == 1
+
+
+async def test_accepting_during_a_retrieval(calendar: Calendar) -> None:
+    """The answer is older than the acceptance, so the mission is not missing."""
+    await calendar.set_up()
+    await calendar.alarm()
+    assert await calendar.find(MISSION, OTHER) is True
+    await calendar.retrieve_during(ReplyAction.ACCEPT)
+    alarm = calendar.entry.runtime_data.store.calendar.alarms[0]
+    assert (alarm.listed, alarm.misses) == (True, 0)
+    await calendar.find(OTHER)
+    assert alarm.misses == 1
+
+
 async def test_an_acceptance_survives_a_reload_and_a_restart(
+
     hass: HomeAssistant, calendar: Calendar
 ) -> None:
     """It is there without the calendar, unlike what only the calendar knows."""
@@ -1173,7 +1259,19 @@ async def test_confirming_the_calendar_again_keeps_the_acceptances(
     assert calendar.state.state == first
 
 
+async def test_confirming_an_emptied_calendar_forgets_the_mission(
+    calendar: Calendar,
+) -> None:
+    """It may be another calendar, so the value is gone at once."""
+    calendar.answer(MISSION, OTHER)
+    await calendar.set_up()
+    assert await calendar.retrieve() == MISSION_STATE
+    await _choose_calendar(calendar, *SAVE_CALENDAR)
+    assert calendar.state.state == "unknown"
+
+
 async def test_removing_the_calendar_deletes_the_times(
+
     hass_storage: dict[str, Any], calendar: Calendar
 ) -> None:
     """Nothing comes back when the calendar is set up again."""

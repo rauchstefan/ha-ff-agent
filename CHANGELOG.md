@@ -3,7 +3,19 @@
 Alle nennenswerten Änderungen an dieser Integration. Format angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach SemVer.
 
+## [Unreleased]
+
+### Behoben
+
+- **„Letzte Zusage via App und Home Assistant“:** Ist der Einsatzkalender bei einem Abruf leer, geht der Wert
+  nicht mehr sofort verloren. Sagst du über Home Assistant erneut zu, nachdem der Einsatz bei einem Abruf
+  gefehlt hat, wird die neue Zusage nicht mehr beim nächsten Abruf zurückgenommen. / **"Last acceptance via
+  app and Home Assistant":** If the mission calendar is empty in one retrieval, the value is no longer lost at
+  once. If you accept again through Home Assistant after the mission was missing in one retrieval, the next
+  retrieval no longer takes the new acceptance back.
+
 ## [1.2.3] – 2026-12-31
+
 
 **Update:** Nach dem Update Home Assistant neu starten. / After updating, restart Home Assistant.
 

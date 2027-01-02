@@ -1482,6 +1482,10 @@ Beispiel: Am 18.12. hast du in der App zugesagt, beim Alarm am 28.12. nicht. Der
   der App ab und verschwindet der Einsatz dadurch aus dem Kalender, springt der Sensor beim nächsten Abruf
   zurück. Hast du diesem Einsatz auch über Home Assistant zugesagt, entfällt diese Zusage erst, wenn der
   Einsatz im Kalender stand und danach bei zwei Abrufen nacheinander fehlt.
+- **Leerer Kalender:** War nur ein Einsatz im Kalender, verschwindet der Wert erst nach zwei leeren Abrufen
+  nacheinander. Sind mehrere Einsätze auf einmal weg, bleibt er stehen, bis wieder einer erscheint: Dann
+  wurde vermutlich eine Einstellung in FF Agent geändert.
+
 - Nach einem Neustart bleibt der Wert erhalten. Zusagen über Home Assistant merkt sich die Integration nur
   mit eingerichtetem Kalender.
 - „Letzte Rückmeldung via Home Assistant“ zeigt dagegen nur, was Home Assistant selbst gesendet hat. Auch die
@@ -3058,6 +3062,10 @@ Example: you accepted in the app on 18 December, but not the alarm on 28 Decembe
   decides. If you decline in the app and the mission leaves the calendar because of it, the sensor goes back at
   the next retrieval. If you also accepted that mission through Home Assistant, that acceptance only stops
   counting once the mission was in the calendar and is then missing in two retrievals in a row.
+- **Empty calendar:** If there was only one mission in the calendar, the value only disappears after two empty
+  retrievals in a row. If several missions are gone at once, it stays until one shows up again: a setting in
+  FF Agent was probably changed.
+
 - The value survives a restart. The integration only remembers acceptances through Home Assistant while a
   calendar is set up.
 - "Last reply via Home Assistant" on the other hand only shows what Home Assistant itself sent. The counters
