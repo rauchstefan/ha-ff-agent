@@ -137,7 +137,7 @@ Du brauchst dafür kein Custom Repository.
 
 1. In Home Assistant *HACS* öffnen, zu *Integrationen* wechseln und oben nach „FF Agent“
    suchen.
-2. „FF Agent“ öffnen, die neueste Version (aktuell 1.2.3) wählen, herunterladen und
+2. „FF Agent“ öffnen, die neueste Version (aktuell 1.2.4) wählen, herunterladen und
    Home Assistant neu starten.
 3. Unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „FF Agent“ wählen.
 
@@ -1779,7 +1779,7 @@ arrives as a push; nothing is polled for it. Only if you set up the
 store. You do not need a custom repository.
 
 1. In Home Assistant open *HACS*, go to *Integrations* and search for "FF Agent" at the top.
-2. Open "FF Agent", choose the latest version (currently 1.2.3), download it and restart
+2. Open "FF Agent", choose the latest version (currently 1.2.4), download it and restart
    Home Assistant.
 3. Under *Settings → Devices & services → Add integration* choose "FF Agent".
 
